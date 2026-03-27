@@ -37,7 +37,8 @@ jobs:
           git clone --recurse-submodules --remote https://github.com/pencil-code/pencil-code.git
           cd pencil-code
           source sourceme.sh
-          git remote set-url origin https://ToxPuro:${{ secrets.PENCIL_PASSWORD }}@pencil-code.org/git/
+          #git remote set-url origin https://ToxPuro:${{ secrets.PENCIL_PASSWORD }}@pencil-code.org/git/
+          git remote set-url origin https://ToxPuro@pencil-code.org/git/
 
       - name: Sample0
         run: |
