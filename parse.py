@@ -6849,11 +6849,6 @@ class Parser:
                 write_out.write(f"{line}")
             write_out.close()
 
-
-
-
-              
-
     def gen_var_declares(self,file,cparam_file):
 
         res_file = open("mhdsolver-rhs.inc","r")
