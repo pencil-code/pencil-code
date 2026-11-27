@@ -2146,7 +2146,7 @@ module EquationOfState
       integer, intent(IN) :: topbot
       real, contiguous, dimension (:,:,:,:) :: f
 !
-      logical, pointer :: lheatc_kramers
+      logical, pointer :: lheatc_kramers, lheatc_chiconst
       real, pointer :: chi,chi_t,hcondzbot,hcondztop
       real, pointer :: chit_prof1,chit_prof2,hcond0_kramers, nkramers
 !
@@ -2167,6 +2167,7 @@ module EquationOfState
       call get_shared_variable('chi',chi)
       call get_shared_variable('hcondzbot',hcondzbot)
       call get_shared_variable('hcondztop',hcondztop)
+      call get_shared_variable('lheatc_chiconst',lheatc_chiconst)
       call get_shared_variable('lheatc_kramers',lheatc_kramers)
       if (lheatc_kramers) then
         call get_shared_variable('hcond0_kramers',hcond0_kramers)
@@ -2270,7 +2271,7 @@ module EquationOfState
         dsdz_xy=-cv*(sigmaSBt*TT_xy**3+hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers)* &
                 gamma_m1*dlnrhodz_xy)/(hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers) &
                        + chit_prof2*chi_t*rho_xy/gamma)
-      elseif (hcondztop==impossible) then
+      elseif (lheatc_chiconst) then
         dsdz_xy=-(sigmaSBt*TT_xy**3+chi_xy*rho_xy*cp*gamma_m1*dlnrhodz_xy)/ &
                  (chit_prof2*chi_t*rho_xy+chi_xy*rho_xy*cp/cv)
       else
