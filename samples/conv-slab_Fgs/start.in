@@ -1,0 +1,42 @@
+!  -*-f90-*-  (for Emacs)    vim:set filetype=fortran:  (for vim)
+!
+! Convection in vertically stratified atmosphere/solar convection zone
+! Initialisation parameters
+!
+&init_pars
+  cvsid='$Id$',
+  xyz0  = -0.5, -0.5, -0.68
+  Lxyz  =  1.,   1.,   2.
+  lperi =  T ,   T ,   F
+  bcz = 's','s','a','1s','c1:Fgs'
+/
+&eos_init_pars
+  cs0=.57735
+  sigmaSBt=8e-3 ! Fbot * (gamma-1)**4 * cp**4 / cs0**8
+/
+&hydro_init_pars
+  inituu='up-down',
+  ampluu=1.e-1
+  kx_uu= 6.283185 ! 2*\pi
+  ky_uu=12.566371 ! 4*\pi
+  widthuu=0.1
+  urand=0.
+/
+&density_init_pars
+  initlnrho='piecew-poly'
+/
+&grav_init_pars
+  gravz_profile='const'
+  z1=0.
+  z2=1.
+  zref=1.32
+  gravz=-1.,
+/
+&entropy_init_pars
+  initss='piecew-poly'
+  mpoly0=1.
+  mpoly1=3.
+  mpoly2=0.
+  isothtop=1,
+  cs2cool=0.333333 ! cs0**2
+/

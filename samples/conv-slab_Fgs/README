@@ -1,0 +1,13 @@
+Directory:
+    ${PENCIL_HOME}/samples/conv-slab_Fgs
+SVN Id:
+    $Id$
+Maintainer:
+	Kishore G <kishore96[dot]work/gmail[dot]com>
+Added:
+	27-Nov-2026
+Status
+	succeeds
+Comments
+	Cartesian convection setup with the top boundary condition for the entropy
+	being Fgs.
