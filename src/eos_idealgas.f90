@@ -2164,13 +2164,15 @@ module EquationOfState
 !  but this leads currently to circular dependencies.
 !
       call get_shared_variable('chi_t',chi_t,caller='bc_ss_flux_turb')
-      call get_shared_variable('chi',chi)
 !
       call get_shared_variable('lheatc_chiconst',lheatc_chiconst)
       call get_shared_variable('lheatc_kramers',lheatc_kramers)
+!
       if (lheatc_kramers) then
         call get_shared_variable('hcond0_kramers',hcond0_kramers)
         call get_shared_variable('nkramers',nkramers)
+      elseif (lheatc_chiconst) then
+        call get_shared_variable('chi',chi)
       endif
 !
       select case (topbot)
