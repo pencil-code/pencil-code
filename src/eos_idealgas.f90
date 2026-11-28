@@ -2151,9 +2151,10 @@ module EquationOfState
       real, pointer :: chi,chi_t,hcondz
       real, pointer :: chit_prof,hcond0_kramers, nkramers
 !
-      real, dimension (size(f,1),size(f,2)) :: dsdz_xy,cs2_xy,lnrho_xy,rho_xy, &
+      real, dimension (size(f,1),size(f,2)) :: dsdz_xy,lnrho_xy,rho_xy, &
                                                TT_xy,dlnrhodz_xy,chi_xy
-      integer :: i, n, ig1, ig2, dir
+      real, dimension(mfarray) :: f_comp
+      integer :: i, n, ig1, ig2, dir, il, im, ivars
 !
       if (ldebug) print*,'bc_ss_flux_turb: ENTER - cs20,cs0=',cs20,cs0
 !
@@ -2213,16 +2214,25 @@ module EquationOfState
 !
       if (ilnrho/=0) then
         call getlnrho(f(:,:,n,ilnrho),lnrho_xy)            ! here rho_xy=log(rho)
-        cs2_xy=gamma_m1*(lnrho_xy-lnrho0)+cv1*f(:,:,n,iss) ! this is lncs2
-        if (lreference_state) &
-          cs2_xy(l1:l2,:)=cs2_xy(l1:l2,:) + cv1*spread(reference_state(:,iref_s),2,my)
-        cs2_xy=cs20*exp(cs2_xy)
         call getrho(f(:,:,n,ilnrho),rho_xy)                ! here rho_xy=rho
+      endif
+!
+      if (ldensity_nolog) then
+        ivars=irho_ss
+      else
+        ivars=ilnrho_ss
       endif
 !
 !  This TT_xy is used for b.c. used in BB14
 !
-      TT_xy=cs2_xy/(gamma_m1*cp)
+      do im =1,my
+        do il=1,mx
+          f_comp = f(il,im,n,:)
+          call eoscalc(ivars,f_comp,lnTT=TT_xy(il,im))
+        enddo
+      enddo
+      TT_xy = exp(TT_xy)
+!
       dlnrhodz_xy = coeffs_1_z(1,topbot)*(f(:,:,n+1,ilnrho)-f(:,:,n-1,ilnrho)) &
                     +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
                     +coeffs_1_z(3,topbot)*(f(:,:,n+3,ilnrho)-f(:,:,n-3,ilnrho))
