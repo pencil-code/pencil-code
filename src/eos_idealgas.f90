@@ -2173,18 +2173,6 @@ module EquationOfState
         call get_shared_variable('nkramers',nkramers)
       endif
 !
-!  lmeanfield_chitB and chi_t0
-!
-!     if (lmagnetic) then
-!       call get_shared_variable('lmeanfield_chitB',lmeanfield_chitB)
-!       if (lmeanfield_chitB) then
-!         call get_shared_variable('chi_t0',chi_t0)
-!       else
-!         lmeanfield_chitB=.false.
-!       endif
-!     endif
-!
-!
       select case (topbot)
 !
       case(BOT)
@@ -2240,20 +2228,7 @@ module EquationOfState
 !
       if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy   ! (not used)
 !
-!  Set chi_xy=chi, which sets also the ghost zones.
-!  chi_xy consists of molecular and possibly turbulent values.
-!  The turbulent value can be quenched (but not in ghost zones).
-!
       chi_xy=chi
-      if (lmagnetic) then
-        !if (lmeanfield_chitB) then
-        !  n=n2
-        !  do m=m1,m2
-        !    call bdry_magnetic(f,quench,'meanfield_chitB')
-        !  enddo
-        !  chi_xy(l1:l2,m)=chi+chi_t0*quench
-        !endif
-      endif
 !
 !  Select to use either: sigmaSBt*TT^4 = - K dT/dz - chi_t*rho*T*ds/dz,
 !                    or: sigmaSBt*TT^4 = - chi_xy*rho*cp dT/dz - chi_t*rho*T*ds/dz.
