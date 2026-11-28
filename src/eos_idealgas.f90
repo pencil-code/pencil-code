@@ -2142,17 +2142,18 @@ module EquationOfState
 !   31-may-2010/pete: replaced sigmaSB by a `turbulent' sigmaSBt
 !    4-jun-2015/MR: corrected sign of dsdz_xy for bottom boundary;
 !                   added branches for Kramers heat conductivity (using sigmaSBt!)
+!   27-Nov-2026/Kishore: deduplicate code shared between TOP and BOT
 !
       integer, intent(IN) :: topbot
       real, contiguous, dimension (:,:,:,:) :: f
 !
       logical, pointer :: lheatc_kramers, lheatc_chiconst
-      real, pointer :: chi,chi_t,hcondzbot,hcondztop
-      real, pointer :: chit_prof1,chit_prof2,hcond0_kramers, nkramers
+      real, pointer :: chi,chi_t,hcondz
+      real, pointer :: chit_prof,hcond0_kramers, nkramers
 !
       real, dimension (size(f,1),size(f,2)) :: dsdz_xy,cs2_xy,lnrho_xy,rho_xy, &
                                                TT_xy,dlnrhodz_xy,chi_xy
-      integer :: i
+      integer :: i, n, ig1, ig2, dir
 !
       if (ldebug) print*,'bc_ss_flux_turb: ENTER - cs20,cs0=',cs20,cs0
 !
@@ -2162,11 +2163,8 @@ module EquationOfState
 !  but this leads currently to circular dependencies.
 !
       call get_shared_variable('chi_t',chi_t,caller='bc_ss_flux_turb')
-      call get_shared_variable('chit_prof1',chit_prof1)
-      call get_shared_variable('chit_prof2',chit_prof2)
       call get_shared_variable('chi',chi)
-      call get_shared_variable('hcondzbot',hcondzbot)
-      call get_shared_variable('hcondztop',hcondztop)
+!
       call get_shared_variable('lheatc_chiconst',lheatc_chiconst)
       call get_shared_variable('lheatc_kramers',lheatc_kramers)
       if (lheatc_kramers) then
@@ -2185,69 +2183,51 @@ module EquationOfState
 !       endif
 !     endif
 !
+!
       select case (topbot)
-!
-!  Check whether we want to do top or bottom (this is precessor dependent)
-!
-!  bottom boundary
-!  ===============
 !
       case(BOT)
 !
-!  set ghost zones such that dsdz_xy obeys
-!  - chi_t rho T dsdz_xy - hcond gTT = sigmaSBt*TT^4
-!
-        call getlnrho(f(:,:,n1,ilnrho),lnrho_xy)
-        cs2_xy=gamma_m1*(lnrho_xy-lnrho0)+cv1*f(:,:,n1,iss)
-        if (lreference_state) cs2_xy(l1:l2,:)=cs2_xy(l1:l2,:)+cv1*spread(reference_state(:,iref_s),2,my)
-        cs2_xy=cs20*exp(cs2_xy)
-!
-        call getrho(f(:,:,n1,ilnrho),rho_xy)
-        TT_xy=cs2_xy/(gamma_m1*cp)
-!
-        dlnrhodz_xy= coeffs_1_z(1,1)*(f(:,:,n1+1,ilnrho)-f(:,:,n1-1,ilnrho)) &
-                    +coeffs_1_z(2,1)*(f(:,:,n1+2,ilnrho)-f(:,:,n1-2,ilnrho)) &
-                    +coeffs_1_z(3,1)*(f(:,:,n1+3,ilnrho)-f(:,:,n1-3,ilnrho))
-!
-        if (lheatc_kramers) then
-          dsdz_xy= cv*( (sigmaSBt/hcond0_kramers)*TT_xy**(3-6.5*nkramers)*rho_xy**(2.*nkramers) &
-                       +gamma_m1*dlnrhodz_xy)      ! no turbulent diffusivity considered here!
-        else
-          dsdz_xy=(sigmaSBt*TT_xy**3+hcondzbot*gamma_m1*dlnrhodz_xy)/ &
-                  (chit_prof1*chi_t*rho_xy+hcondzbot/cv)
-        endif
-!
-!  enforce ds/dz=-(sigmaSBt*T^3 + hcond*(gamma-1)*glnrho)/(chi_t*rho+hcond/cv)
-!
-        do i=1,nghost
-          f(:,:,n1-i,iss)=f(:,:,n1+i,iss)+dz2_bound(-i)*dsdz_xy
-        enddo
-!
-!  top boundary
-!  ============
+        n=n1
+        ig1=-1
+        ig2=-nghost
+        dir=-1
+        call get_shared_variable('hcondzbot',hcondz)
+        call get_shared_variable('chit_prof1',chit_prof)
 !
       case(TOP)
 !
+        n=n2
+        ig1=1
+        ig2=nghost
+        dir=1
+        call get_shared_variable('hcondztop',hcondz)
+        call get_shared_variable('chit_prof2',chit_prof)
+!
+      case default
+        call fatal_error('bc_ss_flux_turb','invalid argument')
+      endselect
+!
 !  set ghost zones such that dsdz_xy obeys
 !  - chi_t rho T dsdz_xy - hcond gTT = sigmaSBt*TT^4
 !
-        if (ilnrho/=0) then
-          call getlnrho(f(:,:,n2,ilnrho),lnrho_xy)            ! here rho_xy=log(rho)
-          cs2_xy=gamma_m1*(lnrho_xy-lnrho0)+cv1*f(:,:,n2,iss) ! this is lncs2
-          if (lreference_state) &
-            cs2_xy(l1:l2,:)=cs2_xy(l1:l2,:) + cv1*spread(reference_state(:,iref_s),2,my)
-          cs2_xy=cs20*exp(cs2_xy)
-          call getrho(f(:,:,n2,ilnrho),rho_xy)                ! here rho_xy=rho
-        endif
+      if (ilnrho/=0) then
+        call getlnrho(f(:,:,n,ilnrho),lnrho_xy)            ! here rho_xy=log(rho)
+        cs2_xy=gamma_m1*(lnrho_xy-lnrho0)+cv1*f(:,:,n,iss) ! this is lncs2
+        if (lreference_state) &
+          cs2_xy(l1:l2,:)=cs2_xy(l1:l2,:) + cv1*spread(reference_state(:,iref_s),2,my)
+        cs2_xy=cs20*exp(cs2_xy)
+        call getrho(f(:,:,n,ilnrho),rho_xy)                ! here rho_xy=rho
+      endif
 !
 !  This TT_xy is used for b.c. used in BB14
 !
-        TT_xy=cs2_xy/(gamma_m1*cp)
-        dlnrhodz_xy = coeffs_1_z(1,2)*(f(:,:,n2+1,ilnrho)-f(:,:,n2-1,ilnrho)) &
-                     +coeffs_1_z(2,2)*(f(:,:,n2+2,ilnrho)-f(:,:,n2-2,ilnrho)) &
-                     +coeffs_1_z(3,2)*(f(:,:,n2+3,ilnrho)-f(:,:,n2-3,ilnrho))
+      TT_xy=cs2_xy/(gamma_m1*cp)
+      dlnrhodz_xy = coeffs_1_z(1,topbot)*(f(:,:,n+1,ilnrho)-f(:,:,n-1,ilnrho)) &
+                    +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
+                    +coeffs_1_z(3,topbot)*(f(:,:,n+3,ilnrho)-f(:,:,n-3,ilnrho))
 !
-        if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy   ! (not used)
+      if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy   ! (not used)
 !
 !  Set chi_xy=chi, which sets also the ghost zones.
 !  chi_xy consists of molecular and possibly turbulent values.
@@ -2270,30 +2250,25 @@ module EquationOfState
       if (lheatc_kramers) then
         dsdz_xy=-cv*(sigmaSBt*TT_xy**3+hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers)* &
                 gamma_m1*dlnrhodz_xy)/(hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers) &
-                       + chit_prof2*chi_t*rho_xy/gamma)
+                       + chit_prof*chi_t*rho_xy/gamma)
       elseif (lheatc_chiconst) then
         dsdz_xy=-(sigmaSBt*TT_xy**3+chi_xy*rho_xy*cp*gamma_m1*dlnrhodz_xy)/ &
-                 (chit_prof2*chi_t*rho_xy+chi_xy*rho_xy*cp/cv)
+                 (chit_prof*chi_t*rho_xy+chi_xy*rho_xy*cp/cv)
       else
 !
 !  This is what was used in the BB14 paper.
 !
-        dsdz_xy=-(sigmaSBt*TT_xy**3+hcondztop*gamma_m1*dlnrhodz_xy)/ &
-                 (chit_prof2*chi_t*rho_xy+hcondztop/cv)
+        dsdz_xy=-(sigmaSBt*TT_xy**3+hcondz*gamma_m1*dlnrhodz_xy)/ &
+                 (chit_prof*chi_t*rho_xy+hcondz/cv)
       endif
 !
 !  Apply condition;
 !  enforce ds/dz=-(sigmaSBt*T^3 + hcond*(gamma-1)*glnrho)/(chi_t*rho+hcond/cv)
 !
-      do i=1,nghost
-        f(:,:,n2+i,iss)=f(:,:,n2-i,iss)+dz2_bound(i)*dsdz_xy
+      dsdz_xy = dir*dsdz_xy
+      do i=ig1,ig2,dir
+        f(:,:,n+i,iss)=f(:,:,n-i,iss)+dz2_bound(i)*dsdz_xy
       enddo
-!
-!  capture undefined entries
-!
-      case default
-        call fatal_error('bc_ss_flux_turb','invalid argument')
-      endselect
 !
     endsubroutine bc_ss_flux_turb
 !***********************************************************************
