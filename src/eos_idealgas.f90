@@ -2152,7 +2152,7 @@ module EquationOfState
       real, pointer :: chit_prof,hcond0_kramers, nkramers
 !
       real, dimension (size(f,1),size(f,2)) :: dsdz_xy,rho_xy, &
-                                               TT_xy,dlnrhodz_xy,chi_xy
+                                               TT_xy,dlnrhodz_xy
       real, dimension(mfarray) :: f_comp
       integer :: i, n, ig1, ig2, dir, il, im, ivars
 !
@@ -2228,8 +2228,6 @@ module EquationOfState
 !
       if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy   ! (not used)
 !
-      chi_xy=chi
-!
 !  Select to use either: sigmaSBt*TT^4 = - K dT/dz - chi_t*rho*T*ds/dz,
 !                    or: sigmaSBt*TT^4 = - chi_xy*rho*cp dT/dz - chi_t*rho*T*ds/dz.
 !
@@ -2238,8 +2236,8 @@ module EquationOfState
                 gamma_m1*dlnrhodz_xy)/(hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers) &
                        + chit_prof*chi_t*rho_xy/gamma)
       elseif (lheatc_chiconst) then
-        dsdz_xy=-(sigmaSBt*TT_xy**3+chi_xy*rho_xy*cp*gamma_m1*dlnrhodz_xy)/ &
-                 (chit_prof*chi_t*rho_xy+chi_xy*rho_xy*cp/cv)
+        dsdz_xy=-(sigmaSBt*TT_xy**3+chi*rho_xy*cp*gamma_m1*dlnrhodz_xy)/ &
+                 (chit_prof*chi_t*rho_xy+chi*rho_xy*cp/cv)
       else
 !
 !  This is what was used in the BB14 paper.
