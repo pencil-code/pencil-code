@@ -6961,7 +6961,7 @@ module Forcing
     call copy_addr(work_ff,p_par(114))
     call copy_addr(max_force,p_par(115))
     call copy_addr(qdouble_profile,p_par(116)) ! (mz)
-    call copy_addr(force,p_par(117))
+    call copy_addr(force,p_par(117)) ! real dconst
     call copy_addr(lwork_ff,p_par(118)) ! bool
     call copy_addr(lmhd_forcing,p_par(119)) ! bool
     call copy_addr(lforcing_coefs_hel_double,p_par(120)) ! bool
