@@ -1,0 +1,14 @@
+Directory:
+    ${PENCIL_HOME}/samples/1d-tests/conduction/Fgs
+SVN Id:
+    $Id$
+Maintainer:
+    Kishore G <kishore96[dot]work/gmail[dot]com>
+Added:
+    28-Nov-2026
+Status:
+    succeeds # One of [succeeds|failing since <date>|obsolete| ...]
+Comments:
+	1D run with just thermal conduction; the thermal conductivity is a prescribed profile.
+	This sample tests the implementation of bcz='Fgs' for ss (bottom boundary).
+	Parameters are chosen such that the initial state is already in equilibrium, so if the boundary condition is correctly implemented, the entropy should not change with time.
