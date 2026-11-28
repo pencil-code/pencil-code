@@ -26,6 +26,8 @@ module Equ
   real, public    :: rhs_sum_time=0.
   
   logical, pointer :: lrelativistic
+  real, pointer :: max_vel
+  logical, pointer :: lvel_limiter
 
   private
 !
@@ -135,6 +137,10 @@ module Equ
       lchemonly=.false.
       if(.not. associated(lrelativistic)) &
         call get_shared_variable('lrelativistic',lrelativistic,default_val=.false.)
+      if(.not. associated(lvel_limiter)) &
+        call get_shared_variable('lvel_limiter',lvel_limiter,default_val=.false.)
+      if(.not. associated(max_vel)) &
+        call get_shared_variable('max_vel',max_vel,default_val=0.)
 
       if (l2davgfirst)  then
 !
@@ -1471,7 +1477,13 @@ module Equ
           gap  = max(1.-p%u2, tini)
           rate = max(2.*max(vdota,0.)/gap, sqrt(a2/gap))
           do i = 1,nx
-            if(p%u2(i) < (1+tini)*0.999999**2) maxsrc(i) = max(maxsrc(i), rate(i))
+            if(lvel_limiter) then
+              if(p%u2(i) < (0.99)*max_vel**2) then
+                maxsrc(i) = max(maxsrc(i), rate(i))
+              endif
+            else
+              maxsrc(i) = max(maxsrc(i), rate(i))
+            endif
           enddo
         endif
 

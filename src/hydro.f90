@@ -373,7 +373,7 @@ module Hydro
   real :: Ra=0.0, Pr=0.0 ! Boussinesq approximation
   real :: Om_inner=0.
   real :: rat_limiter=0.999 ! PAR_DOC: limiter for the ratio to compute lorentz gamma
-  real :: max_vel=0.999 ! PAR_DOC : limiter for the velocity
+  real, target :: max_vel=0.999 ! PAR_DOC : limiter for the velocity
 !
 !  Option to constrain time for large df.
 !
