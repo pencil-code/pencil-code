@@ -2233,6 +2233,8 @@ module EquationOfState
       enddo
       TT_xy = exp(TT_xy)
 !
+!  Sixth order finite difference is hardcoded below
+!
       dlnrhodz_xy = coeffs_1_z(1,topbot)*(f(:,:,n+1,ilnrho)-f(:,:,n-1,ilnrho)) &
                     +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
                     +coeffs_1_z(3,topbot)*(f(:,:,n+3,ilnrho)-f(:,:,n-3,ilnrho))
