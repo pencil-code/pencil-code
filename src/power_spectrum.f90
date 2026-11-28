@@ -1548,19 +1548,20 @@ outer:do ikz=1,nz
 
       real, dimension(nx) :: jji, b2, j2
       real, dimension(nx,3) :: bb, bbEP, hhEP, jj, gtmp1, gtmp2
-      integer :: im,n_loc,m_loc,in,ivec_jj
+      integer :: im,n_loc,m_loc,in,ivec_jj,ivel
 
       if (sp=='kin') then
         if (iuu==0) call fatal_error('powerhel','iuu=0')
+        ivel = merge(ivv,iuu,ivv /= 0)
         !$omp do collapse(2)
         do n_loc=n1,n2
         do m_loc=m1,m2
           m=m_loc;n=n_loc
-          call curli(f,iuu,a_re(:,m-nghost,n-nghost),ivec)  !  corresponds to vorticity
+          call curli(f,ivel,a_re(:,m-nghost,n-nghost),ivec)  !  corresponds to vorticity
         enddo
         enddo
         !$omp workshare
-        b_re = f(l1:l2,m1:m2,n1:n2,iuu+ivec-1)  !  corresponds to velocity
+        b_re = f(l1:l2,m1:m2,n1:n2,ivel+ivec-1)  !  corresponds to velocity
         a_im = 0.
         b_im = 0.
         !$omp end workshare
@@ -4821,7 +4822,7 @@ outer:do ikz=1,nz
     use Mpicomm, only: z2x
     use Sub, only: curli
 !
-    integer :: j,l,ivec,ispec,ifirst_fft
+    integer :: j,l,ivec,ispec,ifirst_fft,ivel
     real, contiguous,dimension(:,:,:,:) :: f
     real, allocatable, dimension(:,:,:), save :: a1,b1
     real, dimension(nzgrid/2) :: spectrum,spectrum_sum
@@ -4857,6 +4858,8 @@ outer:do ikz=1,nz
 !  Initialize real part a1-a3; and put imaginary part, b1-b3, to zero
 !  Added power spectra of rho^(1/2)*u and rho^(1/3)*u.
 !
+!
+    ivel = merge(ivv,iuu,ivv /= 0)
     do ivec=1,3
     !$omp parallel private(spectrum,spectrumhel,aatemp,bbtemp,ispec,spec_reala,spec_imaga,spec_realb,spec_imagb) &
     !$omp num_threads(num_helper_threads) &
@@ -4868,11 +4871,11 @@ outer:do ikz=1,nz
         do n_loc=n1,n2
           do m_loc=m1,m2
             m=m_loc;n=n_loc
-            call curli(f,iuu,a1(:,m-nghost,n-nghost),ivec)  !  corresponds to vorticity
+            call curli(f,ivel,a1(:,m-nghost,n-nghost),ivec)  !  corresponds to vorticity
           enddo
         enddo
         !$omp workshare
-        b1=f(l1:l2,m1:m2,n1:n2,iuu+ivec-1) !  corresponds to velocity
+        b1=f(l1:l2,m1:m2,n1:n2,ivel+ivec-1) !  corresponds to velocity
         !$omp end workshare
       elseif (trim(sp)=='mag') then
         !$omp do collapse(2)
