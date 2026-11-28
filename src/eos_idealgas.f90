@@ -2151,7 +2151,7 @@ module EquationOfState
       real, pointer :: chi,chi_t,hcondz
       real, pointer :: chit_prof,hcond0_kramers, nkramers
 !
-      real, dimension (size(f,1),size(f,2)) :: dsdz_xy,lnrho_xy,rho_xy, &
+      real, dimension (size(f,1),size(f,2)) :: dsdz_xy,rho_xy, &
                                                TT_xy,dlnrhodz_xy,chi_xy
       real, dimension(mfarray) :: f_comp
       integer :: i, n, ig1, ig2, dir, il, im, ivars
@@ -2213,8 +2213,7 @@ module EquationOfState
 !  - chi_t rho T dsdz_xy - hcond gTT = sigmaSBt*TT^4
 !
       if (ilnrho/=0) then
-        call getlnrho(f(:,:,n,ilnrho),lnrho_xy)            ! here rho_xy=log(rho)
-        call getrho(f(:,:,n,ilnrho),rho_xy)                ! here rho_xy=rho
+        call getrho(f(:,:,n,ilnrho),rho_xy)
       endif
 !
       if (ldensity_nolog) then
