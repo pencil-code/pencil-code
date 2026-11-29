@@ -54,6 +54,7 @@ module Viscosity
   real :: nu_rcyl_min=impossible
   real, dimension (nx,3) :: fvisc2, fvisc3
   real, pointer :: cs_t, sigEm_all
+  real :: cs20p1=1.0
   logical, pointer :: lconservative,lrelativistic
   character (len=labellen) :: nnewton_type='none'
   character (len=labellen) :: div_sld_visc='2nd'
@@ -351,7 +352,7 @@ module Viscosity
 !
 !  20-nov-02/tony: coded
 !
-      use EquationOfState, only: get_stratz
+      use EquationOfState, only: get_stratz,cs20
       use Mpicomm, only: stop_it
       use SharedVariables, only: get_shared_variable
       use Sub, only: write_zprof, write_yprof, step, der_step,read_ell_file_to_table
@@ -413,6 +414,10 @@ module Viscosity
 
       call get_shared_variable('lconservative',lconservative,caller='initialize_viscosity')
       call get_shared_variable('lrelativistic',lrelativistic)
+
+      if(lrelativistic) then
+        cs20p1=1.0+cs20
+      endif
 !
 !  For Boussinesq, density is constant, so must use lvisc_simplified.
 !
@@ -2840,10 +2845,10 @@ module Viscosity
       if (lmagfield_nu) then; do i=1,3; fvisc(:,i) = fvisc(:,i)/(1.+p%b2/meanfield_nuB**2); enddo; endif
 !
 !  All viscous forces are based on the velocity and represent accelerations.
-!  Hence, for lconservative=T, we have to multiply with rho.
+!  Hence, for lconservative=T, we have to multiply with rho and in the relativistic case with enthalpy.
 !
-      if (.not. lrelativistic .and. lconservative) then
-        do i=1,3; fvisc(:,i) = fvisc(:,i)*p%rho; enddo
+      if(lconservative) then
+        do i=1,3; fvisc(:,i) = fvisc(:,i)*p%rho*cs20p1; enddo
       endif
 
       df(l1:l2,m,n,iux:iuz) = df(l1:l2,m,n,iux:iuz) + fvisc
@@ -3419,6 +3424,7 @@ module Viscosity
     call copy_addr(ell_gam_max,p_par(133))
     call copy_addr(lhyper3     ,p_par(134)) ! bool
     call copy_addr(lhyper3_mesh,p_par(135)) ! bool
+    call copy_addr(cs20p1,p_par(135)) ! real
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Viscosity
