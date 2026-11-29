@@ -242,6 +242,7 @@ module Hydro
 !  Kurganov-Tadmor flux-limited transport (see kt_transport.f90); runtime-off by default.
   logical, target :: lkt_transport=.false. !PAR_DOC: Do we use Kurganov-Tadmor flux-limited transport.
   real :: kt_theta=2.0
+  logical :: lproject_admissible=.false.
   !PAR_DOC: Cell-level admissibility projection of the conserved (K0,$K^i$) state (opt-in,
   !PAR_DOC: off by default; cf. project_admissible in kt\_transport.f90): floor the fluid
   !PAR_DOC: energy K0-eps to a positive value and rescale the momentum so $|K^i|$ <=
@@ -249,7 +250,9 @@ module Hydro
   !PAR_DOC: projection applies directly to K0.
   !PAR_DOC: Fixes the multibubble superluminal blow-up (the gamma-clip in
   !PAR_DOC: hydro_after_boundary_conservative caps gamma but never rescales $K^i$).
-  logical :: lproject_admissible=.false.
+  real, parameter :: k0_fluid_floor=1e-9 !PAR_DOC: Lower limit of the admissibility projection: K0-eps >= k0_fluid_floor
+  real :: max_momentum_ratio=0.9999 !PAR_DOC: largest $|K^i|/(K^0-\epsilon)$ allowed by lproject_admissible;
+                                    !PAR_DOC: caps $\gamma\approx1/(2\sqrt{1-r})$ for $c_s^2=1/3$ (50 for 0.9999).
   logical :: lsqrt_qirro_uu=.false., lset_uz_zero=.false.
   logical :: lnorm_vw_hless=.false.
   logical :: lampluu_adjust_ascale=.false.   !PAR_DOC: automatically adjust initial u-amplitude
@@ -415,7 +418,7 @@ module Hydro
       lSchur_2D2D3D_uu, lSchur_2D2D1D_uu, &
       lhiggsless, vwall, alpha_hless, width_hless, qshear, zdampint, zdampext, &
       lext_force, rat_limiter, max_vel, lkt_transport, kt_theta, &
-      lproject_admissible, lvel_limiter, lu_background
+      lproject_admissible, max_momentum_ratio, lvel_limiter, lu_background
 !
 !  Diagnostic variables (need to be consistent with reset list below).
 !
@@ -429,7 +432,9 @@ module Hydro
   integer :: idiag_gamm=0       ! DIAG_DOC: $\left<gamma\right>$
   integer :: idiag_gam2m=0      ! DIAG_DOC: $\left<\gamma^2\right>$
   integer :: idiag_u2max=0      ! DIAG_DOC: $\max(uv^2)$
-  integer :: idiag_rvlim=0      ! DIAG_DOC: fraction of grid points with $|\uv|\ge$ max\_vel
+  integer :: idiag_rvlim=0      ! DIAG_DOC: fraction of grid points at the velocity limit: $|\uv|\ge$ max\_vel,
+                                ! DIAG_DOC: or with lconservative, $|K^i|/(K^0-\epsilon)$ at the gamma cap of
+                                ! DIAG_DOC: the admissibility projection (max\_momentum\_ratio)
   integer :: idiag_gamrms=0     ! DIAG_DOC: $\left<\gamma^2\right>^{1/2}$
   integer :: idiag_gammax=0     ! DIAG_DOC: $\max(\gamma)$
   integer :: idiag_gam2min=0    ! DIAG_DOC: $\min(\gamma^2)$
@@ -1296,9 +1301,11 @@ module Hydro
         if (lhiggsless_old) &
             call fatal_error('initialize_hydro', &
                 'lproject_admissible=T is not implemented for lhiggsless_old=T')
-        if (lgpu) &
-            call fatal_error('initialize_hydro', &
-                'lproject_admissible=T is not yet available on GPUs')
+        if (max_momentum_ratio<=0. .or. max_momentum_ratio>=1.) &
+            call fatal_error('initialize_hydro','max_momentum_ratio must be in (0,1)')
+        if (lgpu .and. (idiag_nprojk0/=0 .or. idiag_nprojmom/=0 .or. idiag_projratmax/=0)) &
+            call warning('initialize_hydro', &
+                'nprojk0, nprojmom and projratmax are not computed on GPUs; use rvlim instead')
       endif
 !
       if (lhiggsless) then
@@ -3222,7 +3229,7 @@ module Hydro
           idiag_umax/=0 .or. idiag_rumax/=0 .or. idiag_u2mx/=0 .or. &
           idiag_fkinzm/=0 .or. idiag_u2m/=0 .or. idiag_um2/=0 .or. idiag_u2mz/=0 .or. &
           idiag_urmsh/=0 .or. idiag_urmsx/=0 .or. idiag_urmsz/=0 .or. idiag_u2sphm/=0 .or. &
-          idiag_u4m/=0 .or. idiag_u6m/=0 .or. idiag_u8m/=0 ) &
+          idiag_u4m/=0 .or. idiag_u6m/=0 .or. idiag_u8m/=0 .or. idiag_u2max/=0) &
           lpenc_diagnos(i_u2)=.true.
       if (idiag_u2sphm/=0 .or. idiag_o2sphm/=0) lpenc_diagnos(i_r_mn)=.true.
       if (idiag_duxdzma/=0 .or. idiag_duydzma/=0 .or. lgradu_as_aux .or. &
@@ -4825,7 +4832,7 @@ module Hydro
       real, dimension (nx) :: space_part_re,space_part_im,u2t,uot,out,fu
       real, dimension (nx) :: odel2um, uref, curlo2, qo, quxo, graddivu2, tmp
       real, dimension (nx,Nmodes_SH) :: urlm
-      real, dimension (nx) :: rmask, lorr, ratio2, u2
+      real, dimension (nx) :: rmask, lorr, ratio2, mom2, k0_fluid
       real, dimension (nx) :: pradrc2, Re2, fvisc2
       real :: kx,arad_normal
       integer :: k
@@ -5080,12 +5087,7 @@ module Hydro
           else
             lorr = 1./(1. - p%uu(:,1)**2 - p%uu(:,2)**2 - p%uu(:,3)**2)
           endif
-!
-          if (idiag_u2max/=0) then
-            u2=f(l1:l2,m,n,iux)**2+f(l1:l2,m,n,iuy)**2+f(l1:l2,m,n,iuz)**2
-            call max_mn_name(u2,idiag_u2max)
-          endif
-!
+          if (idiag_u2max/=0) call max_mn_name(p%u2,idiag_u2max)
           if (idiag_rat2/=0) call max_mn_name(ratio2,idiag_rat2)
           if (idiag_gam2m/=0) call sum_mn_name(lorr,idiag_gam2m)
           if (idiag_gamm/=0) call sum_mn_name(sqrt(abs(lorr)),idiag_gamm)
@@ -5097,7 +5099,25 @@ module Hydro
 !
 !
         if (idiag_rvlim/=0) then
-          call sum_mn_name(merge(1.,0.,p%u2>=0.9999*max_vel**2),idiag_rvlim)
+          if (lconservative) then
+!
+!  The admissibility projection rescales |K^i| to exactly max_momentum_ratio*(K0-eps),
+!  which is the gamma cap; count the points that sit there (eps=0 without Higgsless).
+!
+            mom2=f(l1:l2,m,n,iux)**2+f(l1:l2,m,n,iuy)**2+f(l1:l2,m,n,iuz)**2
+            k0_fluid=f(l1:l2,m,n,irho)
+            if (lhiggsless .and. .not.lhiggsless_old) then
+              if (width_hless==0.) then
+                where(real(t) < f(l1:l2,m,n,ihless)) k0_fluid=k0_fluid-eps_hless
+              else
+                k0_fluid=k0_fluid-real(eps_hless*max(0.d0, min(1.d0, &
+                  (f(l1:l2,m,n,ihless)+0.5d0*width_hless_absolute-t)/width_hless_absolute)))
+              endif
+            endif
+            call sum_mn_name(merge(1.,0.,mom2>=(0.9999*max_momentum_ratio*k0_fluid)**2),idiag_rvlim)
+          else
+            call sum_mn_name(merge(1.,0.,p%u2>=0.9999*max_vel**2),idiag_rvlim)
+          endif
         endif
 !
 !
@@ -6004,7 +6024,6 @@ module Hydro
       real, contiguous, dimension(:,:,:,:), intent(inout) :: f
       real, dimension(nx) :: eps_loc, k0_fluid, momentum_squared
       real, dimension(nx) :: momentum_magnitude, momentum_limit, momentum_scale
-      real, parameter :: k0_fluid_floor=1e-9, max_momentum_ratio=0.9999
       real :: projratmax
       integer :: j, m, n, nprojk0, nprojmom
 !
@@ -10389,6 +10408,8 @@ module Hydro
     call copy_addr(lism_rotation,p_par(159)) ! bool
     call copy_addr(niter_gr,p_par(161)) ! int
     call copy_addr(lgr_backreaction,p_par(162)) ! bool
+    call copy_addr(lproject_admissible,p_par(163)) ! bool
+    call copy_addr(max_momentum_ratio,p_par(164))
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Hydro
