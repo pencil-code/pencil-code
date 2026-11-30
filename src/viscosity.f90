@@ -3424,7 +3424,7 @@ module Viscosity
     call copy_addr(ell_gam_max,p_par(133))
     call copy_addr(lhyper3     ,p_par(134)) ! bool
     call copy_addr(lhyper3_mesh,p_par(135)) ! bool
-    call copy_addr(cs20p1,p_par(135)) ! real
+    call copy_addr(cs20p1,p_par(136)) ! real
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Viscosity
