@@ -2284,6 +2284,22 @@ module Hydro
         endif
         if (lpenc_loc(i_divu)) p%divu=0.
 !
+!  Solid-body rotation about the x axis, Omega = ampl_kinflow*xhat, in spherical
+!  coordinates: u = ampl_kinflow*r*(0, -sin(phi), -cos(theta)*cos(phi)).
+!  The flow crosses the poles; with a passive scalar this is test case 1 of
+!  Williamson et al. (1992, J. Comput. Phys. 102, 211) with alpha=pi/2.
+!
+      case ('solid-body-x')
+        if (.not.lspherical_coords) call fatal_error('hydro_kinematic', &
+            '"solid-body-x" requires spherical coordinates')
+        if (headtt) print*,'solid-body rotation about x axis; Omega=',ampl_kinflow
+        if (lpenc_loc(i_uu)) then
+          p%uu(:,1)=0.
+          p%uu(:,2)=-ampl_kinflow*x(l1:l2)*sin(z(n))
+          p%uu(:,3)=-ampl_kinflow*x(l1:l2)*cos(y(m))*cos(z(n))
+        endif
+        if (lpenc_loc(i_divu)) p%divu=0.
+!
 !  Taylor-Couette flow
 !
       case ('Taylor-Couette')
