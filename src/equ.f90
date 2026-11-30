@@ -989,6 +989,7 @@ module Equ
       use Testfield
       use Testflow
       use Testscalar
+      use Training, only: calc_pencils_training
       use Viscosity, only: calc_pencils_viscosity
 
       real, contiguous, dimension(:,:,:,:),intent(INOUT) :: f
@@ -1058,6 +1059,7 @@ module Equ
         if (lparticles)       call particles_calc_pencils(f,p)
         if (lspecial)         call calc_pencils_special(f,p)
         if (lheatflux)        call calc_pencils_heatflux(f,p)
+        if (ltraining)        call calc_pencils_training(f,p)
 
     endsubroutine calc_all_pencils
 !***********************************************************************

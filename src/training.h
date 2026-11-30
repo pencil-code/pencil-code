@@ -9,6 +9,7 @@
     public :: read_training_run_pars
     public :: write_training_run_pars
     public :: calc_diagnostics_training, rprint_training
+    public :: calc_pencils_training
     public :: dtraining_dt
     public :: get_slices_training, get_fslices_training
     public :: pushpars2c

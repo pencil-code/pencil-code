@@ -65,6 +65,21 @@
 
     endsubroutine rprint_training
 !***************************************************************
+    subroutine calc_pencils_training(f,p)
+!
+!  30-11-26/TP: coded
+!
+      real, contiguous, dimension (:,:,:,:) :: f
+      type (pencil_case) :: p
+!
+      intent(in) :: f
+      intent(inout) :: p
+!
+      call keep_compiler_quiet(f)
+      call keep_compiler_quiet(p)
+!
+    endsubroutine calc_pencils_training
+!***********************************************************************
     subroutine dtraining_dt(f,df)
 
       real, dimension (mx,my,mz,mfarray) :: f

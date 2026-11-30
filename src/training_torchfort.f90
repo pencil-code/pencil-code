@@ -44,16 +44,19 @@
 
     integer :: idiag_loss=0            ! DIAG_DOC: torchfort training loss
     integer :: idiag_tauerror=0        ! DIAG_DOC: $\sqrt{\left<(\sum_{i,j} u_i*u_j - tau_{ij})^2\right>}$
+    integer :: idiag_div_hydro_sgs_rms = 0
 
     logical :: lrun_epoch=.false.
     !TP: these are by default false now
     logical :: ltrain_mag  = .false.
     logical :: ltrain_dens = .false.
 
+
     namelist /training_run_pars/ config_file, model, it_train, it_train_start, it_train_chkpt, &
                                  luse_trained_tau, lscale, lwrite_sample, max_loss, lroute_via_cpu,&
                                  it_train_end, lrun_epoch, dt_train, t_train_start, t_train_end, t_train_chkpt,&
                                  ltrain_mag,ltrain_dens, start_infer,max_loss, smoothing_radius
+!
 !
     character(LEN=fnlen) :: model_output_dir, checkpoint_output_dir
     integer :: istat, train_step_ckpt, val_step_ckpt
@@ -67,6 +70,9 @@
     integer :: output_channels = 6
     logical, pointer :: lconservative
     real, pointer :: mu
+
+    real, dimension(nx,3) :: div_hydro_sgs
+    !$omp threadprivate(div_hydro_sgs)
 
     contains
 !***************************************************************
@@ -471,6 +477,25 @@
 
     endsubroutine calc_tau
 !***************************************************************
+    subroutine calc_pencils_training(f,p)
+!
+!  30-11-26/TP: coded
+!
+      real, contiguous, dimension (:,:,:,:) :: f
+      type (pencil_case) :: p
+!
+      intent(in) :: f
+      intent(inout) :: p
+
+      if (ltrained) then 
+        if (lhydro) then   
+          call div_tensor(f,div_hydro_sgs,itau_hydro)
+        endif
+      endif
+!
+!
+    endsubroutine calc_pencils_training
+!***********************************************************************
     subroutine dtraining_dt(f,df)
 
       use Sub, only: div_tensor
@@ -478,7 +503,6 @@
       real, contiguous,dimension(:,:,:,:) :: f
       real, contiguous,dimension(:,:,:,:) :: df
 
-      real, dimension(nx,3) :: div_hydro_sgs
       real, dimension(nx,3) :: div_hydro_strain_sgs
       real, dimension(nx,3) :: div_mag_sgs
       
@@ -523,6 +547,10 @@
         else
           call save_name(real(train_loss), idiag_loss)
         endif 
+        if(idiag_div_hydro_sgs_rms /= 0) then
+           div_hydro2 = div_hydro_sgs(:,1)**2 + div_hydro_sgs(:,2)**2 + div_hydro_sgs(:,3)**2
+          call sum_mn_name(div_hydro2,idiag_div_hydro_sgs_rms,lsqrt=.true.)
+        endif
       endif 
 !
     endsubroutine calc_diagnostics_training
@@ -590,7 +618,7 @@
       logical :: lreset
 !
       if (lreset) then
-        idiag_tauerror=0; idiag_loss=0
+        idiag_tauerror=0; idiag_loss=0; idiag_div_hydro_sgs_rms=0;
       endif
 !
 !  iname runs through all possible names that may be listed in print.in
@@ -599,6 +627,7 @@
       do iname=1,nname
         call parse_name(iname,cname(iname),cform(iname),'loss',idiag_loss)
         call parse_name(iname,cname(iname),cform(iname),'tauerror',idiag_tauerror)
+        call parse_name(iname,cname(iname),cform(iname),'div_hydro_sgs_rms',idiag_div_hydro_sgs_rms)
       enddo
 
       do inamev=1,nnamev
