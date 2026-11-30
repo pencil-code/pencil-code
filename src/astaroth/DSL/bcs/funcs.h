@@ -1317,6 +1317,97 @@ bc_ss_flux_turb_x(AcBoundary boundary, AC_TOP_BOT topbot)
 #endif
 
 #if Leos_idealgas_MODULE && Lentropy_MODULE
+//shorthands for more readable DSL
+//TODO: how to define the below as const without using preprocessor?
+#define coeffs_1_z AC_coeffs_1_z__mod__cdata
+bc_ss_flux_turb(AcBoundary boundary, AC_TOP_BOT topbot)
+{
+  suppress_unused_warning(boundary)
+  
+  real rho, lnrho, dlnrhodz, dsdz, TT, K, hcondz, chit
+  int n, ig1, ig2, dir, i, i_tb
+  
+  //shorthands to make the code human-readable
+  const int ix = vertexIdx.x
+  const int iy = vertexIdx.y
+  const real lnrho0 = AC_lnrho0__mod__equationofstate
+  const real lnTT0 = AC_lntt0__mod__equationofstate
+  const real C_P = AC_cp__mod__equationofstate
+  const real C_V = AC_cv__mod__equationofstate
+  const real C_V_inv = AC_cv1__mod__equationofstate
+  const real R_gas = AC_rgas__mod__equationofstate
+  const real sigma = AC_sigmasbt__mod__equationofstate
+  const real K0_kramers = AC_hcond0_kramers__mod__energy
+  const real n_kramers = AC_nkramers__mod__energy
+  
+  if (topbot==AC_bot) {
+    n = AC_n1 - 1
+    ig1 = -1
+    ig2 = -NGHOST
+    dir = -1
+    i_tb = 0
+    hcondz = AC_hcondzbot__mod__energy
+    chit = AC_chit_prof1__mod__energy*AC_chi_t__mod__energy
+  } else {
+    n = AC_n2 - 1
+    ig1 = 1
+    ig2 = NGHOST
+    dir = 1
+    i_tb = 1
+    hcondz = AC_hcondztop__mod__energy
+    chit = AC_chit_prof2__mod__energy*AC_chi_t__mod__energy
+  }
+  
+  if (AC_ldensity_nolog__mod__cdata) {
+    if (AC_lreference_state__mod__cdata) {
+      rho=F_RHO[ix][iy][n]+AC_reference_state__mod__density[n][iref_rho-1]
+      // dlnrhodz = ??
+      not_implemented("bc_ss_flux_turb (DSL) with lreference_state=T")
+    }
+    else {
+      rho=F_RHO[ix][iy][n]
+      lnrho = log(rho)
+      // dlnrhodz = derz(F_RHO)/F_RHO
+      not_implemented("bc_ss_flux_turb (DSL) with ldensity_nolog=T")
+    }
+  }
+  else {
+    lnrho = F_RHO[ix][iy][n]
+    rho=exp(lnrho)
+    // dlnrhodz = derz(F_RHO) //TODO: this will compute for the entire f-array; is it possible to call derz only at a single point?
+    //DANGER: hardcoded sixth-order finite difference formula
+    dlnrhodz = (
+      + coeffs_1_z[NGHOST+1][i_tb]*(F_RHO[ix][iy][n+1]-F_RHO[ix][iy][n-1])
+      + coeffs_1_z[NGHOST+2][i_tb]*(F_RHO[ix][iy][n+2]-F_RHO[ix][iy][n-2])
+      + coeffs_1_z[NGHOST+3][i_tb]*(F_RHO[ix][iy][n+3]-F_RHO[ix][iy][n-3])
+      )
+  }
+  
+  //ideal gas EOS
+  TT = exp(lnTT0 + F_SS[ix][iy][n]*C_V_inv + R_gas*C_V_inv*(lnrho - lnrho0))
+  
+  if (AC_lheatc_kramers) {
+    K = K0_kramers * pow(TT,6.5*n_kramers) * pow(rho,-2*n_kramers)
+  } else if (AC_lheatc_chiconst) {
+    K = AC_chi*rho*C_P
+  } else {
+    //K-profile, K-const
+    K = hcondz
+  }
+  
+  dsdz = -(sigma*pow(TT,3) + K*AC_gamma_m1*dlnrhodz)/(chit*rho + K*C_V_inv)
+  
+  dsdz = dir*dsdz
+  //NOTE: below is equivalent to the Fortran `for i=ig1,ig2,dir`
+  i = ig1
+  while (i-ig2)*dir <= 0 {
+    F_SS[ix][iy][n+i] = F_SS[ix][iy][n-i] + AC_dz2_bound[NGHOST+i]*dsdz
+    i += dir
+  }
+}
+#endif
+
+#if Leos_idealgas_MODULE && Lentropy_MODULE
 bc_ss_temp_x(AcBoundary boundary, AC_TOP_BOT topbot)
 {
   suppress_unused_warning(boundary)
