@@ -8954,6 +8954,8 @@ module Energy
     call copy_addr(lcool_prof_as_var,p_par(480)) ! bool
     call copy_addr(fact_wsld,p_par(481)) ! (mx)
     call copy_addr(w_sldrat2,p_par(482))
+    call copy_addr(hcondzbot,p_par(483))
+    call copy_addr(hcondztop,p_par(484))
 
     call keep_compiler_quiet(nsmooth_kramers)
     call keep_compiler_quiet(patch_fac)
