@@ -2214,6 +2214,17 @@ module EquationOfState
 !
 !  This TT_xy is used for b.c. used in BB14
 !
+!       if (ilnrho/=0) then
+!         call getlnrho(f(:,:,n2,ilnrho),lnrho_xy)            ! here rho_xy=log(rho)
+!         cs2_xy=gamma_m1*(lnrho_xy-lnrho0)+cv1*f(:,:,n2,iss) ! this is lncs2
+!         if (lreference_state) &
+!           cs2_xy(l1:l2,:)=cs2_xy(l1:l2,:) + cv1*spread(reference_state(:,iref_s),2,my)
+!         cs2_xy=cs20*exp(cs2_xy)
+!         call getrho(f(:,:,n2,ilnrho),rho_xy)                ! here rho_xy=rho
+!       endif
+!
+!     Kishore: replaced above by the below as lreference_state=T is anyway not
+!     Kishore: handled while calculating dlnrhodz_xy
       do im =1,my
         do il=1,mx
           f_comp = f(il,im,n,:)
