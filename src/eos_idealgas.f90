@@ -2234,6 +2234,8 @@ module EquationOfState
 !                    or: sigmaSBt*TT^4 = - chi_xy*rho*cp dT/dz - chi_t*rho*T*ds/dz.
 !
       if (lheatc_kramers) then
+!       Kishore/2026-Nov-30: I think the second term in the denominator below must
+!                            be chit_prof*chi_t*rho_xy/cv
         dsdz_xy=-cv*(sigmaSBt*TT_xy**3+hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers)* &
                 gamma_m1*dlnrhodz_xy)/(hcond0_kramers*TT_xy**(6.5*nkramers)*rho_xy**(-2.*nkramers) &
                        + chit_prof*chi_t*rho_xy/gamma)
