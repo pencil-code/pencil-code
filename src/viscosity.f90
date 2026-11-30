@@ -55,7 +55,8 @@ module Viscosity
   real, dimension (nx,3) :: fvisc2, fvisc3
   real, pointer :: cs_t, sigEm_all
   real :: cs20p1=1.0
-  logical, pointer :: lconservative,lrelativistic
+  real :: cs20p1_inv=1.0
+  logical, pointer :: lconservative,lrelativistic,lrelativistic_eos
   character (len=labellen) :: nnewton_type='none'
   character (len=labellen) :: div_sld_visc='2nd'
   real :: nnewton_tscale=0.0,nnewton_step_width=0.0
@@ -413,11 +414,10 @@ module Viscosity
       lvisc_slope_limited=.false.
 
       call get_shared_variable('lconservative',lconservative,caller='initialize_viscosity')
-      call get_shared_variable('lrelativistic',lrelativistic)
-
-      if(lrelativistic) then
-        cs20p1=1.0+cs20
-      endif
+      call get_shared_variable('lrelativistic',lrelativistic,default_val=.false.)
+      call get_shared_variable('lrelativistic_eos',lrelativistic_eos,default_val=.false.)
+      if(lrelativistic_eos) cs20p1=1.0+cs20
+      cs20p1_inv=1.0/cs20p1
 !
 !  For Boussinesq, density is constant, so must use lvisc_simplified.
 !
@@ -1134,6 +1134,8 @@ module Viscosity
           lvisc_hyper3_mu_const_strict .or. lvisc_mu_cspeed .or. &
           lvisc_spitzer .or. lvisc_hyper3_cmu_const_strt_otf) &
         lpenc_requested(i_rho1)=.true.
+      if(lvisc_simplified .and. lrelativistic .and. lconservative) &
+              lpenc_requested(i_rho1) = .true.
       if (lvisc_hyper3_csmesh) lpenc_requested(i_cs2)=.true.
 !
       if (lvisc_slope_limited) then
@@ -1475,8 +1477,11 @@ module Viscosity
 !  This is done for numerical stability.
 !
       if (.not. limplicit_viscosity .and. lvisc_simplified) then
+        !We multiply here by 1/w since later this is scaled by w
         if(lconservative .and. lrelativistic) then
-          p%fvisc=p%fvisc+nu*p%del2T
+          do i=1,3
+            p%fvisc(:,i)=p%fvisc(:,i)+nu*p%del2T(:,i)*p%rho1*cs20p1_inv
+          enddo
         else
           p%fvisc=p%fvisc+nu*p%del2u
           if (lpencil(i_visc_heat)) then
@@ -3424,7 +3429,8 @@ module Viscosity
     call copy_addr(ell_gam_max,p_par(133))
     call copy_addr(lhyper3     ,p_par(134)) ! bool
     call copy_addr(lhyper3_mesh,p_par(135)) ! bool
-    call copy_addr(cs20p1,p_par(136)) ! real
+    call copy_addr(cs20p1,p_par(136))
+    call copy_addr(cs20p1_inv,p_par(137))
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Viscosity
