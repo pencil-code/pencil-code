@@ -122,6 +122,17 @@ if [[ ${lperi[1]} == 'T' ]]; then
   echo 'periodic(BOUNDARY_Y)'
 else
   boundcond_sed y
+#
+#  Periodicity across the poles ('pp','ap'): with nprocz>1 the y ghost zones at the poles are
+#  filled by Astaroth's halo exchange with the process at phi+pi (AC_pole_periodic_y), before the
+#  bc_pper_y calls, which then only apply the sign.
+#
+#  For nprocz=1, bc_pper_y does it alone (process-local shift by pi).
+#
+  nprocz_build=`grep -v '^ *!' cparam.local 2>/dev/null | grep -o 'nprocz *= *[0-9][0-9]*' | head -1 | sed -e's/.*= *//'`
+  if [[ ${nprocz_build:-1} -gt 1 && " ${bot[*]} ${top[*]} " =~ [[:space:]]\'?(pp|ap)\'?[[:space:]] ]]; then
+    echo 'periodic(BOUNDARY_Y)'
+  fi
   for (( i=0; i<$(ncom); i++ )); do 
      make_ac_bound_cond ${bot[$i]} "Field(${i})" Y BOT ${i}
      make_ac_bound_cond ${top[$i]} "Field(${i})" Y TOP ${i}
