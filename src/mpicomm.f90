@@ -1844,7 +1844,7 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !
           if (llcorns>=0) call interpolate_yy(f,ivar1,ivar2,llbufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOuur=llcornr; TOlls=iproc_world   !TOuur=MPI_ANY_TAG
-        elseif (.not.(lcommunicate_y.and.(lfirst_proc_y.or.llast_proc_y))) then
+        elseif (.not.(lcommunicate_y.and.lfirst_proc_y)) then    ! pole corner set above
           llbufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n1:n1i,ivar1:ivar2)
           comm=MPI_COMM_GRID
         endif
@@ -1875,7 +1875,7 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !
           if (ulcorns>=0) call interpolate_yy(f,ivar1,ivar2,ulbufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOlur=ulcornr; TOuls=iproc_world   !TOlur=MPI_ANY_TAG
-        elseif (.not.(lcommunicate_y.and.(lfirst_proc_y.or.llast_proc_y))) then
+        elseif (.not.(lcommunicate_y.and.llast_proc_y)) then    ! pole corner set above
           ulbufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n1:n1i,ivar1:ivar2)
           comm=MPI_COMM_GRID
         endif
@@ -1906,7 +1906,7 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !
           if (uucorns>=0) call interpolate_yy(f,ivar1,ivar2,uubufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOllr=uucornr; TOuus=iproc_world   !TOllr=MPI_ANY_TAG
-        elseif (.not.(lcommunicate_y.and.(lfirst_proc_y.or.llast_proc_y))) then
+        elseif (.not.(lcommunicate_y.and.llast_proc_y)) then    ! pole corner set above
           uubufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n2i:n2,ivar1:ivar2)
           comm=MPI_COMM_GRID
         endif
@@ -1935,7 +1935,7 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !
           if (lucorns>=0) call interpolate_yy(f,ivar1,ivar2,lubufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOulr=lucornr; TOlus=iproc_world   !TOulr=MPI_ANY_TAG
-        elseif (.not.(lcommunicate_y.and.(lfirst_proc_y.or.llast_proc_y))) then
+        elseif (.not.(lcommunicate_y.and.lfirst_proc_y)) then    ! pole corner set above
           lubufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n2i:n2,ivar1:ivar2)
           comm=MPI_COMM_GRID
         endif
