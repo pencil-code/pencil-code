@@ -159,6 +159,7 @@ my %tests = (
                          1d-tests/conduction/cT1
                          1d-tests/conduction/cT1_readstrat
                          1d-tests/conduction/cTrho
+                         1d-tests/conduction/Fgs
                          1d-tests/jeans-drag-dustpar-x
                          1d-tests/jeans-x
 			 bonnor_ebert_sphere
@@ -185,6 +186,7 @@ my %tests = (
                          continuous-forcing-from_file_h5
                          conv-slab
                          conv-slab_cp_2
+                         conv-slab_Fgs
                          advective_gauge
                          interlocked-fluxrings
                          conv-slab-flat
