@@ -123,7 +123,9 @@ bc_ss_flux(boundary, topbot, bool lone_sided)
     if (AC_pretend_lnTT) {
       tmp_xy=-AC_ftopktop__mod__energy/exp(F_SS[vertexIdx.x][vertexIdx.y][AC_n2-1]);
       for i in 1:NGHOST+1 {
-        F_SS[vertexIdx.x][vertexIdx.y][AC_n2-i-1]=F_SS[vertexIdx.x][vertexIdx.y][AC_n2+i-1]-AC_dz2_bound[i+NGHOST]*tmp_xy;
+        //Kishore/2026-Nov-30: fixed indexing bug below
+        // F_SS[vertexIdx.x][vertexIdx.y][AC_n2-i-1]=F_SS[vertexIdx.x][vertexIdx.y][AC_n2+i-1]-AC_dz2_bound[i+NGHOST]*tmp_xy;
+        F_SS[vertexIdx.x][vertexIdx.y][AC_n2+i-1]=F_SS[vertexIdx.x][vertexIdx.y][AC_n2-i-1]-AC_dz2_bound[i+NGHOST]*tmp_xy;
       }
     }
     else {
