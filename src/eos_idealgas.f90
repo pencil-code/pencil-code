@@ -2228,7 +2228,7 @@ module EquationOfState
                     +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
                     +coeffs_1_z(3,topbot)*(f(:,:,n+3,ilnrho)-f(:,:,n-3,ilnrho))
 !
-      if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy   ! (not used)
+      if (ldensity_nolog) dlnrhodz_xy=dlnrhodz_xy/rho_xy
 !
 !  Select to use either: sigmaSBt*TT^4 = - K dT/dz - chi_t*rho*T*ds/dz,
 !                    or: sigmaSBt*TT^4 = - chi_xy*rho*cp dT/dz - chi_t*rho*T*ds/dz.
