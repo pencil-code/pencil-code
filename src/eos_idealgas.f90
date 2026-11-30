@@ -2223,6 +2223,7 @@ module EquationOfState
       TT_xy = exp(TT_xy)
 !
 !  Sixth order finite difference is hardcoded below
+!  Kishore/2026-Nov-30: lreference_state=T case is not handled below !
 !
       dlnrhodz_xy = coeffs_1_z(1,topbot)*(f(:,:,n+1,ilnrho)-f(:,:,n-1,ilnrho)) &
                     +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
