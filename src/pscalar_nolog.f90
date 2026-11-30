@@ -42,6 +42,7 @@ module Pscalar
   real :: epsilon_cc=0.0, cc_const=1.0
   real :: zoverh=1.0, hoverr=0.05, powerlr=3.0
   real :: xjump_mid=0.,yjump_mid=0.,zjump_mid=0.
+  real :: theta_cc0=pi/2., phi_cc0=pi/2.
   logical :: nopscalar=.false., reinitialize_cc=.false.
   logical :: reinitialize_lncc=.false.
   character (len=labellen) :: initlncc='impossible', initlncc2='impossible'
@@ -55,7 +56,7 @@ module Pscalar
       epsilon_cc, widthcc, cc_min, cc_const, initlncc, initlncc2, ampllncc, &
       ampllncc2, kx_lncc, ky_lncc, kz_lncc, radius_lncc, epsilon_lncc, &
       widthlncc, kxx_cc, kyy_cc, kzz_cc, hoverr, powerlr, zoverh, ll_sh, mm_sh, n_xprof, &
-      xjump_mid, yjump_mid, zjump_mid 
+      xjump_mid, yjump_mid, zjump_mid, theta_cc0, phi_cc0
 !
 !  Run parameters.
 !
@@ -344,6 +345,17 @@ module Pscalar
             f(l1:l2,m,n,icc)=-1.0+2*.5*(1.+tanh(z(n)/widthcc))
           enddo; enddo
         case ('hor-tube'); call htube2(amplcc,f,icc,icc,radius_cc,epsilon_cc)
+        case ('gaussian-sphere')
+!
+!  Gaussian blob on the unit sphere, centered at (theta_cc0,phi_cc0), as function
+!  of the chord distance; independent of r. Only for spherical coordinates.
+!
+          if (.not.lspherical_coords) call fatal_error('init_lncc', &
+              '"gaussian-sphere" requires spherical coordinates')
+          do n=1,mz; do m=1,my
+            f(:,m,n,icc)=amplcc*exp(-(2.-2.*(sin(y(m))*sin(theta_cc0)*cos(z(n)-phi_cc0) &
+                                            +cos(y(m))*cos(theta_cc0)))/widthcc**2)
+          enddo; enddo
         case ('jump-x'); call jump(f,icc,cc_left,cc_right,widthcc,xjump_mid,yjump_mid,zjump_mid,'x')
         case ('jump-x-neg'); call jump(f,icc,0.,cc_const,widthcc,xjump_mid,yjump_mid,zjump_mid,'x')
         case ('jump-y-neg'); call jump(f,icc,0.,cc_const,widthcc,xjump_mid,yjump_mid,zjump_mid,'y')
