@@ -4604,6 +4604,7 @@ module EquationOfState
     call copy_addr(enum_tdep_cs2_type,p_par(35)) ! int
     call copy_addr(cs2_tdep_ascale_power,p_par(36))
     call copy_addr(lhubble_eos,p_par(37)) ! bool
+    call copy_addr(Rgas,p_par(38))
 
     endsubroutine pushpars2c
 !***********************************************************************
