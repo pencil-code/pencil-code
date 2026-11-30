@@ -16,7 +16,7 @@ module Boundcond
 !
   private
 !
-  public :: update_ghosts, zero_ghosts, finalize_boundcond
+  public :: update_ghosts, zero_ghosts, finalize_boundcond, coarse_interp_update
   public :: boundconds, boundconds_x, boundconds_y, boundconds_z
   public :: boundconds_x_c, boundconds_y_c, boundconds_z_c
   public :: bc_pencil
@@ -81,11 +81,32 @@ module Boundcond
       call boundconds_x(f)
       call initiate_isendrcv_bdry(f)
       call finalize_isendrcv_bdry(f)
-      if (lcoarse) call coarsegrid_interp(f)
+      if (lcoarse) call coarse_interp_update(f)
       call boundconds_y(f)
       call boundconds_z(f)
 !
     endsubroutine update_ghosts_all
+!***********************************************************************
+    subroutine coarse_interp_update(f,ivar1,ivar2)
+!
+!  Grid coarsening near the poles: interpolates the points of the coarsened rows
+!  which do not belong to the coarse grid; to be called after the communication.
+!  For nprocz>1 the ghost zones across the poles are set by the communication,
+!  i.e., before this interpolation, hence they are communicated again
+!  (collective: ncoarse>1 on all processes if coarsening is active).
+!
+      use Grid, only: coarsegrid_interp
+!
+      real, contiguous, dimension (:,:,:,:) :: f
+      integer, optional :: ivar1,ivar2
+!
+      call coarsegrid_interp(f,ivar1,ivar2)
+      if (ncoarse>1.and.nprocz>1.and.lpole(2)) then
+        call initiate_isendrcv_bdry(f,ivar1,ivar2)
+        call finalize_isendrcv_bdry(f,ivar1,ivar2)
+      endif
+!
+    endsubroutine coarse_interp_update
 !***********************************************************************
     subroutine update_ghosts_range(f,ivar1,ivar2_opt)
 !
@@ -119,8 +140,7 @@ module Boundcond
             call boundconds_x(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call initiate_isendrcv_bdry(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call finalize_isendrcv_bdry(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
-            if (lcoarse) &
-              call coarsegrid_interp(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
+            if (lcoarse) call coarse_interp_update(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_y(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_z(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
           enddo
@@ -130,7 +150,7 @@ module Boundcond
         call boundconds_x(f,ivar1,ivar2)
         call initiate_isendrcv_bdry(f,ivar1,ivar2)
         call finalize_isendrcv_bdry(f,ivar1,ivar2)
-        if (lcoarse) call coarsegrid_interp(f)
+        if (lcoarse) call coarse_interp_update(f,ivar1,ivar2)
         call boundconds_y(f,ivar1,ivar2)
         call boundconds_z(f,ivar1,ivar2)
       endif
@@ -2533,13 +2553,33 @@ module Boundcond
       integer :: j
       integer, intent(IN) :: topbot
 !
+      integer :: mm
+!
       select case (topbot)
 !
       case(BOT)               ! bottom boundary
-        if (nprocz==1) f(:,:,1:n1-1,j) = f(:,:,n2i:n2,j)
+        if (nprocz==1) then
+          f(:,:,1:n1-1,j) = f(:,:,n2i:n2,j)
+!
+!  Coarsened rows near the poles: the ghost zones hold the neighboring coarse-grid
+!  points, as set by the z communication in mpicomm for nprocz>1.
+!
+          if (lcoarse) then
+            do mm=mexts(1),mexts(2)
+              f(:,mm,1:n1-1,j)=f(:,mm,nexts(mm,2)-(nghost-1)*nphis(mm):nexts(mm,2):nphis(mm),j)
+            enddo
+          endif
+        endif
 !
       case(TOP)               ! top boundary
-        if (nprocz==1) f(:,:,n2+1:,j) = f(:,:,n1:n1i,j)
+        if (nprocz==1) then
+          f(:,:,n2+1:,j) = f(:,:,n1:n1i,j)
+          if (lcoarse) then
+            do mm=mexts(1),mexts(2)
+              f(:,mm,n2+1:,j)=f(:,mm,nexts(mm,1):nexts(mm,1)+(nghost-1)*nphis(mm):nphis(mm),j)
+            enddo
+          endif
+        endif
 !
       case default
         call fatal_error("bc_per_z","topbot should be BOT or TOP")

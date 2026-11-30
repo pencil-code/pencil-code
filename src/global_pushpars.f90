@@ -514,6 +514,9 @@ contains
     call copy_addr(iuubz,p_par(1441)) ! int
     call copy_addr(imn_array,p_par(1442)) ! int (my) (mz)
     if(allocated(ninds)) call copy_addr(ninds,p_par(1443)) ! int (nghost*2+1) (ncoarse__mod__cdata+2) (nz)
+    call copy_addr(coarse_zinds,p_par(1457)) ! int (nghost*2+1) (my) (nz)
+    call copy_addr(coarse_ipol_inds,p_par(1458)) ! int (nghost*2) (my) (nz)
+    call copy_addr(coarse_ipol_ws,p_par(1459)) ! (nghost*2) (my) (nz)
 
     call copy_addr(ipy,p_par(1448)) ! int
     call copy_addr(qshear,p_par(1449))

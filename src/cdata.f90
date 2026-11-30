@@ -76,6 +76,15 @@ module Cdata
   real(KIND=rkind8) :: k_B_set=1., m_u_set=1.
   integer, dimension(:,:), allocatable :: nexts
   integer, dimension(:,:,:), allocatable :: ninds
+!
+!  Coarse-grid lookup tables, valid for all m and n-nghost=1..nz (1-based, for the GPU):
+!  coarse_zinds(k,m,n-nghost), k=1..2*nghost+1: z index of the k-th point of the z stencil
+!  around (m,n) (center: k=nghost+1); the center entry is 0 at the points of the coarsened
+!  rows which do not belong to the coarse grid. coarse_ipol_inds/ws: z indices and weights
+!  of the interpolation at these points.
+!
+  integer, dimension(:,:,:), allocatable :: coarse_zinds, coarse_ipol_inds
+  real, dimension(:,:,:), allocatable :: coarse_ipol_ws
   logical :: lfirstpoint=.false.
 !
 !  Cartesian coordinate system.

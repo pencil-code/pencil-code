@@ -7575,7 +7575,7 @@ iloop:do i=1,size(list2)
         dst = enum_shearroberts1_string
       case('shearroberts2')
         dst = enum_shearroberts2_string
-      case ('Smith-Hutton')
+      case('smith-hutton')
         dst = enum_smithZhutton_string
       case('dy74')
         dst = enum_dy74_string
@@ -7675,6 +7675,8 @@ iloop:do i=1,size(list2)
         dst = enum_taylorZcouette_string
       case('omega-step')
         dst = enum_omegaZstep_string
+      case('solid-body-x')
+        dst = enum_solidZbodyZx_string
       case('solar-like')
         dst = enum_solarZlike_string
       case('vertical-wind')

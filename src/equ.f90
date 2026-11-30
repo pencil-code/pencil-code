@@ -218,7 +218,7 @@ module Equ
           call initiate_isendrcv_bdry(f)
           if (early_finalize) then
             call finalize_isendrcv_bdry(f)
-            if (lcoarse) call coarsegrid_interp(f)   ! after boundconds_x???
+            if (lcoarse) call coarse_interp_update(f)   ! after boundconds_x???
             call boundconds_y(f)
             call boundconds_z(f)
           endif
@@ -1553,13 +1553,20 @@ module Equ
 
         if (.not.lgpu) then
           if (imn_array(m,n)==0) cycle
+        endif
 !
-!  Skip points not belonging to coarse grid.
+!  Coarse grid near the poles: lcoarse_mn is true at the points of the coarse grid in
+!  the coarsened rows (nphis(m)>1). The other points of these rows are skipped on the CPU;
+!  on the GPU their rhs is zeroed and they are interpolated (astaroth/DSL/coarse_grid.h).
+!  Formulated with the 1-based table coarse_zinds as needed for the transpilation.
 !
-          lcoarse_mn=lcoarse.and.mexts(1)<=m.and.m<=mexts(2)
-          if (lcoarse_mn) then
-            lcoarse_mn=lcoarse_mn.and.ninds(0,m,n)>0
-            if (ninds(0,m,n)<=0) cycle
+        lcoarse_mn=.false.
+        if (lcoarse) then
+          if (nphis(m)>1) then
+            if (.not.lgpu) then
+              if (coarse_zinds(nghost+1,m,n-nghost)==0) cycle
+            endif
+            lcoarse_mn=coarse_zinds(nghost+1,m,n-nghost)>0
           endif
         endif
 !

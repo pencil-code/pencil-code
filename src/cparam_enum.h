@@ -999,3 +999,4 @@ integer, parameter :: enum_schrijver04_string = 989
 integer, parameter :: enum_spitzer_string = 990
 integer, parameter :: enum_1ZlogZmean_string = 991
 integer, parameter :: enum_smithZhutton_string = 992
+integer, parameter :: enum_solidZbodyZx_string = 993

@@ -1446,6 +1446,17 @@ module Grid
 !
       if (.not.allocated(nphis)) allocate(nphis(my), nphis1(my), nphis2(my))
       nphis=1; nphis1=1.; nphis2=1.
+!
+      if (.not.allocated(coarse_zinds)) allocate(coarse_zinds(2*nghost+1,my,nz), &
+          coarse_ipol_inds(2*nghost,my,nz), coarse_ipol_ws(2*nghost,my,nz))
+      do nn=1,nz
+        coarse_zinds(:,:,nn)=spread(nn+nghost+(/(mm,mm=-nghost,nghost)/),2,my)
+        coarse_ipol_inds(:,:,nn)=nn+nghost      ! valid index (weight 0) also outside the coarsened rows
+      enddo
+      coarse_ipol_ws=0.
+!
+      if (lpole(2).and.lgpu.and.nprocz>1.and.mod(nprocz,2)/=0) call fatal_error('initialize_grid', &
+          'boundary conditions across the poles on the GPU need nprocz=1 or even')
 
       if (lcoarse.and.(lfirst_proc_y.or.llast_proc_y)) then
 
@@ -1513,6 +1524,8 @@ module Grid
           nexts(mm,:)=(/na,ne/)
         enddo
 
+        call coarse_gpu_tables
+!
         if (lfirst_proc_x.and.lfirst_proc_z) then
           print*, 'On processors '//trim(itoa(iproc))//' ...(iprocy='//trim(itoa(ipy))// &
                   ')... '//trim(itoa(find_proc(nprocx-1,ipy,nprocz-1)))// &
@@ -1577,11 +1590,9 @@ module Grid
       real, dimension(:,:,:,:) :: f
       integer, optional :: ivar1,ivar2
 
-      integer :: mm,ll,nn,coarse_neigh,iv,iv1,iv2
-      integer, dimension(3), parameter :: left_inds=(/-3,-2,-1/), right_inds=(/1,2,3/)
-      integer, dimension(6) :: neighs,dists
+      integer :: mm,ll,nn,iv,iv1,iv2
+      integer, dimension(6) :: neighs
       real, dimension(6) :: ws
-      real :: fac
 
       iv1=ioptest(ivar1,1)
       iv2=ioptest(ivar2,size(f,4))
@@ -1591,27 +1602,9 @@ module Grid
         do nn=n1,n2
           if (ninds(0,mm,nn)<=0) then
 !
-!  Interpolation neighbors and distances:
+!  Interpolation neighbors and weights (should be precalculated):
 !
-            if (ninds(0,mm,nn)==0) then
-              coarse_neigh=nexts(mm,1)             ! right coarsegrid neighbor
-              neighs=(/ninds(left_inds,mm,coarse_neigh),coarse_neigh,ninds(right_inds(1:2),mm,coarse_neigh)/)
-            else
-              coarse_neigh=-ninds(0,mm,nn)         ! left coarsegrid neighbor
-              neighs=(/ninds(left_inds(2:3),mm,coarse_neigh),coarse_neigh,ninds(right_inds,mm,coarse_neigh)/)
-            endif
-
-            dists=(/ninds(left_inds,mm,nn),-ninds(right_inds,mm,nn)/)
-
-!  should be precalculated
-            fac=1./nphis(mm)**5
-            ws(1)=-0.0083333333333333*(dists(2)*dists(3)*dists(4)*dists(5)*dists(6))*fac
-            ws(2)= 0.041666666666667 *(dists(1)*dists(3)*dists(4)*dists(5)*dists(6))*fac
-            ws(3)=-0.083333333333333 *(dists(1)*dists(2)*dists(4)*dists(5)*dists(6))*fac
-            ws(4)= 0.083333333333333 *(dists(1)*dists(2)*dists(3)*dists(5)*dists(6))*fac
-            ws(5)=-0.041666666666667 *(dists(1)*dists(2)*dists(3)*dists(4)*dists(6))*fac
-            ws(6)= 0.0083333333333333*(dists(1)*dists(2)*dists(3)*dists(4)*dists(5))*fac
-if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
+            call coarse_interp_stencil(mm,nn,neighs,ws)
             do ll=l1,l2
               do iv=iv1,iv2
                 f(ll,mm,nn,iv) = sum(ws*f(ll,mm,neighs,iv))
@@ -1626,6 +1619,99 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
       enddo
 
     endsubroutine coarsegrid_interp
+!***********************************************************************
+    subroutine coarse_interp_stencil(mm,nn,neighs,ws)
+!
+!  z indices and weights of the 6-point Lagrange interpolation at (mm,nn),
+!  a point of a coarsened row which does not belong to the coarse grid.
+!
+      integer, intent(in) :: mm,nn
+      integer, dimension(6), intent(out) :: neighs
+      real, dimension(6), intent(out) :: ws
+
+      integer :: coarse_neigh
+      integer, dimension(3), parameter :: left_inds=(/-3,-2,-1/), right_inds=(/1,2,3/)
+      integer, dimension(6) :: dists
+      real :: fac
+!
+!  Interpolation neighbors and distances:
+!
+      if (ninds(0,mm,nn)==0) then
+        coarse_neigh=nexts(mm,1)             ! right coarsegrid neighbor
+        neighs=(/ninds(left_inds,mm,coarse_neigh),coarse_neigh,ninds(right_inds(1:2),mm,coarse_neigh)/)
+      else
+        coarse_neigh=-ninds(0,mm,nn)         ! left coarsegrid neighbor
+        neighs=(/ninds(left_inds(2:3),mm,coarse_neigh),coarse_neigh,ninds(right_inds,mm,coarse_neigh)/)
+      endif
+
+      dists=(/ninds(left_inds,mm,nn),-ninds(right_inds,mm,nn)/)
+!
+!  For nprocz=1 the z ghost zones are only set by boundconds_z, i.e., after the
+!  interpolation; hence use the periodic interior coarse-grid points directly.
+!
+      if (nprocz==1) neighs=coarse_periodic_zind(mm,neighs)
+
+      fac=1./nphis(mm)**5
+      ws(1)=-0.0083333333333333*(dists(2)*dists(3)*dists(4)*dists(5)*dists(6))*fac
+      ws(2)= 0.041666666666667 *(dists(1)*dists(3)*dists(4)*dists(5)*dists(6))*fac
+      ws(3)=-0.083333333333333 *(dists(1)*dists(2)*dists(4)*dists(5)*dists(6))*fac
+      ws(4)= 0.083333333333333 *(dists(1)*dists(2)*dists(3)*dists(5)*dists(6))*fac
+      ws(5)=-0.041666666666667 *(dists(1)*dists(2)*dists(3)*dists(4)*dists(6))*fac
+      ws(6)= 0.0083333333333333*(dists(1)*dists(2)*dists(3)*dists(4)*dists(5))*fac
+if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
+
+    endsubroutine coarse_interp_stencil
+!***********************************************************************
+    elemental integer function coarse_periodic_zind(mm,nind)
+!
+!  For nprocz=1: maps a z index of row mm (as stored in ninds) which points into
+!  the z ghost zones onto the corresponding interior coarse-grid point. The ghost
+!  zones of the coarsened rows hold the adjacent coarse-grid points (see bc_per_z).
+!
+      integer, intent(in) :: mm,nind
+
+      if (nind<n1) then
+        coarse_periodic_zind=nexts(mm,2)-(n1-1-nind)*nphis(mm)
+      elseif (nind>n2) then
+        coarse_periodic_zind=nexts(mm,1)+(nind-n2-1)*nphis(mm)
+      else
+        coarse_periodic_zind=nind
+      endif
+
+    endfunction coarse_periodic_zind
+!***********************************************************************
+    subroutine coarse_gpu_tables
+!
+!  Fills the coarse-grid lookup tables coarse_zinds, coarse_ipol_inds, coarse_ipol_ws
+!  (see cdata) for the coarsened rows. For nprocz=1, ghost-zone indices are mapped onto
+!  the corresponding interior points, otherwise they refer to the z ghost zones.
+!
+      integer :: mm,nn
+      integer, dimension(6) :: neighs
+      real, dimension(6) :: ws
+
+      do mm=mexts(1),mexts(2)
+        do nn=n1,n2
+          if (ninds(0,mm,nn)>0) then
+!
+!  For nprocz>1 the z ghost zones of the coarsened rows hold the neighboring coarse-grid
+!  points (also on the GPU, see AC_coarse_z_ncoarse in Astaroth), so ninds is used as is.
+!
+            if (nprocz==1) then
+              coarse_zinds(:,mm,nn-nghost)=coarse_periodic_zind(mm,ninds(:,mm,nn))
+            else
+              coarse_zinds(:,mm,nn-nghost)=ninds(:,mm,nn)
+            endif
+          else
+            coarse_zinds(nghost+1,mm,nn-nghost)=0
+            call coarse_interp_stencil(mm,nn,neighs,ws)
+            coarse_ipol_inds(:,mm,nn-nghost)=neighs
+            coarse_ipol_ws(:,mm,nn-nghost)=ws
+          endif
+        enddo
+      enddo
+
+    endsubroutine coarse_gpu_tables
 !***********************************************************************
 !TP: on comment since not used (to suppress compiler warnings)
 !    subroutine quintic_interp(nn,a,ninds,dc)

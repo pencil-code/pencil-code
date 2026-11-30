@@ -2363,6 +2363,7 @@ contains
           endif
 !
 !  Add up contributions, taking coordinate system into acount (particles).
+!  TP: do we need a correction for coarsening here??
 !
           if (lspherical_coords) then
             fname(iname)=qpart*fname(iname)+ppart*sum(r2_weight*sinth_weight(m)*a,MASK=lmask)
@@ -2375,18 +2376,26 @@ contains
 !  Normal method.
 !
         else
+!
+!  Grid coarsening near the poles: a coarse-grid point represents nphis(m) points
+!  in phi (the others are skipped in the mn loops).
+!
+          if (lcoarse_mn) then
+            a_scaled=a*nphis(m)
+          else
+            a_scaled=a
+          endif
+
           if (lproper_averages) then
             if (.not.all(lmask)) call fatal_error('sum_mn_name_real', &
               'masking not implemented with lproper_averages=T')
-            call integrate_mn(a,fname(iname))
+            call integrate_mn(a_scaled,fname(iname))
           else
 !
 !  Scale "a" with volume differential if integration option is set.
 !
             if (loptest(lint)) then
-              a_scaled=a*xprim(l1:l2)*yprim(m)*zprim(n)
-            else
-              a_scaled=a
+              a_scaled=a_scaled*xprim(l1:l2)*yprim(m)*zprim(n)
             endif
 !
 !  Add up contributions, taking coordinate system into acount (fluid).
