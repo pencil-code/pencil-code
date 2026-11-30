@@ -53,8 +53,8 @@ contains
     call copy_addr(cdtc,p_par(28))
     call copy_addr(cdt_poly,p_par(29))
     call copy_addr(cdtv,p_par(30)) ! real dconst
-    call copy_addr(cdtv2,p_par(31))
-    call copy_addr(cdtv3,p_par(32))
+    call copy_addr(cdtv2,p_par(31)) ! real dconst
+    call copy_addr(cdtv3,p_par(32)) ! real dconst
     call copy_addr(cdtsrc,p_par(33))
     call copy_addr(x0,p_par(36))
     call copy_addr(z0,p_par(37))
