@@ -243,7 +243,7 @@ else $
 ;
 tt=fltarr(i-1)
 tcode=fltarr(i-1)
-lasti=i-2
+lasti=i-2L
 default,yrange,[10.0^(floor(alog10(min(spectrum1(1:*))))),10.0^ceil(alog10(max(spectrum1(1:*))))]
 ;
 ;  Opening file 2 if it is defined
@@ -335,6 +335,7 @@ openr, unit_1, datatopdir+'/'+file1, /get_lun
 
     while ~eof(unit_1) do begin
     
+help,i
         tt[i-1]=read_incomp_time_line(unit_1, tcode1)
 	tcode[i-1]=tcode1
        	readf,unit_1,spectrum1
