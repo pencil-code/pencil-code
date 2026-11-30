@@ -1615,9 +1615,11 @@ module EquationOfState
         endif stratz1
         ss_=var2
         lnTT_=lnTT0+cv1*ss_+gamma_m1*(lnrho_-lnrho0)
-        ee_=cv*exp(lnTT_)
-        pp_=(cp-cv)*exp(lnTT_+lnrho_)
-        cs2_=gamma*gamma_m1*ee_
+        if (present(ee).or.present(cs2)) then
+          ee_=cv*exp(lnTT_)
+          if (present(cs2)) cs2_=gamma*gamma_m1*ee_
+        endif
+        if (present(pp)) pp_=(cp-cv)*exp(lnTT_+lnrho_)
 !
       case (ilnrho_ee,irho_ee)
         ee_=var2
