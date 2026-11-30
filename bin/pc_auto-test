@@ -306,6 +306,7 @@ my @gpu_tests = qw(
                          conv-slab-noequi
 			 #conv-slab The reductions for ssmz are not well defined when not using ltest_nonblocking=T or learly_finalize=T so for now is left out. The difference is small.
 			 #conv-slab_cp_2 Very small differences
+                         conv-slab_Fgs
 			 conv-slab-flat
 			 0d-tests/heating_ionize
 			 0d-tests/heating_noionize
@@ -320,6 +321,7 @@ my @gpu_tests = qw(
                          streaming-instability-sink
                          2d-tests/dark-matter
 			 1d-tests/conduction/cT1_readstrat
+                         1d-tests/conduction/Fgs
                          1d-tests/conduction/cTrho
                          mdwarf
                          polymer/forced_3dturbulence
