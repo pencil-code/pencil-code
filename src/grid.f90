@@ -1265,8 +1265,16 @@ module Grid
         if (lfirst_proc_x) r2_weight( 1)=.5*r2_weight( 1)
         if (llast_proc_x ) r2_weight(nx)=.5*r2_weight(nx)
 !
-        if (lfirst_proc_y) sinth_weight(m1)=.5*sinth_weight(m1)
-        if (llast_proc_y ) sinth_weight(m2)=.5*sinth_weight(m2)
+!
+!       If we employ continuity across the pole
+!       for simulations of the full theta range
+!       last and first points are shifted, so don't apply
+!       the trapezoidal weighting.
+!
+        if (.not. lpole(2)) then
+          if (lfirst_proc_y) sinth_weight(m1)=.5*sinth_weight(m1)
+          if (llast_proc_y ) sinth_weight(m2)=.5*sinth_weight(m2)
+        endif
         sinth_weight_across_proc(1     )=0.5*sinth_weight_across_proc(1)
         sinth_weight_across_proc(nygrid)=0.5*sinth_weight_across_proc(nygrid)
 !
