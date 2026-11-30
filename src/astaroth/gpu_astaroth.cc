@@ -814,7 +814,6 @@ extern "C" void splitUpdate(const AcReal error_tolerance, const int max_steps)
 extern "C" void registerGPU()
 {
 
-  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
   mesh.info = acInitInfo();
 #if AC_RUNTIME_COMPILATION
 #else
@@ -3264,7 +3263,7 @@ void ac_compile()
 		  int err = system("touch ERROR");
 		  if (err) fprintf(stderr,"Unable to create ERROR file!\n");
 	  }
-  	  MPI_Barrier(MPI_COMM_WORLD);
+  	  MPI_Barrier(comm_pencil);
 	  exit(EXIT_FAILURE);
   }
 }
@@ -3290,13 +3289,14 @@ extern "C" void initializeGPU(AcReal *farr, int comm_fint, double t, int nt_,
   //Setup configurations used for initializing and running the GPU code
   nt = nt_;
   comm_pencil = MPI_Comm_f2c(comm_fint);
+  MPI_Comm_rank(comm_pencil, &rank);
   setupConfig(mesh.info);
 
   if (rank==0 && ldebug) printf("memusage after pointer assign= %f MBytes\n", acMemUsage()/1024.);
 #if AC_RUNTIME_COMPILATION
 
   generate_bcs();
-  MPI_Barrier(MPI_COMM_WORLD);
+  MPI_Barrier(comm_pencil);
   store_config(mesh.info);
   ac_compile();
   acLoadLibrary(mesh.info);
@@ -3422,12 +3422,12 @@ extern "C" void reloadConfig()
 		  if (err)
 		    fprintf(stderr,"Unable to create ERROR file!\n");
 	  }
-  	  MPI_Barrier(MPI_COMM_WORLD);
+  	  MPI_Barrier(comm_pencil);
 	  exit(EXIT_FAILURE);
   }
 #include "cmake_options.h"
   generate_bcs();
-  MPI_Barrier(MPI_COMM_WORLD);
+  MPI_Barrier(comm_pencil);
   ac_compile();
   acLoadLibrary(mesh.info);
   acGridInit(mesh);
