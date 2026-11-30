@@ -29,10 +29,11 @@ module Pscalar
   logical :: nopscalar=.false.
   real, dimension(3) :: gradC0=(/0.0,0.0,0.0/)
   real :: ampllncc=0.1, widthlncc=0.5, cc_min=0.0, lncc_min, delta_lncc=0
-  real :: widthlncc1=1.0,widthlncc2=1.5
+  real :: widthcc=0.5, widthlncc1=1.0,widthlncc2=1.5
   real :: ampllncc2=0.0, kx_lncc=1.0, ky_lncc=1.0, kz_lncc=1.0
   real :: amplcc=0.1, radius_lncc=0.0
   real :: epsilon_lncc=0.0, cc_const=0.0
+  real :: theta_cc0=pi/2., phi_cc0=pi/2.
   logical :: lupw_lncc=.false.
   logical :: ldustdrift=.false.
   logical :: reinitialize_lncc=.false.
@@ -40,7 +41,7 @@ module Pscalar
   namelist /pscalar_init_pars/ &
       initlncc,initlncc2,ampllncc,ampllncc2,kx_lncc,ky_lncc,kz_lncc, &
       radius_lncc,epsilon_lncc,widthlncc,cc_min,cc_const,lupw_lncc, &
-      ldustdrift, delta_lncc, amplcc,widthlncc1,widthlncc2
+      ldustdrift, delta_lncc, amplcc,widthlncc1,widthlncc2,theta_cc0,phi_cc0,widthcc
 !
   real :: pscalar_diff=0.0, tensor_pscalar_diff=0.0,pscalar_diff_shock=0.0
   real :: rhoccm=0.0, cc2m=0.0, gcc2m=0.0
@@ -173,6 +174,17 @@ module Pscalar
             f(l1:l2,m,n,ilncc)=-1.0+2*0.5*(1.+tanh(z(n)/widthlncc))
           enddo; enddo
         case ('hor-tube'); call htube2(ampllncc,f,ilncc,ilncc,radius_lncc,epsilon_lncc)
+        case ('gaussian-sphere')
+!
+!  Gaussian blob on the unit sphere, centered at (theta_cc0,phi_cc0), as function
+!  of the chord distance; independent of r. Only for spherical coordinates.
+!
+          if (.not.lspherical_coords) call fatal_error('init_lncc', &
+              '"gaussian-sphere" requires spherical coordinates')
+          do n=1,mz; do m=1,my
+            f(:,m,n,ilncc)=log(amplcc)-(2.-2.*(sin(y(m))*sin(theta_cc0)*cos(z(n)-phi_cc0) &
+                                            +cos(y(m))*cos(theta_cc0)))/widthcc**2
+          enddo; enddo
         case ('double_shear_layer')
 !
 !  Double shear layer
