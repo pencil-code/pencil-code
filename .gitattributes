@@ -942,6 +942,7 @@ idl/lib/defined.pro -text
 idl/lib/derivatives/curl.pro -text
 idl/lib/derivatives/curlcurl.pro -text
 idl/lib/derivatives/del2.pro -text
+idl/lib/derivatives/del4.pro -text
 idl/lib/derivatives/del6.pro -text
 idl/lib/derivatives/der_single.pro -text
 idl/lib/derivatives/derij.pro -text
@@ -959,6 +960,8 @@ idl/lib/derivatives/xder2.pro -text
 idl/lib/derivatives/xder2_6th_ghost.pro -text
 idl/lib/derivatives/xder3.pro -text
 idl/lib/derivatives/xder3_6th_ghost.pro -text
+idl/lib/derivatives/xder4.pro -text
+idl/lib/derivatives/xder4_4th_ghost.pro -text
 idl/lib/derivatives/xder6.pro -text
 idl/lib/derivatives/xder6_2nd_ghost.pro -text
 idl/lib/derivatives/xder_6th_ghost.pro -text
@@ -975,6 +978,8 @@ idl/lib/derivatives/yder2.pro -text
 idl/lib/derivatives/yder2_6th_ghost.pro -text
 idl/lib/derivatives/yder3.pro -text
 idl/lib/derivatives/yder3_6th_ghost.pro -text
+idl/lib/derivatives/yder4.pro -text
+idl/lib/derivatives/yder4_4th_ghost.pro -text
 idl/lib/derivatives/yder6.pro -text
 idl/lib/derivatives/yder6_2nd_ghost.pro -text
 idl/lib/derivatives/yder_6th_ghost.pro -text
@@ -991,6 +996,8 @@ idl/lib/derivatives/zder2.pro -text
 idl/lib/derivatives/zder2_6th_ghost.pro -text
 idl/lib/derivatives/zder3.pro -text
 idl/lib/derivatives/zder3_6th_ghost.pro -text
+idl/lib/derivatives/zder4.pro -text
+idl/lib/derivatives/zder4_4th_ghost.pro -text
 idl/lib/derivatives/zder6.pro -text
 idl/lib/derivatives/zder6_2nd_ghost.pro -text
 idl/lib/derivatives/zder_6th_ghost.pro -text
