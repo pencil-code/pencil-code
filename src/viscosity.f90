@@ -3290,7 +3290,7 @@ module Viscosity
     call copy_addr(nu_hyper2,p_par(8))
     call copy_addr(lvisc_rho_nu_const_bulk,p_par(9)) ! bool
     call copy_addr(nu_cspeed,p_par(10))
-    call copy_addr(nu_hyper3_mesh,p_par(12))
+    call copy_addr(nu_hyper3_mesh,p_par(12)) ! real const
     call copy_addr(nu_spitzer,p_par(13))
     call copy_addr(nu_spitzer_max,p_par(14))
     call copy_addr(nu_jump,p_par(15))
