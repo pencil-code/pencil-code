@@ -2236,6 +2236,11 @@ module EquationOfState
 !  Sixth order finite difference is hardcoded below
 !  Kishore/2026-Nov-30: lreference_state=T case is not handled below !
 !
+!  Kishore/2026-Nov-30: I suppose the below is only correct if the grid spacing
+!  Kishore/2026-Nov-30: is the same at the top and bottom boundaries (otherwise,
+!  Kishore/2026-Nov-30: one would have to use coeffs_1_z(-1,topbot) etc. at the
+!  Kishore/2026-Nov-30: bottom boundary).
+!
       dlnrhodz_xy = coeffs_1_z(1,topbot)*(f(:,:,n+1,ilnrho)-f(:,:,n-1,ilnrho)) &
                     +coeffs_1_z(2,topbot)*(f(:,:,n+2,ilnrho)-f(:,:,n-2,ilnrho)) &
                     +coeffs_1_z(3,topbot)*(f(:,:,n+3,ilnrho)-f(:,:,n-3,ilnrho))
