@@ -400,6 +400,7 @@ sub _read_file_in_column_format {
         }
 
         next if $line =~ /^\s*#/;  # comment line: skip for now
+        $line = _expand_locations($line);
         if ($line =~ /^\s*((?:$ieee_float(\s|$)+)+)$/) {
             my @items = split(/\s+/, $1);
             @variables = _create_var_names(@items) unless @variables;
@@ -422,11 +423,47 @@ sub _read_file_in_column_format {
     }
     close $fh;
 
+    @variables = _make_unique(@variables);
     my %accuracy_map;
     for (my $i=0; $i < @accuracies; $i++) {
         $accuracy_map{$variables[$i]} = $accuracies[$i];
     }
     return _extract_data(\@variables, \@columns, \%accuracy_map, $file);
+}
+
+
+sub _expand_locations {
+#
+# Replace location groups of extrema diagnostics (e.g. ccmaxloc), which
+# print.in writes as
+#   (  5.0000000E-01,  1.5217089E+00,  1.5217089E+00, 0)
+# by their space-separated values, so that each becomes its own column
+# (named by the header, e.g. ---x---y---z---r---).
+# Only groups consisting of comma-separated numbers are expanded.
+#
+    my ($line) = @_;
+
+    $line =~ s{
+                \( \s*
+                ( $ieee_float (?: \s* , \s* $ieee_float )* )
+                \s* \)
+              }{
+                ' ' . join(' ', split(/\s*,\s*/, $1)) . ' '
+              }gex;
+    return $line;
+}
+
+
+sub _make_unique {
+#
+# Make variable names unique by appending _2, _3, ... to repeated names
+# (e.g. the location columns x, y, z, r of several extrema diagnostics).
+# Unique names are left unchanged.
+#
+    my @names = @_;
+
+    my %count;
+    return map { $count{$_}++ ? "${_}_$count{$_}" : $_ } @names;
 }
 
 
