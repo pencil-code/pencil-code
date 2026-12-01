@@ -467,6 +467,11 @@ void setupConfig(AcMeshInfo& config)
   //CUDA_AWARE_MPI is true by default, to turn it off set CUDA_AWARE_MPI=OFF in your config
   PCLoad(config, AC_use_cuda_aware_mpi,CUDA_AWARE_MPI);
   PCLoad(config, AC_bidiagonal_derij,lbidiagonal_derij);
+  //Grid coarsening near the poles: the z halo exchange sends the nearest coarse-grid points in the coarsened rows
+  //(ncoarse is 1 on all processes if coarsening is not active)
+  PCLoad(config, AC_coarse_z_ncoarse, ncoarse__mod__cdata > 1 ? ncoarse__mod__cdata : 0);
+  //Periodicity across the poles ('pp','ap'): for nprocz>1 the y halos at the poles come from the process at phi+pi
+  PCLoad(config, AC_pole_periodic_y, (bool)lpole__mod__cdata.y);
 
   PCLoad(config, AC_x,x__mod__cdata);
   PCLoad(config, AC_y,y__mod__cdata);
@@ -2877,6 +2882,24 @@ extern "C" void substepGPU(int istep, int isubstep, double t)
 //
 {
   prepare_rhs(isubstep,t);
+  //Grid coarsening near the poles: interpolate the points of the coarsened rows not belonging to the coarse grid,
+  //after the halos (in the coarsened rows: the neighboring coarse-grid points) are up to date, as on the CPU.
+  //Collective: ncoarse>1 on all processes if coarsening is active.
+  //The kernel updates the fields in place, so it is launched directly: in a taskgraph its in-place writes
+  //would be followed by a buffer swap.
+  if (ncoarse__mod__cdata > 1)
+  {
+    //the boundconds graph contains only the boundary conditions (incl. periodic ones), not the exchange between processes;
+    //the faces suffice for the interpolation (along z)
+    acGridHaloExchangeFaces();
+    acGridSynchronizeStream(STREAM_ALL);
+    acGridExecuteTaskGraph(acGetOptimizedDSLTaskGraph(boundconds),1);
+    //the halo exchanges run on other streams than the default one used by acGridLaunchKernel
+    acGridSynchronizeStream(STREAM_ALL);
+    const AcMeshDims dims = acGetMeshDims(acGridGetLocalMeshInfo());
+    acGridLaunchKernel(STREAM_DEFAULT, coarse_z_interp, dims.n0, dims.n1);
+    acGridSynchronizeStream(STREAM_ALL);
+  }
 #if LPARTICLES_DUST
   particles_prepare(t);
   if (isubstep == 1) particles_update_dt1();

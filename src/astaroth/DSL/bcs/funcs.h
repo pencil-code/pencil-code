@@ -289,6 +289,42 @@ bc_sym_y(AcBoundary boundary, AC_TOP_BOT topbot, VtxBuffer field,int sgn,bool re
   }
 }
 
+// Periodic (sgn=+1) or antiperiodic (sgn=-1) boundary condition across the pole ('pp', 'ap'),
+// as bc_pper_y in boundcond.f90: the ghost zones are filled from the first rows shifted by pi in phi.
+// For nprocz>1 the ghost zones were already filled by Astaroth's halo exchange across the pole
+// (periodic(BOUNDARY_Y) with AC_pole_periodic_y, which precedes this bc), only the sign is applied.
+bc_pper_y(AcBoundary boundary, AC_TOP_BOT topbot, Field field, int sgn)
+{
+  suppress_unused_warning(boundary)
+  if (AC_domain_decomposition.z > 1) {
+    if (sgn < 0) {
+      if (topbot == AC_bot) {
+        for i in 1:NGHOST+1 {
+          field[vertexIdx.x][AC_m1-1-i][vertexIdx.z] = -field[vertexIdx.x][AC_m1-1-i][vertexIdx.z]
+        }
+      }
+      else if (topbot == AC_top) {
+        for i in 1:NGHOST+1 {
+          field[vertexIdx.x][AC_m2-1+i][vertexIdx.z] = -field[vertexIdx.x][AC_m2-1+i][vertexIdx.z]
+        }
+      }
+    }
+  }
+  else {
+    const int zshift = NGHOST + ((vertexIdx.z - NGHOST + AC_nz/2 + 2*AC_nz) % AC_nz)
+    if (topbot == AC_bot) {
+      for i in 1:NGHOST+1 {
+        field[vertexIdx.x][AC_m1-1-i][vertexIdx.z] = sgn*field[vertexIdx.x][AC_m1-2+i][zshift]
+      }
+    }
+    else if (topbot == AC_top) {
+      for i in 1:NGHOST+1 {
+        field[vertexIdx.x][AC_m2-1+i][vertexIdx.z] = sgn*field[vertexIdx.x][AC_m2-i][zshift]
+      }
+    }
+  }
+}
+
 bc_sym_z(AcBoundary boundary, AC_TOP_BOT topbot, VtxBuffer field,int sgn,bool rel)
 {
   suppress_unused_warning(boundary)

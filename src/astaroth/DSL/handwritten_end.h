@@ -63,6 +63,10 @@ DF_UU.z += AC_par_dep[2][vertexIdx.x][vertexIdx.y][vertexIdx.z]
 
           if (AC_lfirst__mod__cdata)
           {
+	      if(AC_lcoarse__mod__cdata)
+	      {
+	        dt1_max__mod__cdata  = pc_coarse_skip_point() ? 0.0 : dt1_max__mod__cdata
+	      }
               if(AC_lsingle_precision_timestep__mod__gpu)
               {
           	reduce_max((float)dt1_max__mod__cdata,AC_dt1_max_single_precision)
