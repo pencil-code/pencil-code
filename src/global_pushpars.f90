@@ -525,6 +525,7 @@ contains
     call copy_addr(ibgu,p_par(1452))      ! int
     call copy_addr(ibdivu,p_par(1453))    ! int
 
+    call copy_addr(iproc_world,p_par(1460)) ! int
   endsubroutine pushpars2c
 !***********************************************************************
 endmodule Global_pushpars
