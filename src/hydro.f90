@@ -4704,7 +4704,7 @@ module Hydro
 !
 ! calculate viscous force
 !
-      if (lviscosity) call calc_viscous_force(df,p)
+      if (lviscosity) call calc_viscous_force(df,p,f)
       if (lSGS_hydro) call calc_SGS_hydro_force(f,df,p)
 !
       if (ekman_friction/=0) call apply_ekman_friction(df,p)

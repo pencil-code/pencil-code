@@ -137,23 +137,27 @@ module Viscosity
 !
     endsubroutine calc_viscous_heat
 !***********************************************************************
-    subroutine calc_viscous_force(df,p)
+    subroutine calc_viscous_force(df,p,f)
 !
       real, dimension (mx,my,mz,mvar) :: df
       type (pencil_case) :: p
+      real, contiguous, dimension(:,:,:,:), optional, intent(in) :: f
 !
       intent (in) :: df,p
 !
       call keep_compiler_quiet(df)
       call keep_compiler_quiet(p)
+      if (present(f)) call keep_compiler_quiet(f)
 !
     endsubroutine calc_viscous_force
 !***********************************************************************
-    subroutine calc_diagnostics_viscosity(p)
+    subroutine calc_diagnostics_viscosity(p,f)
 !
       type (pencil_case), intent(in) :: p
+      real, contiguous, dimension(:,:,:,:), optional, intent(in) :: f
 !
       call keep_compiler_quiet(p)
+      if (present(f)) call keep_compiler_quiet(f)
 !
     endsubroutine calc_diagnostics_viscosity
 !***********************************************************************

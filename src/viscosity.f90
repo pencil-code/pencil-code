@@ -245,6 +245,7 @@ module Viscosity
   integer :: idiag_fviscrsphmphi=0 ! PHIAVG_DOC: $\left<2\nu\varrho u_i
                                    ! PHIAVG_DOC: \mathcal{S}_{ir} \right>_\varphi$
                                    ! PHIAVG_DOC: ($r$-xomponent of viscous flux)
+  integer :: idiag_fviscsldrsphmphi=0 ! PHIAVG_DOC: Radial viscous-work flux from slope-limited diffusion
 !
 ! Other module Variables
 !
@@ -951,7 +952,7 @@ module Viscosity
         idiag_sijxxmz=0; idiag_sijxymz=0; idiag_sijxzmz=0
         idiag_sijyymz=0; idiag_sijyzmz=0; idiag_sijzzmz=0;
         idiag_fviscsmmz=0; idiag_fviscsmmxy=0; idiag_ufviscm=0
-        idiag_fviscmax=0; idiag_fviscmin=0; idiag_fviscrsphmphi=0
+        idiag_fviscmax=0; idiag_fviscmin=0; idiag_fviscrsphmphi=0; idiag_fviscsldrsphmphi=0
         idiag_viscforcezmz=0; idiag_viscforcezupmz=0; idiag_viscforcezdownmz=0
       endif
 !
@@ -1026,6 +1027,7 @@ module Viscosity
 !
       do irz=1,nnamerz
         call parse_name(irz,cnamerz(irz),cformrz(irz),'fviscrsphmphi',idiag_fviscrsphmphi)
+        call parse_name(irz,cnamerz(irz),cformrz(irz),'fviscsldrsphmphi',idiag_fviscsldrsphmphi)
       enddo
 !
       call keep_compiler_quiet(lwrite)
@@ -1300,6 +1302,11 @@ module Viscosity
 ! PJK: But what if you don't use one of those?
 ! JW: p%uu is needed, these others are already requested.
       if (idiag_fviscrsphmphi/=0) lpenc_diagnos2d(i_evr)=.true.
+      if (idiag_fviscsldrsphmphi/=0) then
+        lpenc_diagnos2d(i_evr)=.true.
+        lpenc_diagnos2d(i_rho)=.true.
+        lpenc_diagnos2d(i_uu)=.true.
+      endif
       if (lboussinesq) lpenc_requested(i_graddivu)=.false.
       if (damp_sound/=0.) lpenc_requested(i_divu)=.true.
       if (lvisc_hyper3_mesh_residual) lpenc_requested(i_der6u_res)=.true.
@@ -2826,7 +2833,7 @@ module Viscosity
 !
     endsubroutine calc_viscous_heat
 !***********************************************************************
-    subroutine calc_viscous_force(df,p)
+    subroutine calc_viscous_force(df,p,f)
 !
 !  Calculate viscous force term for right hand side of equation of motion.
 !
@@ -2840,6 +2847,7 @@ module Viscosity
 !
       intent (in) :: p
       intent (inout) :: df
+      real, contiguous, dimension(:,:,:,:), optional, intent(in) :: f
       real, dimension(nx,3) :: fvisc
 !
       integer :: i
@@ -2858,20 +2866,22 @@ module Viscosity
 
       df(l1:l2,m,n,iux:iuz) = df(l1:l2,m,n,iux:iuz) + fvisc
 
-      call calc_diagnostics_viscosity(p)
+      call calc_diagnostics_viscosity(p,f)
 
     endsubroutine calc_viscous_force
 !***********************************************************************
-    subroutine calc_diagnostics_viscosity(p)
+    subroutine calc_diagnostics_viscosity(p,f)
 !
-      use Sub, only: cross, dot, dot2, mult_mat_vv
+      use Sub, only: cross, dot, dot2, mult_mat_vv, calc_slope_diff_flux
       use Diagnostics
 !
       type (pencil_case), intent(in) :: p
+      real, contiguous, dimension(:,:,:,:), optional, intent(in) :: f
 !
-      real, dimension (nx)  :: Reshock, fviscdot2, uus, tmp, qfvisc
+      real, dimension (nx)  :: Reshock, fviscdot2, uus, tmp, qfvisc, work_flux_r
       real, dimension (nx,3):: nuD2uxb, fluxv
       logical :: ldiffus_total, ldiffus_total3
+      integer :: i
 !
       ldiffus_total = lupdate_courant_dt .or. lpencil(i_diffus_total)
       ldiffus_total3 = lupdate_courant_dt .or. lpencil(i_diffus_total3)
@@ -3065,6 +3075,18 @@ module Viscosity
           fluxv(:,3)=p%uu(:,1)*p%sij(:,1,3)+p%uu(:,2)*p%sij(:,2,3)+p%uu(:,3)*p%sij(:,3,3)
           call phisum_mn_name_rz(-2.*p%rho*nu*(fluxv(:,1)*p%evr(:,1)+ &
              fluxv(:,2)*p%evr(:,2)+fluxv(:,3)*p%evr(:,3)),idiag_fviscrsphmphi)
+        endif
+!
+!  The SLD characteristic speed is first updated on the last substep.
+!
+        if (idiag_fviscsldrsphmphi/=0 .and. lvisc_slope_limited .and. it>1 .and. present(f)) then
+          work_flux_r=0.
+          do i=1,3
+            call calc_slope_diff_flux(f,iux+i-1,h_sld_visc,nlf_sld_visc,tmp,div_sld_visc, &
+                                      flux1=fluxv(:,1),flux2=fluxv(:,2),flux3=fluxv(:,3))
+            work_flux_r=work_flux_r-p%uu(:,i)*sum(fluxv*p%evr,dim=2)
+          enddo
+          call phisum_mn_name_rz(p%rho*work_flux_r,idiag_fviscsldrsphmphi)
         endif
       endif
 !

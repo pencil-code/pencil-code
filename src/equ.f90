@@ -810,7 +810,7 @@ module Equ
         call calc_diagnostics_shear(p)
         call calc_diagnostics_shock(p)
         call calc_diagnostics_training(f)
-        call calc_diagnostics_viscosity(p)
+        call calc_diagnostics_viscosity(p,f)
         call calc_diagnostics_special(f,p)
         call calc_maxadvec
         call timestep_diagnostics
