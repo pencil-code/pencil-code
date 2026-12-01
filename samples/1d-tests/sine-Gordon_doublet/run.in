@@ -5,7 +5,7 @@
 &run_pars
   cvsid="a8b0f4c87"
   nt=20000, it1=1000, isave=50, itorder=3
-  nt=nt=50, it1=5, isave=50, itorder=3
+  nt=50, it1=5, isave=50, itorder=3
   dsnap=5e-2, dvid=5e-2, tmax=7e8 !, dtmin=-1e-12
   lwrite_aux=T
   lpencil_check=F
