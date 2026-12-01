@@ -1650,10 +1650,13 @@ sub test_results {
                     my_ok(0, 1, "number of reference and data columns at line ".($row+1)." of \"".$cmp_file."\" is different (".$ref_nv." != ".$cmp_nv.")\n".$diff, $dir, "results");
                     return;
                 }
+                my @ref_strings = split(/,/, substr($ref_lines[$row], 1, -1));
+                my $row_max = 0;
+                foreach (@ref_values) { $row_max = abs($_) if (abs($_) > $row_max); }
                 for ($col = 0; $col <= $ref_nv; $col++) {
                     $ref = $ref_values[$col];
                     $cmp = $cmp_values[$col];
-                    if ($ref != $cmp) {
+                    if (!values_match($ref, $cmp, $ref_strings[$col], $row_max)) {
                         my $diff = "< ".$ref_lines[$row]."\n"."> ".$cmp_lines[$row];
                         my_ok(0, 1, "value in column ".($col+1)." at line ".($row+1)." of \"".$cmp_file."\" does not match the reference (".$ref." != ".$cmp.")\n".$diff, $dir, "results");
                         return;
@@ -1774,6 +1777,33 @@ sub read_lines {
     }
     $_[0] = $msg;
     @lines;
+}
+# ---------------------------------------------------------------------- #
+sub values_match {
+# Compare a value from a reference_*.out file with the corresponding value
+# from data/*.dat (e.g. power spectra). Values must match exactly, except
+#  - values printed with more than 12 significant digits (e.g. the time,
+#    printed with 17 digits) only need to agree to 12 significant digits
+#    (1.5 units of the 12th digit): with an adaptive timestep, t differs
+#    between compilers at the 1e-13 level;
+#  - values below 1e-9 of the largest value in that line (in both files)
+#    are treated as noise: entries like the k=0 bin of a helicity spectrum
+#    are pure round-off (1e-21 next to 1e-10).
+    my ($ref, $cmp, $ref_string, $row_max) = @_;
+
+    return 1 if ($ref == $cmp);
+    my $noise = 1e-9 * ($row_max // 0);
+    return 1 if (abs($ref) <= $noise && abs($cmp) <= $noise);
+    return 0 if ($ref == 0 || !defined($ref_string));
+    my $max_digits = 12;
+    my ($mant) = ($ref_string =~ /^[-+]?([\d.]+)/);
+    return 0 unless defined($mant);
+    $mant =~ s/\.//;
+    $mant =~ s/^0+//;
+    return 0 if (length($mant) <= $max_digits);
+    # unit of the 12th significant digit
+    my $unit = 10**(POSIX::floor(log(abs($ref))/log(10)) - ($max_digits-1));
+    return (abs($ref - $cmp) <= 1.5*$unit);
 }
 # ---------------------------------------------------------------------- #
 sub read_values {
