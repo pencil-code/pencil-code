@@ -96,6 +96,10 @@ const int prof_nz = 150
 #define AC_COARSE_Z_IDX(k) (PC_COARSE_TABLE(AC_coarse_zinds__mod__cdata,NGHOST+(k))-1)
 #define AC_COARSE_Z_FAC AC_nphis1__mod__cdata[AC_m__mod__cdata-1]
 #define AC_RK_SKIP_POINT pc_coarse_skip_point()
+#define AC_COARSE_Z_ACTIVE (AC_ncoarse__mod__cdata > 1)
+#define AC_COARSE_Z_SKIP_POINT pc_coarse_skip_point()
+#define AC_COARSE_Z_IPOL_IDX(k) pc_coarse_ipol_idx(k)
+#define AC_COARSE_Z_IPOL_W(k) pc_coarse_ipol_w(k)
 
 #include "$AC_HOME/acc-runtime/stdlib/math"
 #include "$AC_HOME/acc-runtime/stdlib/cg.h"
@@ -105,6 +109,7 @@ const int prof_nz = 150
 //coarse_grid.h needs the pushed parameters, the derivatives need coarse_grid.h
 #include "../coarse_grid.h"
 #include "$AC_HOME/acc-runtime/stdlib/general_derivs.h"
+#include "$AC_HOME/acc-runtime/stdlib/coarse_z_interp.h"
 //#include "$AC_HOME/acc-runtime/stdlib/pc_derivs.h"
 #include "$AC_HOME/acc-runtime/stdlib/general_operators.h"
 #include "$AC_HOME/acc-runtime/stdlib/optimized_integrators.h"
