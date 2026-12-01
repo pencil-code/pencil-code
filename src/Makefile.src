@@ -3271,8 +3271,14 @@ $(LIBGPU): $(CUDA_INCDIR)/PC_moduleflags.h $(CUDA_MAKEDIR)/Makefile.vendor FORCE
 	cd astaroth && make MPICOMM=$(MPICOMM) RUNTIME_COMPILATION=$(RUNTIME_COMPILATION) TRAINING=$(TRAINING) PRECISION=$(REAL_PRECISION) READ_OVERRIDES=$(READ_OVERRIDES) TRANSPILATION=$(TRANSPILATION) GENERATE_DSL_CODE=$(GENERATE_DSL_CODE) CPU_BUILD=$(ASTAROTH_CPU_BUILD) >& ac_build.log
 #
 
-$(PENCIL_HOME)/lib/Coala/build/obj/solver_DG.o:
+#We need the symlink for the transpiler to find the source files.
+ifeq ($(COALA),coala)
+$(COALA_OBJ) $(LIBGPU): | Coala
+endif
+Coala:
 	[ -e Coala ] || [ -L Coala ] || ln -s "$(PENCIL_HOME)/src/Coala" Coala
+
+$(PENCIL_HOME)/lib/Coala/build/obj/solver_DG.o:
 	cd "$(PENCIL_HOME)/lib/Coala" && \
 	    $(MAKE) -C "$(PENCIL_HOME)/lib/Coala"
 	    #cmake -S . -B build && \
