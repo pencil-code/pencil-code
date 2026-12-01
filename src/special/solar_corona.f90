@@ -2613,7 +2613,10 @@ module Special
       enddo
       call dot(tmpv,p%glnTT,tmp)
 !
-      rhs = p%TT*(glnTT2*(p%del2lnTT+2.*glnTT2 + glnrho_glnTT)+tmp)*glnTT_abs_inv
+!     TP: split the rhs computation to two parts to make it less likely
+!         the intel compiler aggressively optimizes p%TT*glnTT_abs_inv which can blow up
+      rhs = (glnTT2*(p%del2lnTT+2.*glnTT2 + glnrho_glnTT)+tmp)*glnTT_abs_inv
+      rhs = rhs*p%TT
 !
       if (.not. ltemperature_nolog) then
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + rhs * K_iso
