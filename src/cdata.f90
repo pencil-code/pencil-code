@@ -680,6 +680,11 @@ module Cdata
   logical :: lpencil_check_diagnos_opti=.false.
   logical :: lpencil_check_at_work=.false.
   integer :: ipencil_swap=0
+  !real :: pencil_check_rtol=1e2*epsilon(1.0) ! relative tolerance (w.r.t. max|df| of a variable)
+  !                                          ! for the pencil check; 0 = exact
+  !TP: to be decided in a PC user meeting do we want to use the one above.
+  real :: pencil_check_rtol=0.0             ! relative tolerance (w.r.t. max|df| of a variable)
+                                            ! for the pencil check; 0 = exact
 !
 !  Pars for multiple special modules.
 !

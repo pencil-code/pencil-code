@@ -42,7 +42,7 @@ module Pencil_check
 !
       use Equ, only: initialize_pencils, pde
       use General, only: random_number_wrapper, random_seed_wrapper, notanumber
-      use Mpicomm, only: mpireduce_and, mpireduce_max, mpireduce_or, &
+      use Mpicomm, only: mpireduce_and, mpireduce_max, mpireduce_or, mpiallreduce_max, &
                          mpibcast_logical, stop_it_if_any, MPI_COMM_PENCIL
       use FarrayManager, only: farray_get_name
 !
@@ -53,6 +53,8 @@ module Pencil_check
       real :: dt_ref
       real, allocatable, dimension(:) :: fname_ref
       real, dimension (nx) :: dt1_max_ref
+      real, dimension (mvar) :: df_scale, df_scale_loc, df_dev
+      real :: dt1_scale
       integer :: i,j,k,penc,iv,nite,k_fail,k_fail_allproc
       integer, dimension (mseed) :: iseed_org
       logical, dimension (mfarray) :: lfound_nan
@@ -162,6 +164,19 @@ module Pencil_check
           print*, 'pencil_consistency_check: NaNs in "dt1_max_ref"'
       endif
 !
+!     We compare relative differences and if they are less than
+!     pencil_check_errtol (default 100*machine epsilon)
+!     the values are considered the same.
+!     The point is that we should not care about round-off
+!     between different equivalent ways to compute something.
+!     (With totally symmetric stencils maybe being an exception).
+!
+      do iv=1,mvar
+        df_scale_loc(iv)=maxval(abs(df_ref(l1:l2,m1:m2,n1:n2,iv)))
+      enddo
+      call mpiallreduce_max(df_scale_loc,df_scale,mvar,comm=MPI_COMM_PENCIL)
+      dt1_scale=maxval(abs(dt1_max_ref))
+!
       nite=npencils
       if ((.not.lpencil_check).and.lpencil_check_small) nite=0
 !
@@ -208,20 +223,18 @@ module Pencil_check
         lconsistent_var = .true.
         if (ldt) then
           do i=1,nx
-            if (dt1_max(i)/=dt1_max_ref(i)) then
+            if (.not. diff_leq_than_eps(dt1_max(i),dt1_max_ref(i),dt1_scale)) then
               lconsistent=.false.
               exit
             endif
           enddo
         endif
         if (lconsistent) then
-f_loop:   do iv=1,mvar
-            do k=n1,n2; do j=m1,m2; do i=l1,l2
-              lconsistent=(df(i,j,k,iv)==df_ref(i,j,k,iv))
-              lconsistent_var(iv) =(df(i,j,k,iv)==df_ref(i,j,k,iv))
-              if (.not. lconsistent) exit f_loop
-            enddo; enddo; enddo
-          enddo f_loop
+          do iv=1,mvar
+            lconsistent_var(iv)=all(diff_leq_than_eps(df(l1:l2,m1:m2,n1:n2,iv), &
+                                               df_ref(l1:l2,m1:m2,n1:n2,iv),df_scale(iv)))
+          enddo
+          lconsistent=all(lconsistent_var(1:mvar))
         endif
 !
         call mpireduce_and(lconsistent,lconsistent_allproc,MPI_COMM_PENCIL)
@@ -246,6 +259,13 @@ f_loop:   do iv=1,mvar
                   'Value changed for field: '// name
                 endif
               enddo
+              do iv=1,mvar
+                df_dev(iv)=maxval(abs(df(l1:l2,m1:m2,n1:n2,iv)-df_ref(l1:l2,m1:m2,n1:n2,iv)))
+                if (df_scale(iv)>0.) df_dev(iv)=df_dev(iv)/df_scale(iv)
+              enddo
+              print '(a,1p,e10.3,a,e10.3,a)',' pencil_consistency_check: '// &
+                  'max. deviation relative to max|df|: ',maxval(df_dev), &
+                  ' (pencil_check_rtol=',pencil_check_rtol,')'
               ldie=.true.
             endif
           else
@@ -313,19 +333,18 @@ f_loop:   do iv=1,mvar
       lconsistent_allproc=.false.
       if (ldt) then
         do i=1,nx
-          if (dt1_max(i)/=dt1_max_ref(i)) then
+          if (.not. diff_leq_than_eps(dt1_max(i),dt1_max_ref(i),dt1_scale)) then
             lconsistent=.false.
             exit
           endif
         enddo
       endif
       if (lconsistent) then
-f_lop:  do iv=1,mvar
-          do k=n1,n2; do j=m1,m2; do i=l1,l2
-            lconsistent=(df(i,j,k,iv)==df_ref(i,j,k,iv))
-            if (.not. lconsistent) exit f_lop
-          enddo; enddo; enddo
-        enddo f_lop
+        do iv=1,mvar
+          lconsistent=all(diff_leq_than_eps(df(l1:l2,m1:m2,n1:n2,iv), &
+                                     df_ref(l1:l2,m1:m2,n1:n2,iv),df_scale(iv)))
+          if (.not. lconsistent) exit
+        enddo
       endif
 !
       call mpireduce_and(lconsistent,lconsistent_allproc,MPI_COMM_PENCIL)
@@ -417,7 +436,7 @@ f_lop:  do iv=1,mvar
         lconsistent_allproc=.false.
         lconsistent_diagnos = .true.
         do k=1,nname
-          lconsistent=(fname(k)==fname_ref(k))
+          lconsistent=diff_leq_than_eps(fname(k),fname_ref(k),abs(fname_ref(k)))
           lconsistent_diagnos(k) = lconsistent
           if (.not.lconsistent) exit
         enddo
@@ -526,7 +545,7 @@ f_lop:  do iv=1,mvar
       lconsistent_allproc=.false.
       k_fail = 0
       do k=1,nname
-        if (fname(k)/=fname_ref(k)) then
+        if (.not. diff_leq_than_eps(fname(k),fname_ref(k),abs(fname_ref(k)))) then
           lconsistent=.false.
           k_fail=k
           exit
@@ -580,5 +599,18 @@ f_lop:  do iv=1,mvar
     !This way we are side-effect free
     dt = save_dt
     endsubroutine pencil_consistency_check
+!***********************************************************************
+    elemental logical function diff_leq_than_eps(a,b,scale)
+!
+!  True if a and b agree to within pencil_check_rtol*scale
+!  (exact equality for pencil_check_rtol=0). NaNs never agree.
+!
+!  01-dec-26/TP: coded
+!
+      real, intent(in) :: a,b,scale
+!
+      diff_leq_than_eps = (a==b) .or. (abs(a-b)<=pencil_check_rtol*scale)
+!
+    endfunction diff_leq_than_eps
 !***********************************************************************
 endmodule Pencil_check
