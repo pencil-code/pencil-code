@@ -445,7 +445,8 @@ endsubroutine helper_loop
 !
   use Density,         only: boussinesq
   use Diagnostics,     only: write_1daverages_prepare, save_name, &
-                             diagnostics_clean_up, write_2daverages_prepare
+                             diagnostics_clean_up, write_2daverages_prepare, &
+                             write_0daverages_prepare
   use Filter,          only: rmwig, rmwig_xyaverage
   use Fixed_point,     only: fixed_points_prepare
   use Forcing,         only: addforce
@@ -497,8 +498,13 @@ endsubroutine helper_loop
 !
 !  Possibility to turn off logspacing for time series output
 !
-    if (.not.(lit1_logspacing.and.real(t)<tmax_logspacing)) &
-      lout = (mod(it-1,it1) == 0) .and. (it > it1start)
+    if (.not.(lit1_logspacing.and.real(t)<tmax_logspacing)) then
+      if (d0davg==impossible) then
+        lout = (mod(it-1,it1) == 0) .and. (it > it1start)
+      else
+        call write_0daverages_prepare(t == 0.0 .and. lwrite_ic)
+      endif
+    endif
 !
 !  Enable possibility of a more detailed and free-format output
 !  about time step constraints directly onto the command line.

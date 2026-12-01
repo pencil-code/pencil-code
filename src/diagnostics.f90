@@ -28,6 +28,7 @@ module Diagnostics
   public :: phiaverages_rz
   public :: write_1daverages, write_2daverages
   public :: write_sound
+  public :: write_0daverages_prepare
   public :: write_1daverages_prepare, write_2daverages_prepare
   public :: name_is_present
   public :: expand_cname, parse_name, fparse_name
@@ -1525,6 +1526,36 @@ contains
       endif
 !
     endsubroutine write_1daverages
+!***********************************************************************
+    subroutine write_0daverages_prepare(lwrite)
+!
+!  Prepare lout for writing 0D averages (print.in).
+!  This needs to be done in the beginning of each time step, so
+!  the various routines know that they need to calculate diagnostics.
+!
+!  01-Dec-26/Kishore: adapted from write_1daverages_prepare
+!
+      use Sub, only: update_snaptime, read_snaptime
+!
+      logical, intent(IN) :: lwrite
+!
+      real, save :: t0davg
+      integer, save :: n0davg
+      logical, save :: lfirst=.true.
+      character (len=fnlen) :: file
+      logical :: lwrite_
+!
+      file=trim(datadir)//'/t0davg.dat'
+      if (lfirst) then
+        call read_snaptime(trim(file),t0davg,n0davg,d0davg,t,force_at_start=.true.)
+        lfirst = .false.
+      endif
+!
+      lwrite_=lwrite
+      call update_snaptime(file,t0davg,n0davg,d0davg,t,lwrite_)
+      lout=lwrite_
+!
+    endsubroutine write_0daverages_prepare
 !***********************************************************************
     subroutine write_1daverages_prepare(lwrite)
 !

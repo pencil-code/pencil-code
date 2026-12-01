@@ -342,6 +342,7 @@ module Cdata
   logical :: lvid_tcrit=.false.  !PAR_DOC: allow setting critical time for switching to log interval for dvid.
   real :: dsnap=100.             !PAR_DOC: save a snapshot (VAR file) every dsnap time units
   real :: dsnap_down=0.          !PAR_DOC: save a downsampled snapshot every dsnap_down time units
+  real :: d0davg=impossible      !PAR_DOC: output print.in diagnostics every d0davg time units (overrides it1)
   real :: d1davg=impossible      !PAR_DOC: save 1D (xy, yz, ...) averages every d1davg time units (overrides it1d)
   real :: d2davg=100.            !PAR_DOC: save 2D (x, y, ...) averages every d2davg time units
   real :: dvid=0.                !PAR_DOC: save slice (video) files every dvid time units.

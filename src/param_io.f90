@@ -151,7 +151,7 @@ module Param_IO
       dt, dt0, dt_epsi, dt_ratio, cdt, ddt, dt_incr, &
       lfractional_tstep_advance, lfractional_tstep_negative, leps_fixed, &
       cdtv, cdtv2, cdtv3, cdtsrc, cdts, cdtr, cdtf, &
-      cdtc, isave, itorder, dsnap, dsnap_down, mvar_down, maux_down, &
+      cdtc, isave, itorder, dsnap, dsnap_down, mvar_down, maux_down, d0davg, &
       d1davg, d2davg, dvid, dsound, dtmin, dspec, tmax, toutoff, trigger_snap, trigger_vid, &
       lit1_logspacing, tmax_logspacing, &
       iwig, ldivu_perp, allproc_print, ssmask1, ssmask2, &
