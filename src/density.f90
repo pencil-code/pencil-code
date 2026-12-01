@@ -2674,7 +2674,32 @@ use Sub, only: dot2_mn
 !
       p%rho=f(l1:l2,m,n,irho)
       if (lreference_state) p%rho=p%rho+reference_state(:,iref_rho)
+!
+!  The following is only needed for diagnostics; it does not enter in
+!  the dynamics, but it could be useful for the nonconservative case.
+!  TP: not strictly true anymore since we use p%rho (to get enthalpy) for weighting viscosity
+!
+      if (lconservative) then
+        if (lhiggsless) then
+          if (width_hless_absolute==0.) then
+            where(real(t) < p%hless) p%rho=p%rho-eps_hless
+          else
+            p%rho=p%rho-eps_hless*real(max(0.d0, min(1.d0, (p%hless+0.5d0*width_hless_absolute-real(t))/width_hless_absolute)))
+            !p%rho=p%rho-eps_hless*max(0.d0, min(1.d0, (f(l1:l2,m,n,ihless)+0.5d0*width_hless_absolute-t)/width_hless_absolute))
+          endif
+        endif
+        ! if (lrelativistic) p%rho=p%rho/(fourthird*p%lorentz*(1.-.25/p%lorentz))
+        if (lrelativistic) p%rho=p%rho/(cs20p1*p%lorentz-cs20)
+        if (lgr_metric) then
+          if(iegr /= 0) then
+            p%rho=f(l1:l2,m,n,iegr)
+          else
+          endif
+        endif
+      endif
+!
 ! rho1
+!
       if (lpenc_loc(i_rho1)) p%rho1=1.0/p%rho
 ! lnrho
       if (lpenc_loc(i_lnrho)) p%lnrho=log(p%rho)
@@ -2754,28 +2779,6 @@ use Sub, only: dot2_mn
 ! divS, needed for relativistic calculations
 !
       if (lpenc_loc(i_divss)) call div(f,iux,p%divss)
-!
-!  The following is only needed for diagnostics; it does not enter in
-!  the dynamics, but it could be useful for the nonconservative case.
-!
-      if (lconservative) then
-        if (lhiggsless) then
-          if (width_hless_absolute==0.) then
-            where(real(t) < p%hless) p%rho=p%rho-eps_hless
-          else
-            p%rho=p%rho-eps_hless*real(max(0.d0, min(1.d0, (p%hless+0.5d0*width_hless_absolute-real(t))/width_hless_absolute)))
-            !p%rho=p%rho-eps_hless*max(0.d0, min(1.d0, (f(l1:l2,m,n,ihless)+0.5d0*width_hless_absolute-t)/width_hless_absolute))
-          endif
-        endif
-        ! if (lrelativistic) p%rho=p%rho/(fourthird*p%lorentz*(1.-.25/p%lorentz))
-        if (lrelativistic) p%rho=p%rho/(cs20p1*p%lorentz-cs20)
-        if (lgr_metric) then
-          if(iegr /= 0) then
-            p%rho=f(l1:l2,m,n,iegr)
-          else
-          endif
-        endif
-      endif
 !
     endsubroutine calc_pencils_linear_density_pnc
 !***********************************************************************
