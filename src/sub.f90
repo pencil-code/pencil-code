@@ -4296,7 +4296,8 @@ subroutine dot_mn_sv_pencil(a,b,c)
               endif
             else settout
               call warning("read_snaptime", "Writing snapshot every time step. ")
-              tout = 0.0
+              !tout = 0.0 !02-Dec-2026/Kishore: replaced by below
+              tout = tstart
             endif settout
             nout=1
             write(lun,*) tout,nout
