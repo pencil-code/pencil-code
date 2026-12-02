@@ -4209,7 +4209,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !
     endsubroutine rdim
 !***********************************************************************
-    subroutine read_snaptime(file,tout,nout,dtout,t_temp,existed)
+    subroutine read_snaptime(file,tout,nout,dtout,t_temp,existed,force_at_start)
 !
 !  Read in output time for next snapshot (or similar) from control file.
 !
@@ -4217,17 +4217,20 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !  24-aug-99/axel: allow for logarithmic spacing
 !   9-sep-01/axel: adapted for MPI
 !  10-sep-15/MR  : tout set to t if file is missing and dtout>0
+!  02-Dec-2026/Kishore: added force_at_start
 !
       use Mpicomm, only: mpibcast_real, MPI_COMM_PENCIL
+      use General, only: loptest
 !
       character (len=*), intent(in) :: file
       real, intent(out) :: tout
       integer, intent(out) :: nout
       real, intent(in) :: dtout
       real(KIND=rkind8), intent(in) :: t_temp
+      logical, optional, intent(in) :: force_at_start
 !
       integer, parameter :: lun = 31
-      logical :: exist, exist1
+      logical :: exist, exist1, lforce_at_start
       logical, optional, intent(OUT) :: existed
       integer, parameter :: nbcast_array=2
       real, dimension(nbcast_array) :: bcast_array
@@ -4236,6 +4239,8 @@ subroutine dot_mn_sv_pencil(a,b,c)
       real, dimension(:), allocatable :: tsnap_list
 !
       if (lroot) then
+!
+        lforce_at_start = loptest(force_at_start, .false.)
 !
 !  Depending on whether or not file exists, we need to
 !  either read or write tout and nout from or to the file.
@@ -4282,7 +4287,12 @@ subroutine dot_mn_sv_pencil(a,b,c)
             elseif (dtout > 0.0) then settout
               !  make sure the tout is a good time
               t0 = t_temp
-              tout = real(t0 + (dble(dtout) - modulo(t0, dble(dtout))))
+              if (lforce_at_start.and.(t==tstart)) then
+                tout = real(t0)
+              else
+                !Kishore: why the modulo stuff below? This branch is anyway not executed on restarts, and if the user explicitly sets tstart/=0, I'd assume they have a good reason for doing so.
+                tout = real(t0 + (dble(dtout) - modulo(t0, dble(dtout))))
+              endif
               if (t0 == 0.0) then
                 if (file==trim(trim(datadir)//'/t2davg.dat') .or.  &
                   file==trim(trim(datadir)//'/t1davg.dat')) tout = 0.0
