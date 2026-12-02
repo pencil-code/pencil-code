@@ -4244,13 +4244,14 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !
 !  Depending on whether or not file exists, we need to
 !  either read or write tout and nout from or to the file.
+        inquire(FILE=trim(file),EXIST=exist)
+        open(lun,FILE=trim(file))
 !
 !  14-sep-2023/Ramkishor: Added the posibility to get the snapshots at
 !  fixed time (provided as an input file tsnap_list.dat)
 !
-        inquire(FILE=trim(file),EXIST=exist)
-        open(lun,FILE=trim(file))
         inquire(FILE='tsnap_list.dat',EXIST=exist1)
+!       02-Dec-2026/Kishore: is tsnap_list also supposed to override d1davg and d2davg? It looks like it would.
         if (exist1) then
           open(1,FILE='tsnap_list.dat')
           read(1,*) ntsnap
