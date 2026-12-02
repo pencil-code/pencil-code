@@ -82,7 +82,7 @@ module Param_IO
 !
   namelist /init_pars/ &
       cvsid, ip, xyz0, xyz1, Lxyz, lperi, lshift_origin, lshift_origin_lower, &
-      xyz_units, wav1, wav1z, coord_system, lpole, ncoarse, lfix_unit_std, &
+      xyz_units, wav1, wav1z, coord_system, lpole, ncoarse, coarse_rule, lfix_unit_std, &
       lequidist, coeff_grid, zeta_grid0, grid_func, xyz_star, lwrite_ic, lwrite_avg1d_binary, &
       lnowrite, luniform_z_mesh_aspect_ratio, unit_system, unit_length, &
       lmodify,modify_filename, dvid, ldivu_perp, ssmask1, ssmask2, &
@@ -145,7 +145,7 @@ module Param_IO
       refinement_centers,refinement_n_centers
 !
   namelist /run_pars/ &
-      cvsid, ip, xyz0, xyz1, Lxyz, lperi, lpole, ncoarse, &
+      cvsid, ip, xyz0, xyz1, Lxyz, lperi, lpole, ncoarse, coarse_rule, &
       lshift_origin, lshift_origin_lower, coord_system, lconcurrent, &
       nt, it1, it1_ldt_report, it1start, it1d, itspec, itsnap, it_rmv, &
       dt, dt0, dt_epsi, dt_ratio, cdt, ddt, dt_incr, &

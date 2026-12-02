@@ -218,7 +218,7 @@ module Equ
           call initiate_isendrcv_bdry(f)
           if (early_finalize) then
             call finalize_isendrcv_bdry(f)
-            if (lcoarse) call coarse_interp_update(f)   ! after boundconds_x???
+            if (ncoarse>1) call coarse_interp_update(f)   ! after boundconds_x???
             call boundconds_y(f)
             call boundconds_z(f)
           endif

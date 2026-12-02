@@ -470,6 +470,7 @@ void setupConfig(AcMeshInfo& config)
   //Grid coarsening near the poles: the z halo exchange sends the nearest coarse-grid points in the coarsened rows
   //(ncoarse is 1 on all processes if coarsening is not active)
   PCLoad(config, AC_coarse_z_ncoarse, ncoarse__mod__cdata > 1 ? ncoarse__mod__cdata : 0);
+  PCLoad(config, AC_coarse_z_rule, icoarse_rule__mod__cdata);
   //Periodicity across the poles ('pp','ap'): for nprocz>1 the y halos at the poles come from the process at phi+pi
   PCLoad(config, AC_pole_periodic_y, (bool)lpole__mod__cdata.y);
 

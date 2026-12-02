@@ -1717,11 +1717,10 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           do mm=mexts(1),mexts(2)
             lbufzo(:,mm-nghost,:,ivar1:ivar2)=f(:,mm,nexts(mm,1):nexts(mm,1)+(nghost-1)*nphis(mm):nphis(mm),ivar1:ivar2)
           enddo
-          if (lfirst_proc_y.and.mexts(2)<m2) then
-            lbufzo(:,mexts(2)-nghost+1:,:,ivar1:ivar2)=f(:,mexts(2)+1:m2,n1:n1i,ivar1:ivar2)
-          elseif (llast_proc_y.and.mexts(1)>m1) then
-            lbufzo(:,:mexts(1)-nghost-1,:,ivar1:ivar2)=f(:,m1:mexts(1)-1,n1:n1i,ivar1:ivar2)
-          endif
+!  Non-coarsened rows on either side of the coarsened ones (the coarsened rows may
+!  extend over several processors in y).
+          if (mexts(1)>m1) lbufzo(:,:mexts(1)-nghost-1,:,ivar1:ivar2)=f(:,m1:mexts(1)-1,n1:n1i,ivar1:ivar2)
+          if (mexts(2)<m2) lbufzo(:,mexts(2)-nghost+1:,:,ivar1:ivar2)=f(:,mexts(2)+1:m2,n1:n1i,ivar1:ivar2)
           comm=MPI_COMM_PENCIL
         else
           lbufzo(:,:,:,ivar1:ivar2)=f(:,m1:m2,n1:n1i,ivar1:ivar2) !lower z-planes
@@ -1748,11 +1747,10 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           do mm=mexts(1),mexts(2)
             ubufzo(:,mm-nghost,:,ivar1:ivar2)=f(:,mm,nexts(mm,2)-(nghost-1)*nphis(mm):nexts(mm,2):nphis(mm),ivar1:ivar2)
           enddo
-          if (lfirst_proc_y.and.mexts(2)<m2) then
-            ubufzo(:,mexts(2)-nghost+1:,:,ivar1:ivar2)=f(:,mexts(2)+1:m2,n2i:n2,ivar1:ivar2)
-          elseif (llast_proc_y.and.mexts(1)>m1) then
-            ubufzo(:,:mexts(1)-nghost-1,:,ivar1:ivar2)=f(:,m1:mexts(1)-1,n2i:n2,ivar1:ivar2)
-          endif
+!  Non-coarsened rows on either side of the coarsened ones (the coarsened rows may
+!  extend over several processors in y).
+          if (mexts(1)>m1) ubufzo(:,:mexts(1)-nghost-1,:,ivar1:ivar2)=f(:,m1:mexts(1)-1,n2i:n2,ivar1:ivar2)
+          if (mexts(2)<m2) ubufzo(:,mexts(2)-nghost+1:,:,ivar1:ivar2)=f(:,mexts(2)+1:m2,n2i:n2,ivar1:ivar2)
           comm=MPI_COMM_PENCIL
         else
           ubufzo(:,:,:,ivar1:ivar2)=f(:,m1:m2,n2i:n2,ivar1:ivar2) !upper z-planes

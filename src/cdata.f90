@@ -25,6 +25,14 @@ module Cdata
 !  Polar grid
 !
   integer :: ncoarse=0
+!  Rule for the coarsening factors of the rows next to the poles (start.in: coarse_rule):
+!  'ceil': ceiling(ncoarse/k) for the rows k=1..ncoarse-1 (k: distance from the pole in rows);
+!  'two-step': row 1 gets N1, the largest divisor of nzgrid <= ncoarse, row k the smallest divisor d
+!  of nzgrid with d*sin(theta_k) >= N1*sin(theta_1) (just coarse enough not to limit the timestep).
+!  'two-step-nested': as 'two-step', each factor a divisor of that of the previous row.
+!  icoarse_rule: 0 ('ceil'), 1 ('two-step'), 2 ('two-step-nested'); ncoarse_rows: number of coarsened rows at each pole.
+  character (len=labellen) :: coarse_rule='ceil'
+  integer :: icoarse_rule=0, ncoarse_rows=0
   logical :: lcoarse=.false., lcoarse_mn=.false.
   integer, dimension(2) :: mexts=(/-1,-1/)
   integer, dimension(:), allocatable :: nphis

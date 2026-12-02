@@ -517,6 +517,7 @@ contains
     call copy_addr(coarse_zinds,p_par(1457)) ! int (nghost*2+1) (my) (nz)
     call copy_addr(coarse_ipol_inds,p_par(1458)) ! int (nghost*2) (my) (nz)
     call copy_addr(coarse_ipol_ws,p_par(1459)) ! (nghost*2) (my) (nz)
+    call copy_addr(icoarse_rule,p_par(1460)) ! int
 
     call copy_addr(ipy,p_par(1448)) ! int
     call copy_addr(qshear,p_par(1449))

@@ -1007,6 +1007,7 @@ module Grid
 !
       real :: fact, dxmin_x, dxmin_y, dxmin_z, dxmax_x, dxmax_y, dxmax_z
       integer :: xj,yj,zj,itheta,nphi,na,ne,mm,nn,nni
+      integer, dimension(2) :: mexts_n,mexts_s
       integer, dimension(nghost) :: idzl,idzr
 !
       call construct_serial_arrays
@@ -1439,6 +1440,31 @@ module Grid
 !
       lcoarse=lspherical_coords .and. lpole(2) .and. ncoarse>1 .and. nprocy>1
       if (.not.lcoarse) ncoarse=1
+!
+!  Rule for the coarsening factors (see coarse_nphi) and number of coarsened rows at each pole.
+!
+      select case (coarse_rule)
+      case ('ceil')
+        icoarse_rule=0
+      case ('two-step','two-step-nested')
+        icoarse_rule=1
+        if (coarse_rule=='two-step-nested') icoarse_rule=2
+        if (lcoarse) then
+          if (abs(Lxyz(2)-pi)>1e-6*pi) call fatal_error('initialize_grid', &
+              "coarse_rule='two-step' needs the full theta range 0..pi")
+          if (coarse_row1_factor()/=ncoarse) call warning('initialize_grid', &
+              'ncoarse does not divide nzgrid: row 1 coarsened by the largest divisor of nzgrid below, '// &
+              trim(itoa(coarse_row1_factor())))
+        endif
+      case default
+        call fatal_error('initialize_grid','unknown coarse_rule='//trim(coarse_rule))
+      endselect
+      ncoarse_rows=0
+      if (lcoarse) then
+        do nn=1,ncoarse-1
+          if (coarse_nphi(nn)>1) ncoarse_rows=nn
+        enddo
+      endif
 
 !
 !  Coarsening factors are stored for all m (=1 outside the coarsened range),
@@ -1458,29 +1484,33 @@ module Grid
       if (lpole(2).and.lgpu.and.nprocz>1.and.mod(nprocz,2)/=0) call fatal_error('initialize_grid', &
           'boundary conditions across the poles on the GPU need nprocz=1 or even')
 
-      if (lcoarse.and.(lfirst_proc_y.or.llast_proc_y)) then
-
-!MR: TB generalized to more than two procs, in which coarsening happens.
-
-        if (lfirst_proc_y) then
-          mexts=(/m1,m1+ncoarse-2/)
-        elseif (llast_proc_y) then
-          mexts=(/m2-ncoarse+2,m2/)
-        endif
 !
-!MR: missing - nprocy=1 case: two m intervals in one proc!
+!  The coarsened rows are the ncoarse-1 rows (global theta index) next to each pole; they may
+!  extend over several processors in y. mexts is the local range of coarsened rows (empty, (0,-1),
+!  on processors without any), the coarsening factor of a row with distance k (in rows) from the
+!  pole is ceiling(ncoarse/k). A processor must not hold coarsened rows of both poles.
+!  lcoarse is processor-dependent from here on (true iff the processor has coarsened rows),
+!  ncoarse stays global: collective operations are to be guarded by ncoarse>1.
 !
+      mexts=(/0,-1/)
+      if (lcoarse) then
+        mexts_n=(/max(m1,coarse_local_m(1)),min(m2,coarse_local_m(ncoarse_rows))/)
+        mexts_s=(/max(m1,coarse_local_m(nygrid-ncoarse_rows+1)),min(m2,coarse_local_m(nygrid))/)
+        if (mexts_n(1)<=mexts_n(2).and.mexts_s(1)<=mexts_s(2)) call fatal_error('initialize_grid', &
+            'coarsened rows of both poles on one processor: reduce ncoarse or increase nprocy')
+        if (mexts_n(1)<=mexts_n(2)) mexts=mexts_n
+        if (mexts_s(1)<=mexts_s(2)) mexts=mexts_s
+      endif
+
+      if (lcoarse.and.mexts(1)<=mexts(2)) then
+
         allocate(nexts(mexts(1):mexts(2),2))
         allocate(ninds(-nghost:nghost,mexts(1):mexts(2),n1:n2))
         ninds=0
 
         do mm=mexts(1),mexts(2)
 
-          if (lfirst_proc_y) then
-            nphi = ceiling(ncoarse/(mm-m1+1.))
-          else
-            nphi = ceiling(ncoarse/(m2-mm+1.))
-          endif
+          nphi = coarse_nphi(coarse_pole_distance(mm))
 
           if (mod(nzgrid,nphi)/=0) &
             call warning('initialize_grid','coarsened grid non-periodic: nphi(m='// &
@@ -1539,6 +1569,7 @@ module Grid
 !write(iproc+30,'(7(i4,1x))')  (ninds(:,mm,:), mm=mexts(1),mexts(2))
       else
         lcoarse=.false.    ! now processor-dependent!
+        mexts=(/0,-1/)     ! empty loops over the coarsened rows
       endif
 !
 !  Print the value for which output is being produced.
@@ -1582,6 +1613,94 @@ module Grid
       endif
 !
     endsubroutine initialize_grid
+!***********************************************************************
+    integer function coarse_nphi(k)
+!
+!  Coarsening factor of the row with distance k (in rows, 1 next to the pole) from the pole,
+!  1 if the row is not coarsened. Rules (coarse_rule in start.in):
+!  'ceil':     ceiling(ncoarse/k) for k<ncoarse.
+!  'two-step': row 1 gets N1 (coarse_row1_factor), which sets the timestep; row k the smallest
+!              divisor d of nzgrid with d*sin(theta_k) >= N1*sin(theta_1), theta_k=(k-1/2)*pi/nygrid,
+!              i.e. its phi spacing is just not smaller than that of row 1. All factors divide nzgrid.
+!  'two-step-nested': as 'two-step', but each factor is the smallest divisor of the previous row's
+!              factor above the threshold (nested coarse grids: the theta stencils of a coarse point
+!              meet only coarse-grid points in the rows farther from the pole).
+!
+      integer, intent(in) :: k
+      integer :: d,n1fac,kk
+      real(KIND=rkind8) :: target
+
+      coarse_nphi=1
+      if (k<1.or.k>ncoarse-1) return
+      if (icoarse_rule==0) then
+        coarse_nphi=ceiling(ncoarse/real(k))
+      elseif (icoarse_rule==1) then
+        n1fac=coarse_row1_factor()
+        target=n1fac*sin(0.5_rkind8*pi/nygrid)/sin((k-0.5_rkind8)*pi/nygrid)*(1._rkind8-1e-9_rkind8)
+        do d=1,nzgrid
+          if (mod(nzgrid,d)==0.and.d>=target) then
+            coarse_nphi=d
+            return
+          endif
+        enddo
+      else
+!
+!  'two-step-nested': as 'two-step', but the factor of row k is a divisor of that of row k-1,
+!  so that the coarse grid of a row is contained in those of the rows nearer the pole.
+!
+        coarse_nphi=coarse_row1_factor()
+        do kk=2,k
+          target=coarse_row1_factor()*sin(0.5_rkind8*pi/nygrid)/sin((kk-0.5_rkind8)*pi/nygrid) &
+                 *(1._rkind8-1e-9_rkind8)
+          do d=1,coarse_nphi
+            if (mod(coarse_nphi,d)==0.and.d>=target) then
+              coarse_nphi=d
+              exit
+            endif
+          enddo
+        enddo
+      endif
+
+    endfunction coarse_nphi
+!***********************************************************************
+    integer function coarse_row1_factor()
+!
+!  Coarsening factor of the row next to the pole for coarse_rule='two-step':
+!  the largest divisor of nzgrid not above ncoarse.
+!
+      integer :: d
+
+      coarse_row1_factor=1
+      do d=min(ncoarse,nzgrid),1,-1
+        if (mod(nzgrid,d)==0) then
+          coarse_row1_factor=d
+          return
+        endif
+      enddo
+
+    endfunction coarse_row1_factor
+!***********************************************************************
+    integer function coarse_local_m(iyglob)
+!
+!  Local y index m of the row with global theta index iyglob (1..nygrid); may be outside m1:m2.
+!
+      integer, intent(in) :: iyglob
+
+      coarse_local_m=iyglob-ipy*ny+m1-1
+
+    endfunction coarse_local_m
+!***********************************************************************
+    integer function coarse_pole_distance(mm)
+!
+!  Distance (in rows, 1 for the row next to the pole) of the local row mm from the nearer pole.
+!
+      integer, intent(in) :: mm
+      integer :: iyglob
+
+      iyglob=ipy*ny+mm-m1+1
+      coarse_pole_distance=min(iyglob,nygrid-iyglob+1)
+
+    endfunction coarse_pole_distance
 !***********************************************************************
     subroutine coarsegrid_interp(f,ivar1,ivar2)
 

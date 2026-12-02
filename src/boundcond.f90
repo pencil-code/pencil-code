@@ -81,7 +81,7 @@ module Boundcond
       call boundconds_x(f)
       call initiate_isendrcv_bdry(f)
       call finalize_isendrcv_bdry(f)
-      if (lcoarse) call coarse_interp_update(f)
+      if (ncoarse>1) call coarse_interp_update(f)
       call boundconds_y(f)
       call boundconds_z(f)
 !
@@ -91,17 +91,19 @@ module Boundcond
 !
 !  Grid coarsening near the poles: interpolates the points of the coarsened rows
 !  which do not belong to the coarse grid; to be called after the communication.
-!  For nprocz>1 the ghost zones across the poles are set by the communication,
-!  i.e., before this interpolation, hence they are communicated again
-!  (collective: ncoarse>1 on all processes if coarsening is active).
+!  Collective: to be called on all processes if ncoarse>1 (lcoarse is processor-dependent).
 !
       use Grid, only: coarsegrid_interp
 !
       real, contiguous, dimension (:,:,:,:) :: f
       integer, optional :: ivar1,ivar2
 !
-      call coarsegrid_interp(f,ivar1,ivar2)
-      if (ncoarse>1.and.nprocz>1.and.lpole(2)) then
+      if (lcoarse) call coarsegrid_interp(f,ivar1,ivar2)
+!
+!  Communicate again if the ghost zones set by the communication contain interpolated points:
+!  across the poles for nprocz>1, and at internal y boundaries reached by the coarsened rows.
+!
+      if (ncoarse>1.and.lpole(2).and.(nprocz>1.or.ncoarse_rows>ny-nghost)) then
         call initiate_isendrcv_bdry(f,ivar1,ivar2)
         call finalize_isendrcv_bdry(f,ivar1,ivar2)
       endif
@@ -140,7 +142,7 @@ module Boundcond
             call boundconds_x(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call initiate_isendrcv_bdry(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call finalize_isendrcv_bdry(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
-            if (lcoarse) call coarse_interp_update(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
+            if (ncoarse>1) call coarse_interp_update(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_y(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_z(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
           enddo
@@ -150,7 +152,7 @@ module Boundcond
         call boundconds_x(f,ivar1,ivar2)
         call initiate_isendrcv_bdry(f,ivar1,ivar2)
         call finalize_isendrcv_bdry(f,ivar1,ivar2)
-        if (lcoarse) call coarse_interp_update(f,ivar1,ivar2)
+        if (ncoarse>1) call coarse_interp_update(f,ivar1,ivar2)
         call boundconds_y(f,ivar1,ivar2)
         call boundconds_z(f,ivar1,ivar2)
       endif
