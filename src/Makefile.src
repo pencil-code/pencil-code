@@ -3476,7 +3476,7 @@ endif
 #
 basics=cparam.o cdata.o quiet.o $(FILE_IO_OBJ) general.o messages.o $(SYSCALLS_OBJ) syscalls_ansi.o nompicomm.o $(MORTON_HELPER_OBJ) $(PTHREAD_OBJ) $(GEOMETRICAL_TYPES_OBJ)
 #
-combine_videofiles.o: $(basics)
+combine_videofiles.o: combine_videofiles.f90 $(basics)
 combine_videofiles.x: combine_videofiles.o
 	$(LD) combine_videofiles.o $(basics) $(LDFLAGS) $(LDFLAGS_HELPER) $(LD_MPI) -o combine_videofiles.x
 #
@@ -3485,11 +3485,11 @@ read_videofiles.o: read_videofiles.f90 $(basics)
 read_videofiles.x: read_videofiles.o
 	$(LD) read_videofiles.o $(basics) $(LDFLAGS) $(LDFLAGS_HELPER) $(LD_MPI) -o read_videofiles.x
 #
-read_all_videofiles.o: $(basics)
+read_all_videofiles.o: read_all_videofiles.f90 $(basics)
 read_all_videofiles.x: read_all_videofiles.o
 	$(LD) read_all_videofiles.o $(basics) $(LDFLAGS) $(LDFLAGS_HELPER) $(LD_MPI) -o read_all_videofiles.x
 #
-read_vectorfiles.o: $(basics)
+read_vectorfiles.o: read_vectorfiles.f90 $(basics)
 read_vectorfiles.x: read_vectorfiles.o
 	$(LD) read_vectorfiles.o $(basics) $(LDFLAGS) $(LDFLAGS_HELPER) $(LD_MPI) -o read_vectorfiles.x
 #
