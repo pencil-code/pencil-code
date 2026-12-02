@@ -1545,7 +1545,7 @@ contains
 !
       file=trim(datadir)//'/t1davg.dat'
       if (lfirst) then
-        call read_snaptime(trim(file),t1davg,n1davg,d1davg,t)
+        call read_snaptime(trim(file),t1davg,n1davg,d1davg,t,force_at_start=.true.)
         lfirst = .false.
       endif
 !
@@ -1576,7 +1576,7 @@ contains
 !
       file=trim(datadir)//'/t2davg.dat'
       if (lfirst) then
-        call read_snaptime(trim(file),t2davg,n2davg,d2davg,t)
+        call read_snaptime(trim(file),t2davg,n2davg,d2davg,t,force_at_start=.true.)
         lfirst = .false.
       endif
 !

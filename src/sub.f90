@@ -4293,10 +4293,6 @@ subroutine dot_mn_sv_pencil(a,b,c)
                 !Kishore: why the modulo stuff below? This branch is anyway not executed on restarts, and if the user explicitly sets tstart/=0, I'd assume they have a good reason for doing so.
                 tout = real(t0 + (dble(dtout) - modulo(t0, dble(dtout))))
               endif
-              if (t0 == 0.0) then
-                if (file==trim(trim(datadir)//'/t2davg.dat') .or.  &
-                  file==trim(trim(datadir)//'/t1davg.dat')) tout = 0.0
-              endif
             else settout
               call warning("read_snaptime", "Writing snapshot every time step. ")
               tout = 0.0
