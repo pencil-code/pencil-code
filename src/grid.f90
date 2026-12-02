@@ -1263,8 +1263,12 @@ module Grid
 !
 !  Trapezoidal rule
 !
-        if (lfirst_proc_x) r2_weight( 1)=.5*r2_weight( 1)
-        if (llast_proc_x ) r2_weight(nx)=.5*r2_weight(nx)
+        if (nxgrid>1) then
+          if (lfirst_proc_x) r2_weight( 1)=.5*r2_weight( 1)
+          if (llast_proc_x ) r2_weight(nx)=.5*r2_weight(nx)
+        else
+          r2_weight=1.
+        endif
 !
 !
 !       If we employ continuity across the pole
