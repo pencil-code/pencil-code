@@ -36,9 +36,9 @@ class SliceSeries(object):
         """
         if extension in ("xy", "Xy", "xy2", "xy3", "xy4"):
             return ("t", "y", "x")
-        if extension == "xz":
+        if extension in ("xz", "xz2", "xz3"):
             return ("t", "z", "x")
-        if extension == "yz":
+        if extension in ("yz", "yz2", "yz3"):
             return ("t", "z", "y")
         if extension == "r":
             return ("t", "v", "h")
@@ -383,14 +383,20 @@ class SliceSeries(object):
                     print("    most likely because pc_read_*videofiles was not run")
                 return
 
-            if not "r" in extension_list:
-                for line in slicepos:
-                    if line.strip().split()[0] == "T":
-                        inds.append(int(line.strip().split()[1]))
+            # slice_position.dat: one line per plane in this order (the r-slice
+            # line is the 8th; planes added later follow it).
+            plane_names = ["xy", "xy2", "xy3", "xy4", "xz", "xz2", "yz", "r",
+                           "xz3", "yz2", "yz3"]
+            plane_inds = {}
+            for name, line in zip(plane_names, slicepos):
+                tokens = line.strip().split()
+                if len(tokens) > 1 and tokens[0] == "T":
+                    plane_inds[name] = 0 if name == "r" else int(tokens[1])
+            slicepos.close()
+            if "r" in extension_list:
+                inds = [0]*len(extension_list)
             else:
-                for line in slicepos:
-                    if line.strip().split()[0] == "T":
-                        inds.append(0)
+                inds = [plane_inds.get(ext, 1) for ext in extension_list]
             for extension, ind in zip(extension_list,inds):
                 if not quiet:
                     print("Extension: " + str(extension))
@@ -429,11 +435,11 @@ class SliceSeries(object):
                         hsize = dim.nx
                         vsize = dim.ny
                         pos = grid.z[ind-1]
-                    elif extension == "xz":
+                    elif extension in ("xz", "xz2", "xz3"):
                         hsize = dim.nx
                         vsize = dim.nz
                         pos = grid.y[ind-1]
-                    elif extension == "yz":
+                    elif extension in ("yz", "yz2", "yz3"):
                         hsize = dim.ny
                         vsize = dim.nz
                         pos = grid.x[ind-1]
@@ -457,6 +463,20 @@ class SliceSeries(object):
                         infile = FortranFile(file_name)
                     except Exception:
                         continue
+
+                    # Collected slice records end with (time, position): take the
+                    # position from each record, as it may vary in time (e.g. for
+                    # slice_position='x', slices following an extremum).
+                    if extension == "r" or old_file or proc >= 0:
+                        def record_pos(raw_data, pos=pos, ind=ind):
+                            return pos, ind
+                    else:
+                        gcoord = {"x": grid.x, "y": grid.y, "z": grid.z}[
+                            "x" if extension.startswith("yz") else ("y" if extension.startswith("xz") else "z")
+                        ]
+                        def record_pos(raw_data, gcoord=gcoord):
+                            rpos = raw_data[-1]
+                            return rpos, int(np.argmin(np.abs(gcoord - rpos))) + 1
 
                     islice = 0
                     it = 0
@@ -493,8 +513,9 @@ class SliceSeries(object):
                                     else:
                                         slice_series.append(raw_data[:-2])
                                     if add_pos:
-                                        ind_list.append(ind)
-                                        pos_list.append(pos)
+                                        rpos, rind = record_pos(raw_data)
+                                        ind_list.append(rind)
+                                        pos_list.append(rpos)
                                     islice += 1
                             elif it in iter_list or not nt:
                                 self.t.append(time)
@@ -503,8 +524,9 @@ class SliceSeries(object):
                                 else:
                                     slice_series.append(raw_data[:-2])
                                 if add_pos:
-                                    ind_list.append(ind)
-                                    pos_list.append(pos)
+                                    rpos, rind = record_pos(raw_data)
+                                    ind_list.append(rind)
+                                    pos_list.append(rpos)
                                 islice += 1
                         it += 1
                     if not quiet:

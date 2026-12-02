@@ -18,7 +18,7 @@ program rvid_box
       implicit none
 !
       real, allocatable, dimension (:,:,:) :: xy_t,xz_t,yz_t,r_t
-      real, allocatable, dimension (:) :: t_array
+      real, allocatable, dimension (:) :: t_array, pos_array
 !
       real, dimension (nx,ny) :: xy_loc,xy_loc_dummy
       real, dimension (nx,nz) :: xz_loc,xz_loc_dummy
@@ -26,14 +26,14 @@ program rvid_box
       real, dimension (:,:), allocatable :: r_loc 
 !
       integer :: ip,ipx,ipy,ipz,iproc,it,istride
-      integer :: ipx1 = -1
-      integer :: ipy1 = -1, ipy2 = -1, ipr=-1
+      integer :: ipx1 = -1, ipx2 = -1, ipx3 = -1
+      integer :: ipy1 = -1, ipy2 = -1, ipy3 = -1, ipr=-1
       integer :: ipz1 = -1, ipz2 = -1, ipz3 = -1, ipz4 = -1
-      integer :: pos_x1 = -1, pos_r = -1
-      integer :: pos_y1 = -1, pos_y2 = -1
+      integer :: pos_x1 = -1, pos_x2 = -1, pos_x3 = -1, pos_r = -1
+      integer :: pos_y1 = -1, pos_y2 = -1, pos_y3 = -1
       integer :: pos_z1 = -1, pos_z2 = -1, pos_z3 = -1, pos_z4 = -1
-      integer :: ind_x1 = -1, ind_r = -1
-      integer :: ind_y1 = -1, ind_y2 = -1
+      integer :: ind_x1 = -1, ind_x2 = -1, ind_x3 = -1, ind_r = -1
+      integer :: ind_y1 = -1, ind_y2 = -1, ind_y3 = -1
       integer :: ind_z1 = -1, ind_z2 = -1, ind_z3 = -1, ind_z4 = -1
       integer :: nth_rslice, nph_rslice, ith_min,ith_max,iph_min,iph_max, &
                  ith_min_glob, ith_max_glob, ishift
@@ -44,6 +44,7 @@ program rvid_box
       logical :: lread_slice_xy,lread_slice_xy2,lread_slice_xy3
       logical :: lread_slice_xy4,lread_slice_xz,lread_slice_yz
       logical :: lread_slice_xz2,lread_slice_r
+      logical :: lread_slice_xz3,lread_slice_yz2,lread_slice_yz3
       real :: t,t_dummy
       real :: slice_pos=0.,slice_pos_dummy
       integer :: stride=0,lun
@@ -113,17 +114,25 @@ program rvid_box
             open(lun_pos,file=trim(directory)//'/slice_position.dat',STATUS='unknown')
             read(lun_pos,'(l5,i5)') lread_slice_xy, ind_z1
             read(lun_pos,'(l5,i5)') lread_slice_xy2, ind_z2
-            read(lun_pos,'(l5,i5)') lread_slice_xy3, ind_z4
+            read(lun_pos,'(l5,i5)') lread_slice_xy3, ind_z3
             read(lun_pos,'(l5,i5)') lread_slice_xy4, ind_z4
             read(lun_pos,'(l5,i5)') lread_slice_xz, ind_y1
             read(lun_pos,'(l5,i5)') lread_slice_xz2, ind_y2
             read(lun_pos,'(l5,i5)') lread_slice_yz, ind_x1
+            lread_slice_r=.false.
+            lread_slice_xz3=.false.; lread_slice_yz2=.false.; lread_slice_yz3=.false.
             read(lun_pos,*,end=100) lread_slice_r,ith_min,ith_max
 
             if (lread_slice_r) then
               ith_min_glob=min(ith_min_glob,ith_min)
               ith_max_glob=max(ith_max_glob,ith_max)
             endif
+!
+!  Planes added later (behind the r-slice line; absent in older files).
+!
+            read(lun_pos,'(l5,i5)',end=100) lread_slice_xz3, ind_y3
+            read(lun_pos,'(l5,i5)',end=100) lread_slice_yz2, ind_x2
+            read(lun_pos,'(l5,i5)',end=100) lread_slice_yz3, ind_x3
 
   100       close(lun_pos)
 
@@ -162,6 +171,21 @@ program rvid_box
               ind_x1 = ind_x1 + ipx * nx
               if (pos_x1 < ind_x1) pos_x1 = ind_x1
             endif
+            if (lread_slice_xz3) then
+              ipy3 = ipy
+              ind_y3 = ind_y3 + ipy * ny
+              if (pos_y3 < ind_y3) pos_y3 = ind_y3
+            endif
+            if (lread_slice_yz2) then
+              ipx2 = ipx
+              ind_x2 = ind_x2 + ipx * nx
+              if (pos_x2 < ind_x2) pos_x2 = ind_x2
+            endif
+            if (lread_slice_yz3) then
+              ipx3 = ipx
+              ind_x3 = ind_x3 + ipx * nx
+              if (pos_x3 < ind_x3) pos_x3 = ind_x3
+            endif
             if (lread_slice_r) then
               ipr=iproc
               pos_r = ith_min
@@ -197,6 +221,9 @@ program rvid_box
       nth_rslice=ith_max_glob-ith_min_glob+1
 
       write(lun_pos,*) lread_slice_r, max(nth_rslice,-1), nph_rslice
+      write(lun_pos,*) trufal(min(ipy3,0)), pos_y3
+      write(lun_pos,*) trufal(min(ipx2,0)), pos_x2
+      write(lun_pos,*) trufal(min(ipx3,0)), pos_x3
       close(lun_pos)
 !
 !  Need to reset
@@ -208,6 +235,9 @@ program rvid_box
       if (ipy1/=-1) lread_slice_xz=.true.
       if (ipy2/=-1) lread_slice_xz2=.true.
       if (ipx1/=-1) lread_slice_yz=.true.
+      lread_slice_xz3=(ipy3/=-1)
+      lread_slice_yz2=(ipx2/=-1)
+      lread_slice_yz3=(ipx3/=-1)
 !
 !  Loop over each field.
 !
@@ -282,6 +312,15 @@ program rvid_box
         if (lread_slice_yz) exists=find_slice(ipx1,0,0,field,'yz',fullname)
       endif
       if (.not.exists) then
+        if (lread_slice_xz3) exists=find_slice(0,ipy3,0,field,'xz3',fullname)
+      endif
+      if (.not.exists) then
+        if (lread_slice_yz2) exists=find_slice(ipx2,0,0,field,'yz2',fullname)
+      endif
+      if (.not.exists) then
+        if (lread_slice_yz3) exists=find_slice(ipx3,0,0,field,'yz3',fullname)
+      endif
+      if (.not.exists) then
         if (lread_slice_r) then
           do ip=0,ncpus-1
             exists=find_slice(-ip,0,0,field,'r',fullname)
@@ -307,7 +346,7 @@ program rvid_box
       enddo
       close(lun_read)
       !
-      allocate(t_array(it),stat=iostat)
+      allocate(t_array(it),pos_array(it),stat=iostat)
       lfirst_slice=.false.
 
     endif
@@ -337,6 +376,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xy_loc,t,slice_pos
                   xy_t(1+ipx*nx:nx+ipx*nx,1+ipy*ny:ny+ipy*ny,i)=xy_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -346,7 +386,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xy_t), maxval(xy_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -381,6 +421,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xy_loc,t,slice_pos
                   xy_t(1+ipx*nx:nx+ipx*nx,1+ipy*ny:ny+ipy*ny,i)=xy_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -390,7 +431,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xy_t), maxval(xy_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -425,6 +466,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xy_loc,t,slice_pos
                   xy_t(1+ipx*nx:nx+ipx*nx,1+ipy*ny:ny+ipy*ny,i)=xy_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -434,7 +476,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xy_t), maxval(xy_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -469,6 +511,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xy_loc,t,slice_pos
                   xy_t(1+ipx*nx:nx+ipx*nx,1+ipy*ny:ny+ipy*ny,i)=xy_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -478,7 +521,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xy_t), maxval(xy_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xy_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -513,6 +556,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xz_loc,t,slice_pos
                   xz_t(1+ipx*nx:nx+ipx*nx,1+ipz*nz:nz+ipz*nz,i)=xz_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -522,7 +566,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xz_t), maxval(xz_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xz_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xz_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -557,6 +601,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) xz_loc,t,slice_pos
                   xz_t(1+ipx*nx:nx+ipx*nx,1+ipz*nz:nz+ipz*nz,i)=xz_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -566,7 +611,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(xz_t), maxval(xz_t)
           do i=1,it
-            write(lun_write,iostat=iostat) xz_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) xz_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -601,6 +646,7 @@ program rvid_box
                   read(lun_read,iostat=iostat) yz_loc,t,slice_pos
                   yz_t(1+ipy*ny:ny+ipy*ny,1+ipz*nz:nz+ipz*nz,i)=yz_loc
                   t_array(i) = t
+                  pos_array(i) = slice_pos
                 enddo
                 close(lun_read)
               endif
@@ -610,7 +656,142 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(yz_t), maxval(xz_t)
           do i=1,it
-            write(lun_write,iostat=iostat) yz_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) yz_t(:,:,i),t_array(i),pos_array(i)
+          enddo
+          close(lun_write)
+        else
+          write(*,*) 'Could not allocate memory to read yz-slices'
+          STOP 1
+        endif
+        if (allocated(yz_t)) deallocate(yz_t)
+      endif
+!
+! Third xz plane
+!
+      if (lread_slice_xz3) then
+        allocate(xz_t(nxgrid,nzgrid,it),stat=stat)
+        if (stat==0) then
+          ipy=ipy3
+          do ipz=0,nprocz-1
+            do ipx=0,nprocx-1
+              iproc=ipx+nprocx*ipy+nprocx*nprocy*ipz
+              call safe_character_assign(path,trim(datadir)//'/proc'//itoa(iproc))
+              call safe_character_assign(file,'/slice_'//trim(field)//'.xz3')
+              call safe_character_assign(fullname,trim(path)//trim(file))
+              inquire(FILE=trim(fullname),EXIST=exists)
+              if (.not.exists) then
+                write (*,*) 'WARNING: FILE ',trim(fullname),' DOES NOT EXIST'
+                write (*,*) 'Maybe slice was added to video.in after simulation.'
+              else
+                open(lun_read,file=trim(fullname),status='old',form='unformatted')
+                do i=1,it
+                  do istride=1,stride
+                    read(lun_read,iostat=iostat) xz_loc_dummy,t_dummy,slice_pos_dummy
+                  enddo
+                  read(lun_read,iostat=iostat) xz_loc,t,slice_pos
+                  xz_t(1+ipx*nx:nx+ipx*nx,1+ipz*nz:nz+ipz*nz,i)=xz_loc
+                  t_array(i) = t
+                  pos_array(i) = slice_pos
+                enddo
+                close(lun_read)
+              endif
+            enddo
+          enddo
+          call safe_character_assign(wfile,trim(datadir)//trim(file))
+          open(lun_write,file=trim(wfile),form='unformatted')
+          !write(lun_write) 'Global extrema:', minval(xz_t), maxval(xz_t)
+          do i=1,it
+            write(lun_write,iostat=iostat) xz_t(:,:,i),t_array(i),pos_array(i)
+          enddo
+          close(lun_write)
+        else
+          write(*,*) 'Could not allocate memory to read slices'
+          STOP 1
+        endif
+        if (allocated(xz_t)) deallocate(xz_t)
+      endif
+!
+!  Second yz plane
+!
+      if (lread_slice_yz2) then
+        allocate(yz_t(nygrid,nzgrid,it),stat=stat)
+        if (stat==0) then
+          ipx=ipx2
+          do ipy=0,nprocy-1
+            do ipz=0,nprocz-1
+              iproc=ipx+nprocx*ipy+nprocx*nprocy*ipz
+              call safe_character_assign(path,trim(datadir)//'/proc'//itoa(iproc))
+              call safe_character_assign(file,'/slice_'//trim(field)//'.yz2')
+              call safe_character_assign(fullname,trim(path)//trim(file))
+              inquire(FILE=trim(fullname),EXIST=exists)
+              if (.not.exists) then
+                write (*,*) 'WARNING: FILE ',trim(fullname),' DOES NOT EXIST'
+                write (*,*) 'Maybe slice was added to video.in after simulation.'
+              else
+                open(lun_read,file=trim(fullname),status='old',form='unformatted')
+                do i=1,it
+                  do istride=1,stride
+                    read(lun_read,iostat=iostat) yz_loc_dummy,t_dummy,slice_pos_dummy
+                  enddo
+                  read(lun_read,iostat=iostat) yz_loc,t,slice_pos
+                  yz_t(1+ipy*ny:ny+ipy*ny,1+ipz*nz:nz+ipz*nz,i)=yz_loc
+                  t_array(i) = t
+                  pos_array(i) = slice_pos
+                enddo
+                close(lun_read)
+              endif
+            enddo
+          enddo
+          call safe_character_assign(wfile,trim(datadir)//trim(file))
+          open(lun_write,file=trim(wfile),form='unformatted')
+          !write(lun_write) 'Global extrema:', minval(yz_t), maxval(xz_t)
+          do i=1,it
+            write(lun_write,iostat=iostat) yz_t(:,:,i),t_array(i),pos_array(i)
+          enddo
+          close(lun_write)
+        else
+          write(*,*) 'Could not allocate memory to read yz-slices'
+          STOP 1
+        endif
+        if (allocated(yz_t)) deallocate(yz_t)
+      endif
+!
+!  Third yz plane
+!
+      if (lread_slice_yz3) then
+        allocate(yz_t(nygrid,nzgrid,it),stat=stat)
+        if (stat==0) then
+          ipx=ipx3
+          do ipy=0,nprocy-1
+            do ipz=0,nprocz-1
+              iproc=ipx+nprocx*ipy+nprocx*nprocy*ipz
+              call safe_character_assign(path,trim(datadir)//'/proc'//itoa(iproc))
+              call safe_character_assign(file,'/slice_'//trim(field)//'.yz3')
+              call safe_character_assign(fullname,trim(path)//trim(file))
+              inquire(FILE=trim(fullname),EXIST=exists)
+              if (.not.exists) then
+                write (*,*) 'WARNING: FILE ',trim(fullname),' DOES NOT EXIST'
+                write (*,*) 'Maybe slice was added to video.in after simulation.'
+              else
+                open(lun_read,file=trim(fullname),status='old',form='unformatted')
+                do i=1,it
+                  do istride=1,stride
+                    read(lun_read,iostat=iostat) yz_loc_dummy,t_dummy,slice_pos_dummy
+                  enddo
+                  read(lun_read,iostat=iostat) yz_loc,t,slice_pos
+                  yz_t(1+ipy*ny:ny+ipy*ny,1+ipz*nz:nz+ipz*nz,i)=yz_loc
+                  t_array(i) = t
+                  pos_array(i) = slice_pos
+                enddo
+                close(lun_read)
+              endif
+            enddo
+          enddo
+          call safe_character_assign(wfile,trim(datadir)//trim(file))
+          open(lun_write,file=trim(wfile),form='unformatted')
+          !write(lun_write) 'Global extrema:', minval(yz_t), maxval(xz_t)
+          do i=1,it
+            write(lun_write,iostat=iostat) yz_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
         else
@@ -628,8 +809,13 @@ program rvid_box
           do iproc=0,ncpus-1
 
             call safe_character_assign(path,trim(datadir)//'/proc'//itoa(iproc))
-            open (lun,file=trim(path)//'/slice_position.dat',status='old',position='append')
-            backspace(lun)
+!
+!  The r-slice line is the 8th line of slice_position.dat (further planes may follow).
+!
+            open (lun,file=trim(path)//'/slice_position.dat',status='old')
+            do i=1,7
+              read(lun,*)
+            enddo
             read(lun,*) ldummy,ith_min,ith_max,iph_min,iph_max
             close(lun)
             if (.not.ldummy) cycle
@@ -663,6 +849,7 @@ program rvid_box
 
                 r_t(ith_min-ishift:ith_max-ishift,phinds,i)=r_t(ith_min-ishift:ith_max-ishift,phinds,i)+r_loc
                 t_array(i) = t
+                pos_array(i) = slice_pos
 
               enddo
               close(lun_read)
@@ -673,7 +860,7 @@ program rvid_box
           open(lun_write,file=trim(wfile),form='unformatted')
           !write(lun_write) 'Global extrema:', minval(r_t), maxval(r_t)
           do i=1,it
-            write(lun_write,iostat=iostat) r_t(:,:,i),t_array(i),slice_pos
+            write(lun_write,iostat=iostat) r_t(:,:,i),t_array(i),pos_array(i)
           enddo
           close(lun_write)
 
@@ -687,6 +874,7 @@ program rvid_box
   enddo loop
 !
     if (allocated(t_array)) deallocate(t_array)
+    if (allocated(pos_array)) deallocate(pos_array)
     write(*,*) 'Wrote number of timesteps: ', it
 !
 contains

@@ -465,7 +465,7 @@ endsubroutine helper_loop
   use TestPerturb,     only: testperturb_begin, testperturb_finalize
   use Timeavg,         only: update_timeavgs
   use Timestep,        only: time_step
-  use Slices,          only: wvid_prepare
+  use Slices,          only: wvid_prepare, update_slice_positions
   use Solid_Cells,     only: time_step_ogrid
   use Streamlines,     only: tracers_prepare
   use Snapshot,        only: powersnap_prepare
@@ -602,6 +602,9 @@ endsubroutine helper_loop
     if (lwrite_slices) then
       call wvid_prepare
       if (t == 0.0 .and. lwrite_ic) lvideo = .true.
+!  With multithreading (e.g. GPU runs) the helper sets the positions in perform_diagnostics,
+!  as it may still be writing slices of an earlier step.
+      if (lvideo .and. .not.lmultithread) call update_slice_positions
     endif
 !
     if (lwrite_2daverages) call write_2daverages_prepare(t == 0.0 .and. lwrite_ic)

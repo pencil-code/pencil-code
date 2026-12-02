@@ -103,15 +103,20 @@ private
 !
   integer :: ith_min=0,ith_max=0,iph_min=0,iph_max=0
   real, dimension(:,:,:,:,:), allocatable :: rslice_interp_weights
+!
+!  Buffers for the additional planes xz3, yz2, yz3 when taken from the f-array.
+!
+  real, dimension(:,:), allocatable, target :: buf_xz3, buf_yz2, buf_yz3
   integer, dimension(:,:,:), allocatable :: rslice_adjec_corn_inds
 
   contains
 !***********************************************************************
-   subroutine alloc_slice_buffers_scal(xy,xz,yz,xy2,xy3,xy4,xz2,r)  !(slices)
+   subroutine alloc_slice_buffers_scal(xy,xz,yz,xy2,xy3,xy4,xz2,r,xz3,yz2,yz3)  !(slices)
 
       !type(slices_scal) :: slices
       real, dimension(:,:), allocatable :: xy,xz,yz,xy2,xy3,xy4,xz2
       real, dimension(:,:,:,:,:), allocatable, optional :: r
+      real, dimension(:,:), allocatable, optional :: xz3,yz2,yz3
 
       if (lwrite_slice_xy .and..not.allocated(xy) ) allocate(xy (nx,ny))
       if (lwrite_slice_xz .and..not.allocated(xz) ) allocate(xz (nx,nz))
@@ -120,19 +125,29 @@ private
       if (lwrite_slice_xy3.and..not.allocated(xy3)) allocate(xy3(nx,ny))
       if (lwrite_slice_xy4.and..not.allocated(xy4)) allocate(xy4(nx,ny))
       if (lwrite_slice_xz2.and..not.allocated(xz2)) allocate(xz2(nx,nz))
+      if (present(xz3)) then
+        if (lwrite_slice_xz3.and..not.allocated(xz3)) allocate(xz3(nx,nz))
+      endif
+      if (present(yz2)) then
+        if (lwrite_slice_yz2.and..not.allocated(yz2)) allocate(yz2(ny,nz))
+      endif
+      if (present(yz3)) then
+        if (lwrite_slice_yz3.and..not.allocated(yz3)) allocate(yz3(ny,nz))
+      endif
       if (lwrite_slice_r.and.present(r)) then
         if (.not.allocated(r)) call alloc_rslice(r)
       endif
 
    endsubroutine alloc_slice_buffers_scal
 !***********************************************************************
-   subroutine alloc_slice_buffers_vec(xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp)
+   subroutine alloc_slice_buffers_vec(xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp,xz3,yz2,yz3)
 
       use General, only: ioptest
 
       real, dimension(:,:,:), allocatable :: xy,xz,yz,xy2,xy3,xy4,xz2
       real, dimension(:,:,:,:,:,:), allocatable, optional :: r
       integer, optional :: ncomp
+      real, dimension(:,:,:), allocatable, optional :: xz3,yz2,yz3
 
       integer :: nc
 
@@ -145,13 +160,22 @@ private
       if (lwrite_slice_xy3.and..not.allocated(xy3)) allocate(xy3(nx,ny,nc))
       if (lwrite_slice_xy4.and..not.allocated(xy4)) allocate(xy4(nx,ny,nc))
       if (lwrite_slice_xz2.and..not.allocated(xz2)) allocate(xz2(nx,nz,nc))
+      if (present(xz3)) then
+        if (lwrite_slice_xz3.and..not.allocated(xz3)) allocate(xz3(nx,nz,nc))
+      endif
+      if (present(yz2)) then
+        if (lwrite_slice_yz2.and..not.allocated(yz2)) allocate(yz2(ny,nz,nc))
+      endif
+      if (present(yz3)) then
+        if (lwrite_slice_yz3.and..not.allocated(yz3)) allocate(yz3(ny,nz,nc))
+      endif
       if (lwrite_slice_r.and.present(r)) then 
         if (.not.allocated(r)) call alloc_rslice(r,nc)
       endif
 
    endsubroutine alloc_slice_buffers_vec
 !***********************************************************************
-    subroutine assign_slices_sep_scal(slices,xy,xz,yz,xy2,xy3,xy4,xz2,r)
+    subroutine assign_slices_sep_scal(slices,xy,xz,yz,xy2,xy3,xy4,xz2,r,xz3,yz2,yz3)
 !
 !  Assignment of slice pointers according to slice selection switches.
 !
@@ -162,6 +186,7 @@ private
       real, dimension(:,:), target,           intent(IN) :: xy
       real, dimension(:,:), target, optional, intent(IN) :: xz,yz,xy2,xy3,xy4,xz2
       real, dimension(:,:,:,:,:), target, optional, intent(IN) :: r
+      real, dimension(:,:), target, optional, intent(IN) :: xz3,yz2,yz3
 
       if (lwrite_slice_yz ) slices%yz =>yz
       if (lwrite_slice_xz ) slices%xz =>xz
@@ -170,6 +195,13 @@ private
       if (lwrite_slice_xy3) slices%xy3=>xy3
       if (lwrite_slice_xy4) slices%xy4=>xy4
       if (lwrite_slice_xz2) slices%xz2=>xz2
+!
+!  Additional planes: nullified if not provided, so that no data of other slices are written.
+!
+      nullify(slices%xz3,slices%yz2,slices%yz3)
+      if (lwrite_slice_xz3.and.present(xz3)) slices%xz3=>xz3
+      if (lwrite_slice_yz2.and.present(yz2)) slices%yz2=>yz2
+      if (lwrite_slice_yz3.and.present(yz3)) slices%yz3=>yz3
       if (lwrite_slice_r) then
         if (present(r)) call interp_rslice(slices%r,rslice=r)
       endif
@@ -178,7 +210,7 @@ private
 
     endsubroutine assign_slices_sep_scal
 !***********************************************************************
-    subroutine assign_slices_sep_vec(slices,xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp)
+    subroutine assign_slices_sep_vec(slices,xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp,xz3,yz2,yz3)
 !
 !  Assignment of slice pointers according to slice selection switches.
 !
@@ -190,6 +222,7 @@ private
     real, dimension(:,:,:), target, intent(IN)   :: xy,xz,yz,xy2,xy3,xy4,xz2
     real, dimension(:,:,:,:,:,:), target, optional, intent(IN)   :: r
     integer, optional             , intent(IN)   :: ncomp
+    real, dimension(:,:,:), target, optional, intent(IN) :: xz3,yz2,yz3
 
     integer :: nc
 
@@ -207,6 +240,10 @@ private
       if (lwrite_slice_xy3) slices%xy3=>xy3(:,:,slices%index)
       if (lwrite_slice_xy4) slices%xy4=>xy4(:,:,slices%index)
       if (lwrite_slice_xz2) slices%xz2=>xz2(:,:,slices%index)
+      nullify(slices%xz3,slices%yz2,slices%yz3)
+      if (lwrite_slice_xz3.and.present(xz3)) slices%xz3=>xz3(:,:,slices%index)
+      if (lwrite_slice_yz2.and.present(yz2)) slices%yz2=>yz2(:,:,slices%index)
+      if (lwrite_slice_yz3.and.present(yz3)) slices%yz3=>yz3(:,:,slices%index)
       if (lwrite_slice_r) then
         if (present(r)) &
           call interp_rslice(slices%r,rslice=r(:,:,:,:,:,slices%index))
@@ -241,6 +278,10 @@ private
       if (lwrite_slice_xy3) slices%xy3=f(l1:l2 ,m1:m2  ,iz3_loc,ind1) !:ind2_)
       if (lwrite_slice_xy4) slices%xy4=f(l1:l2 ,m1:m2  ,iz4_loc,ind1) !:ind2_)
       if (lwrite_slice_xz2) slices%xz2=f(l1:l2 ,iy2_loc,n1:n2  ,ind1) !:ind2_) 
+      call point_extra_planes(slices)
+      if (lwrite_slice_xz3) slices%xz3=f(l1:l2 ,iy3_loc,n1:n2,ind1)
+      if (lwrite_slice_yz2) slices%yz2=f(ix2_loc,m1:m2 ,n1:n2,ind1)
+      if (lwrite_slice_yz3) slices%yz3=f(ix3_loc,m1:m2 ,n1:n2,ind1)
       if (lwrite_slice_r  ) call interp_rslice(slices%r,f,ind1)
 
       slices%ready=.true.
@@ -306,6 +347,13 @@ private
         slices%xy4=f(l1:l2,m1:m2  ,iz4_loc,ind-1+slices%index)
       if (lwrite_slice_xz2) &
         slices%xz2=f(l1:l2,iy2_loc,n1:n2  ,ind-1+slices%index)
+!
+!  Additional planes xz3, yz2, yz3 (without Yin-Yang transformation of vectors).
+!
+      call point_extra_planes(slices)
+      if (lwrite_slice_xz3) slices%xz3=f(l1:l2,iy3_loc,n1:n2,ind-1+slices%index)
+      if (lwrite_slice_yz2) slices%yz2=f(ix2_loc,m1:m2,n1:n2,ind-1+slices%index)
+      if (lwrite_slice_yz3) slices%yz3=f(ix3_loc,m1:m2,n1:n2,ind-1+slices%index)
       if (lwrite_slice_r  ) call interp_rslice(slices%r,f,ind-1+slices%index)
 
       if (slices%index<=nc) slices%ready=.true.
@@ -459,7 +507,7 @@ private
 !
     endsubroutine assign_slices_f_vec
 !***********************************************************************
-    subroutine store_slices_scal(pencil,xy,xz,yz,xy2,xy3,xy4,xz2,r)
+    subroutine store_slices_scal(pencil,xy,xz,yz,xy2,xy3,xy4,xz2,r,xz3,yz2,yz3)
 !
 !  Stores scalar data from pencil in auxiliary arrays when needed.
 !
@@ -470,6 +518,7 @@ private
       real, dimension(:,:), intent(OUT)          :: xy
       real, dimension(:,:), intent(OUT),optional :: xz,yz,xy2,xy3,xy4,xz2
       real, dimension(:,:,:,:,:), intent(OUT), optional :: r
+      real, dimension(:,:), intent(OUT),optional :: xz3,yz2,yz3
 
       if (n==iz_loc) xy(:,m-m1+1)=pencil
       if (present(xz) .and.m==iy_loc)  xz(:,n-n1+1)=pencil
@@ -478,12 +527,17 @@ private
       if (present(xy3).and.n==iz3_loc) xy3(:,m-m1+1)=pencil
       if (present(xy4).and.n==iz4_loc) xy4(:,m-m1+1)=pencil
       if (present(xz2).and.m==iy2_loc) xz2(:,n-n1+1)=pencil
+      if (present(xz3).and.lwrite_slice_xz3) then
+        if (m==iy3_loc) xz3(:,n-n1+1)=pencil
+      endif
+      if (present(yz2).and.lwrite_slice_yz2) yz2(m-m1+1,n-n1+1)=pencil(ix2_loc-l1+1)
+      if (present(yz3).and.lwrite_slice_yz3) yz3(m-m1+1,n-n1+1)=pencil(ix3_loc-l1+1)
       if (lwrite_slice_r) then
         if (present(r)) call store_rslice_scal(pencil,r)
       endif
     endsubroutine store_slices_scal
 !***********************************************************************
-    subroutine store_slices_vec(pencil,xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp)
+    subroutine store_slices_vec(pencil,xy,xz,yz,xy2,xy3,xy4,xz2,r,ncomp,xz3,yz2,yz3)
 !
 !  Stores multi-component data from pencil in auxiliary arrays when needed.
 !
@@ -495,6 +549,7 @@ private
       real, dimension(:,:,:), intent(OUT):: xy,xz,yz,xy2,xy3,xy4,xz2
       real, dimension(:,:,:,:,:,:), intent(OUT), optional :: r
       integer, optional     , intent(IN) :: ncomp
+      real, dimension(:,:,:), intent(OUT), optional :: xz3,yz2,yz3
 
       real, dimension(1,3) :: tmp
 
@@ -520,6 +575,14 @@ private
       if (n==iz3_loc) xy3(:,m-m1+1,:)=pencil
       if (n==iz4_loc) xy4(:,m-m1+1,:)=pencil
       if (m==iy2_loc) xz2(:,n-n1+1,:)=pencil
+!
+!  Additional planes xz3, yz2, yz3 (without Yin-Yang transformation of vectors).
+!
+      if (present(xz3).and.lwrite_slice_xz3) then
+        if (m==iy3_loc) xz3(:,n-n1+1,:)=pencil
+      endif
+      if (present(yz2).and.lwrite_slice_yz2) yz2(m-m1+1,n-n1+1,:)=pencil(ix2_loc-l1+1,:)
+      if (present(yz3).and.lwrite_slice_yz3) yz3(m-m1+1,n-n1+1,:)=pencil(ix3_loc-l1+1,:)
       if (lwrite_slice_r) then
         if (present(r)) call store_rslice_vec(pencil,r)
       endif
@@ -571,6 +634,9 @@ private
       if (lwrite_slice_xy3) slices%xy3=func(slices%xy3)
       if (lwrite_slice_xy4) slices%xy4=func(slices%xy4)
       if (lwrite_slice_xz2) slices%xz2=func(slices%xz2)
+      if (associated(slices%xz3)) slices%xz3=func(slices%xz3)
+      if (associated(slices%yz2)) slices%yz2=func(slices%yz2)
+      if (associated(slices%yz3)) slices%yz3=func(slices%yz3)
       if (lwrite_slice_r  ) &
 !
 ! If rank has point, process.
@@ -591,6 +657,9 @@ private
       if (lwrite_slice_xy3) slices%xy3=fac*slices%xy3
       if (lwrite_slice_xy4) slices%xy4=fac*slices%xy4
       if (lwrite_slice_xz2) slices%xz2=fac*slices%xz2
+      if (associated(slices%xz3)) slices%xz3=fac*slices%xz3
+      if (associated(slices%yz2)) slices%yz2=fac*slices%yz2
+      if (associated(slices%yz3)) slices%yz3=fac*slices%yz3
       if (lwrite_slice_r  ) slices%r  =fac*slices%r
 
     endsubroutine process_slices_fac
@@ -627,9 +696,38 @@ private
       if (lwrite_slice_xz2) then
         do i=1,nz; slices%xz2(:,i)=slices%xz2(:,i)+pencil; enddo
       endif
+      if (associated(slices%xz3)) then
+        do i=1,nz; slices%xz3(:,i)=slices%xz3(:,i)+pencil; enddo
+      endif
+      if (associated(slices%yz2)) slices%yz2=slices%yz2+pencil(ix2_loc-l1+1)
+      if (associated(slices%yz3)) slices%yz3=slices%yz3+pencil(ix3_loc-l1+1)
       if (lwrite_slice_r) call not_implemented('addto_slices','for r-slices')
 
     endsubroutine addto_slices
+!***********************************************************************
+    subroutine point_extra_planes(slices)
+!
+!  Associates the pointers of the additional planes xz3, yz2, yz3 with buffers
+!  for data taken from the f-array.
+!
+!  01-dec-26/Claude: coded
+!
+      type (slice_data), intent(INOUT):: slices
+!
+      if (lwrite_slice_xz3) then
+        if (.not.allocated(buf_xz3)) allocate(buf_xz3(nx,nz))
+        slices%xz3=>buf_xz3
+      endif
+      if (lwrite_slice_yz2) then
+        if (.not.allocated(buf_yz2)) allocate(buf_yz2(ny,nz))
+        slices%yz2=>buf_yz2
+      endif
+      if (lwrite_slice_yz3) then
+        if (.not.allocated(buf_yz3)) allocate(buf_yz3(ny,nz))
+        slices%yz3=>buf_yz3
+      endif
+!
+    endsubroutine point_extra_planes
 !***********************************************************************
     subroutine nullify_slice_pointers(slices)
 !
@@ -646,6 +744,9 @@ private
       nullify(slices%xy3)
       nullify(slices%xy4)
       nullify(slices%xz2)
+      nullify(slices%xz3)
+      nullify(slices%yz2)
+      nullify(slices%yz3)
       nullify(slices%r)
 
     endsubroutine nullify_slice_pointers

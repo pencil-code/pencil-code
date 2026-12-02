@@ -687,6 +687,12 @@ module HDF5_IO
       write (lun_output, '(l5,i5," XZ2")') lwrite_slice_xz2, iy2_loc
       write (lun_output, '(l5,i5," YZ")' ) lwrite_slice_yz, ix_loc
       call write_rslice_position(lun_output)
+!
+!  Planes added later go behind the r-slice line to keep older readers working.
+!
+      write (lun_output, '(l5,i5," XZ3")') lwrite_slice_xz3, iy3_loc
+      write (lun_output, '(l5,i5," YZ2")') lwrite_slice_yz2, ix2_loc
+      write (lun_output, '(l5,i5," YZ3")') lwrite_slice_yz3, ix3_loc
 
       close (lun_output)
 !

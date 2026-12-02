@@ -14,7 +14,7 @@ module Slices
 !
   implicit none
 !
-  public :: wvid, wvid_prepare, setup_slices
+  public :: wvid, wvid_prepare, setup_slices, update_slice_positions
 !
   real, public :: tvid
   integer, public :: nvid
@@ -23,6 +23,22 @@ module Slices
 !
   real, target, dimension(:,:), allocatable :: slice_xy,slice_xy2,slice_xy3,slice_xy4
   real, target, dimension(:,:), allocatable :: slice_xz,slice_xz2,slice_yz,slice_r
+!
+!  For slice_position='x' (slices through an extremum): the slices are computed on the processors
+!  containing the extremum, but always written by the first processor layer in the normal direction,
+!  so that the per-processor slice files keep their structure.
+!  With lslice_extremum_neighbours, also the planes at -1 and +1 grid points are written
+!  (xy2/xy3, xz2/xz3, yz2/yz3).
+!  islice_glob(idir,k): global grid index of the plane normal to direction idir (1=x: yz planes,
+!  2=y: xz planes, 3=z: xy planes) with offset k (1: 0, 2: -1, 3: +1);
+!  ip_slice(idir,k): processor coordinate in direction idir of the layer containing it.
+!
+  integer, dimension(3,3) :: islice_glob=1, ip_slice=0
+  integer, dimension(3), parameter :: slice_offsets=(/0,-1,1/)
+  logical, dimension(3) :: lslice_nbrs=.false.
+  logical :: lslice_pos_set=.false.
+  real, target, dimension(:,:), allocatable :: recv_xy,recv_xz,recv_yz
+  integer, parameter :: tag_extr_slice=7731
 !
 contains
 !***********************************************************************
@@ -133,6 +149,10 @@ contains
 !
       lfslices = loptest(lbefore_ts,.false.)
 !
+!  Slices through an extremum: make sure positions are set (e.g. in start.x).
+!
+      if (slice_position=='x' .and. .not.lslice_pos_set) call update_slice_positions
+!
       slices%index=0
 !
 !  Loop over slices.
@@ -216,13 +236,28 @@ contains
           else
             sname=trim(sname)//trim(itoa(slices%index))
           endif
-          call output_slice(lwrite_slice_yz , tslice, sname, 'yz',  x(ix_loc), ix, slices%yz)
-          call output_slice(lwrite_slice_xz , tslice, sname, 'xz',  y(iy_loc), iy, slices%xz)
-          call output_slice(lwrite_slice_xz2, tslice, sname, 'xz2', y(iy2_loc), iy2, slices%xz2)
-          call output_slice(lwrite_slice_xy , tslice, sname, 'xy',  z(iz_loc), iz, slices%xy)
-          call output_slice(lwrite_slice_xy2, tslice, sname, 'xy2', z(iz2_loc), iz2, slices%xy2)
-          call output_slice(lwrite_slice_xy3, tslice, sname, 'xy3', z(iz3_loc), iz3, slices%xy3)
-          call output_slice(lwrite_slice_xy4, tslice, sname, 'xy4', z(iz4_loc), iz4, slices%xy4)
+          if (slice_position=='x') then
+            call output_extremum_slice(tslice, sname, 'yz' , slices%yz )
+            call output_extremum_slice(tslice, sname, 'yz2', slices%yz2)
+            call output_extremum_slice(tslice, sname, 'yz3', slices%yz3)
+            call output_extremum_slice(tslice, sname, 'xz' , slices%xz )
+            call output_extremum_slice(tslice, sname, 'xz2', slices%xz2)
+            call output_extremum_slice(tslice, sname, 'xz3', slices%xz3)
+            call output_extremum_slice(tslice, sname, 'xy' , slices%xy )
+            call output_extremum_slice(tslice, sname, 'xy2', slices%xy2)
+            call output_extremum_slice(tslice, sname, 'xy3', slices%xy3)
+          else
+            call output_slice(lwrite_slice_yz , tslice, sname, 'yz',  x(ix_loc), ix, slices%yz)
+            call output_slice(lwrite_slice_xz , tslice, sname, 'xz',  y(iy_loc), iy, slices%xz)
+            call output_slice(lwrite_slice_xy , tslice, sname, 'xy',  z(iz_loc), iz, slices%xy)
+            call output_slice(lwrite_slice_xz2, tslice, sname, 'xz2', y(iy2_loc), iy2, slices%xz2)
+            call output_slice(lwrite_slice_xy2, tslice, sname, 'xy2', z(iz2_loc), iz2, slices%xy2)
+            call output_slice(lwrite_slice_xy3, tslice, sname, 'xy3', z(iz3_loc), iz3, slices%xy3)
+            call output_slice(lwrite_slice_xy4, tslice, sname, 'xy4', z(iz4_loc), iz4, slices%xy4)
+            call output_slice(lwrite_slice_xz3, tslice, sname, 'xz3', y(iy3_loc), iy3, slices%xz3)
+            call output_slice(lwrite_slice_yz2, tslice, sname, 'yz2', x(ix2_loc), ix2, slices%yz2)
+            call output_slice(lwrite_slice_yz3, tslice, sname, 'yz3', x(ix3_loc), ix3, slices%yz3)
+          endif
           call output_slice(lwrite_slice_r  , tslice, sname, 'r',   r_rslice, 0, slices%r)
         else
           if (slices%index/=0) slices%index=0
@@ -259,6 +294,9 @@ contains
       lwrite_slice_xy3=.false.
       lwrite_slice_xy4=.false.
       lwrite_slice_xz2=.false.
+      lwrite_slice_xz3=.false.
+      lwrite_slice_yz2=.false.
+      lwrite_slice_yz3=.false.
       lwrite_slice_r=.false.
 
       if (slice_position=='p' .or. slice_position=='S') then
@@ -390,6 +428,32 @@ contains
 !
 !  periphery of the box, but the other way around
 !
+      elseif (slice_position=='x') then
+!
+!  Slices through the location of an extremum, see update_slice_positions.
+!  Here, the writing processors are set as for 'p' (first layer in the normal direction);
+!  the positions written to slice_position.dat are just placeholders, as the actual ones
+!  are stored with each slice record.
+!
+        if (slice_extremum=='') call fatal_error('setup_slices', &
+            'slice_position="x" needs slice_extremum, e.g. slice_extremum="ssmax"')
+        lwrite_slice_xy=lfirst_proc_z; if (lwrite_slice_xy) iz_loc=n1
+        lwrite_slice_xz=lfirst_proc_y; if (lwrite_slice_xz) iy_loc=m1
+        lwrite_slice_yz=lfirst_proc_x; if (lwrite_slice_yz) ix_loc=l1
+!
+!  Neighbouring planes at -1/+1 grid points, only in active directions.
+!
+        lslice_nbrs = lslice_extremum_neighbours .and. (/nxgrid,nygrid,nzgrid/)>1
+        if (lslice_nbrs(3)) then
+          lwrite_slice_xy2=lfirst_proc_z; lwrite_slice_xy3=lfirst_proc_z; iz2_loc=n1; iz3_loc=n1
+        endif
+        if (lslice_nbrs(2)) then
+          lwrite_slice_xz2=lfirst_proc_y; lwrite_slice_xz3=lfirst_proc_y; iy2_loc=m1; iy3_loc=m1
+        endif
+        if (lslice_nbrs(1)) then
+          lwrite_slice_yz2=lfirst_proc_x; lwrite_slice_yz3=lfirst_proc_x; ix2_loc=l1; ix3_loc=l1
+        endif
+!
       elseif (slice_position=='q') then
 
         lwrite_slice_xy2=lfirst_proc_z; if (lwrite_slice_xy2) iz2_loc=n1
@@ -407,11 +471,11 @@ contains
 !  Also, turn extra r-theta slices to false in case of
 !  non-spherical coordinates
 !
-      if (slice_position/='w'.and.slice_position/='s') then
+      if (slice_position/='w'.and.slice_position/='s'.and.slice_position/='x') then
         lwrite_slice_xy3=.false.
         lwrite_slice_xy4=.false.
       endif
-      if (slice_position/='d') then
+      if (slice_position/='d'.and.slice_position/='x') then
         lwrite_slice_xz2=.false.
       endif
 !
@@ -419,13 +483,20 @@ contains
 !  position sets lwrite_slice_* according to whether or not the executing proc 
 !  contributes to the slice data
 !
-      call position(ix,ipx,nx,ix_loc,lwrite_slice_yz)
-      call position(iy,ipy,ny,iy_loc,lwrite_slice_xz)
-      call position(iy2,ipy,ny,iy2_loc,lwrite_slice_xz2)
-      call position(iz,ipz,nz,iz_loc,lwrite_slice_xy)
-      call position(iz2,ipz,nz,iz2_loc,lwrite_slice_xy2)
-      call position(iz3,ipz,nz,iz3_loc,lwrite_slice_xy3)
-      call position(iz4,ipz,nz,iz4_loc,lwrite_slice_xy4)
+      if (slice_position=='x') then
+        lwrite_slice_xy4=.false.
+      else
+        call position(ix,ipx,nx,ix_loc,lwrite_slice_yz)
+        call position(ix2,ipx,nx,ix2_loc,lwrite_slice_yz2)
+        call position(ix3,ipx,nx,ix3_loc,lwrite_slice_yz3)
+        call position(iy3,ipy,ny,iy3_loc,lwrite_slice_xz3)
+        call position(iy,ipy,ny,iy_loc,lwrite_slice_xz)
+        call position(iy2,ipy,ny,iy2_loc,lwrite_slice_xz2)
+        call position(iz,ipz,nz,iz_loc,lwrite_slice_xy)
+        call position(iz2,ipz,nz,iz2_loc,lwrite_slice_xy2)
+        call position(iz3,ipz,nz,iz3_loc,lwrite_slice_xy3)
+        call position(iz4,ipz,nz,iz4_loc,lwrite_slice_xy4)
+      endif
 !
 !  Slices for star-in-box runs.
 !
@@ -458,6 +529,12 @@ contains
 
       if (.not.lactive_dimension(2)) then
         lwrite_slice_xz2=.false.; iy2_loc=1
+        lwrite_slice_xz3=.false.; iy3_loc=1
+      endif
+
+      if (.not.lactive_dimension(1)) then
+        lwrite_slice_yz2=.false.; ix2_loc=1
+        lwrite_slice_yz3=.false.; ix3_loc=1
       endif
 
       call output_slice_position
@@ -487,13 +564,186 @@ contains
         if (lwrite_slice_xz2) then
           text=trim(text)//'iy2_loc,'; datastr=trim(datastr)//' '//itoa(iy2_loc)
         endif
+        if (lwrite_slice_xz3) then
+          text=trim(text)//'iy3_loc,'; datastr=trim(datastr)//' '//itoa(iy3_loc)
+        endif
+        if (lwrite_slice_yz2) then
+          text=trim(text)//'ix2_loc,'; datastr=trim(datastr)//' '//itoa(ix2_loc)
+        endif
+        if (lwrite_slice_yz3) then
+          text=trim(text)//'ix3_loc,'; datastr=trim(datastr)//' '//itoa(ix3_loc)
+        endif
         write (*,*) 'setup_slices: '//trim(text)//' (video files) = '//datastr
+      endif
+!
+      if (slice_position=='x') then
+!
+!  Any processor may have to compute the slices: let all of them allocate slice buffers
+!  (also in the modules, which is why the flags are adjusted only by update_slice_positions).
+!
+        lwrite_slice_xy=.true.; lwrite_slice_xz=.true.; lwrite_slice_yz=.true.
+        if (lslice_nbrs(3)) then; lwrite_slice_xy2=.true.; lwrite_slice_xy3=.true.; endif
+        if (lslice_nbrs(2)) then; lwrite_slice_xz2=.true.; lwrite_slice_xz3=.true.; endif
+        if (lslice_nbrs(1)) then; lwrite_slice_yz2=.true.; lwrite_slice_yz3=.true.; endif
+        if (lfirst_proc_z.and..not.allocated(recv_xy)) allocate(recv_xy(nx,ny))
+        if (lfirst_proc_y.and..not.allocated(recv_xz)) allocate(recv_xz(nx,nz))
+        if (lfirst_proc_x.and..not.allocated(recv_yz)) allocate(recv_yz(ny,nz))
+        if (lroot.and.dvid>0.) write (*,*) 'setup_slices: slices follow the extremum of '//trim(slice_extremum)
       endif
 !
       call alloc_slice_buffers(slice_xy,slice_xz,slice_yz,slice_xy2,slice_xy3,slice_xy4,slice_xz2)
       if (lwrite_slice_r .and. .not.allocated(slice_r)) call alloc_rslice(slice_r)
 
     endsubroutine setup_slices
+!***********************************************************************
+    subroutine update_slice_positions
+!
+!  For slice_position='x': let the xy, xz and yz slices pass through the latest known location
+!  of the extremum slice_extremum, as tracked in the time series (needs <name>loc in print.in),
+!  and with lslice_extremum_neighbours the planes xy2/xy3, xz2/xz3, yz2/yz3 at -1/+1 grid points.
+!  Before the first diagnostic output the box center is used. Called on all processors when
+!  lvideo has been set, i.e., before the slices of the present step are computed. Hence the
+!  location is the one from the last diagnostic output, possibly lagging by up to it1 steps.
+!
+!  01-dec-26/Claude: coded
+!
+      use Mpicomm, only: mpibcast_int
+!
+      integer, dimension(3) :: gind, ngrid, nloc
+      integer :: idir, k
+!
+      if (slice_position/='x') return
+!
+      gind=islice_extremum            ! valid only on root
+      call mpibcast_int(gind,3)
+      if (any(gind<1)) gind=(/nxgrid/2+1,nygrid/2+1,nzgrid/2+1/)
+!
+!  Global indices of the planes (neighbours clamped to the domain) and processor layers containing them.
+!
+      ngrid=(/nxgrid,nygrid,nzgrid/); nloc=(/nx,ny,nz/)
+      do idir=1,3
+        do k=1,3
+          islice_glob(idir,k)=min(max(gind(idir)+slice_offsets(k),1),ngrid(idir))
+          ip_slice(idir,k)=(islice_glob(idir,k)-1)/nloc(idir)
+        enddo
+      enddo
+!
+!  Flags determine which processors compute the slices; local indices include ghost zones.
+!
+      lwrite_slice_yz = ipx==ip_slice(1,1); ix_loc = loc_index(1,1)
+      lwrite_slice_xz = ipy==ip_slice(2,1); iy_loc = loc_index(2,1)
+      lwrite_slice_xy = ipz==ip_slice(3,1); iz_loc = loc_index(3,1)
+      if (lslice_nbrs(1)) then
+        lwrite_slice_yz2 = ipx==ip_slice(1,2); ix2_loc = loc_index(1,2)
+        lwrite_slice_yz3 = ipx==ip_slice(1,3); ix3_loc = loc_index(1,3)
+      endif
+      if (lslice_nbrs(2)) then
+        lwrite_slice_xz2 = ipy==ip_slice(2,2); iy2_loc = loc_index(2,2)
+        lwrite_slice_xz3 = ipy==ip_slice(2,3); iy3_loc = loc_index(2,3)
+      endif
+      if (lslice_nbrs(3)) then
+        lwrite_slice_xy2 = ipz==ip_slice(3,2); iz2_loc = loc_index(3,2)
+        lwrite_slice_xy3 = ipz==ip_slice(3,3); iz3_loc = loc_index(3,3)
+      endif
+      lslice_pos_set=.true.
+!
+      contains
+!
+        integer function loc_index(idir,k)
+!
+          integer, intent(in) :: idir,k
+          integer, dimension(3) :: offs
+!
+          offs=(/l1,m1,n1/)-1
+          loc_index=islice_glob(idir,k)-ip_slice(idir,k)*nloc(idir)+offs(idir)
+!
+        endfunction loc_index
+!
+    endsubroutine update_slice_positions
+!***********************************************************************
+    subroutine output_extremum_slice(time, sname, suffix, data)
+!
+!  For slice_position='x': send the slice (suffix xy, xy2, xy3, xz, ..., yz3) from the processor
+!  layer which computed it to the first layer in the normal direction and write it there, together
+!  with the global coordinate of the slice and its global grid index.
+!
+!  01-dec-26/Claude: coded
+!
+      use General, only: find_proc
+      use IO, only: output_slice
+      use Mpicomm, only: mpisend_real, mpirecv_real
+!
+      real, intent(in) :: time
+      character(len=*), intent(in) :: sname, suffix
+      real, dimension(:,:), pointer :: data
+!
+      real, dimension(:,:), pointer :: outdata
+      logical :: lsource, ldest
+      integer :: src, dest, n1d, n2d, igrid, idir, k
+      real :: pos, flag
+!
+!  Normal direction and offset (1: 0, 2: -1, 3: +1) of the plane.
+!
+      select case (suffix(1:2))
+      case ('yz'); idir=1
+      case ('xz'); idir=2
+      case ('xy'); idir=3
+      case default
+        call fatal_error('output_extremum_slice','unknown slice '//trim(suffix))
+      endselect
+      k=1
+      if (len_trim(suffix)==3) k=ichar(suffix(3:3))-ichar('0')
+      if (k<1.or.k>3) call fatal_error('output_extremum_slice','unknown slice '//trim(suffix))
+      if (k>1.and..not.lslice_nbrs(idir)) return
+!
+      igrid=islice_glob(idir,k)
+      select case (idir)
+      case (1)
+        lsource=lwrite_slice_yz
+        if (k==2) lsource=lwrite_slice_yz2
+        if (k==3) lsource=lwrite_slice_yz3
+        ldest=lfirst_proc_x
+        src=find_proc(ip_slice(1,k),ipy,ipz); dest=find_proc(0,ipy,ipz)
+        n1d=ny; n2d=nz; pos=xgrid(igrid)
+        outdata=>recv_yz
+      case (2)
+        lsource=lwrite_slice_xz
+        if (k==2) lsource=lwrite_slice_xz2
+        if (k==3) lsource=lwrite_slice_xz3
+        ldest=lfirst_proc_y
+        src=find_proc(ipx,ip_slice(2,k),ipz); dest=find_proc(ipx,0,ipz)
+        n1d=nx; n2d=nz; pos=ygrid(igrid)
+        outdata=>recv_xz
+      case (3)
+        lsource=lwrite_slice_xy
+        if (k==2) lsource=lwrite_slice_xy2
+        if (k==3) lsource=lwrite_slice_xy3
+        ldest=lfirst_proc_z
+        src=find_proc(ipx,ipy,ip_slice(3,k)); dest=find_proc(ipx,ipy,0)
+        n1d=nx; n2d=ny; pos=zgrid(igrid)
+        outdata=>recv_xy
+      endselect
+!
+      if (src==dest) then
+        if (ldest) call output_slice(.true., time, sname, suffix, pos, igrid, data)
+      else
+!
+!  First tell the destination whether there is a slice at all (flag sent as real).
+!
+        if (lsource) then
+          flag=0.; if (associated(data)) flag=1.
+          call mpisend_real(flag,dest,tag_extr_slice)
+          if (flag>0.) call mpisend_real(data,(/n1d,n2d/),dest,tag_extr_slice+1)
+        elseif (ldest) then
+          call mpirecv_real(flag,src,tag_extr_slice)
+          if (flag>0.) then
+            call mpirecv_real(outdata,(/n1d,n2d/),src,tag_extr_slice+1)
+            call output_slice(.true., time, sname, suffix, pos, igrid, outdata)
+          endif
+        endif
+      endif
+!
+    endsubroutine output_extremum_slice
 !***********************************************************************
 !TP: on comment since not used (to suppress compiler warnings)
 !    subroutine prep_xy_slice(izloc)

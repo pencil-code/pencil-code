@@ -874,6 +874,7 @@ module Equ
       use EquationofState, only: ioncalc
       use Shock, only: shock_before_boundary 
       use Particles_main, only: calc_diagnostics_from_particles
+      use Slices, only: update_slice_positions
 
       real, contiguous, dimension(:,:,:,:),intent(INOUT) :: f
       type(pencil_case) :: p
@@ -884,6 +885,11 @@ module Equ
           call shock_before_boundary(f)
           call update_ghosts(f,ishock)
         endif
+!
+!  Slices through an extremum (slice_position='x'): positions are set here, by the helper,
+!  before any slice data of this step are computed.
+!
+        if (lvideo) call update_slice_positions
         call calc_all_before_boundary_diagnostics(f)
         call prep_rhs(f_ode_diagnostics)
         call calc_all_module_diagnostics(f,p)     ! by all helper threads

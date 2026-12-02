@@ -437,6 +437,8 @@ module Io
 !
 !  27-Oct-2018/PABourdin: cleaned up
 !
+      use Slices_methods, only: write_rslice_position
+!
       integer :: io_err
 !
       open (lun_output, file=trim(directory)//'/slice_position.dat', STATUS='unknown', IOSTAT=io_err)
@@ -463,6 +465,16 @@ module Io
 !
       write (lun_output, '(l5,i5," YZ")', IOSTAT=io_err) lwrite_slice_yz, ix_loc
       if (outlog (io_err, 'write lwrite_slice_yz,ix_loc')) return
+!
+!  r-slice line and planes added later, as in nohdf5_io.
+!
+      call write_rslice_position(lun_output)
+      write (lun_output, '(l5,i5," XZ3")', IOSTAT=io_err) lwrite_slice_xz3, iy3_loc
+      if (outlog (io_err, 'write lwrite_slice_xz3,iy3_loc')) return
+      write (lun_output, '(l5,i5," YZ2")', IOSTAT=io_err) lwrite_slice_yz2, ix2_loc
+      if (outlog (io_err, 'write lwrite_slice_yz2,ix2_loc')) return
+      write (lun_output, '(l5,i5," YZ3")', IOSTAT=io_err) lwrite_slice_yz3, ix3_loc
+      if (outlog (io_err, 'write lwrite_slice_yz3,ix3_loc')) return
 !
       close (lun_output, IOSTAT=io_err)
       if (outlog (io_err,'close')) return

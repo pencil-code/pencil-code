@@ -405,8 +405,16 @@ module Diagnostics
             else
               locs(:,iname)=(/xgrid(ix_loc+ipx_loc*nx),ygrid(iy_loc+ipy_loc*ny),zgrid(iz_loc+ipz_loc*nz),real(rank)/)
             endif
+!
+!  Remember the location of the extremum which the slices follow (slice_position='x').
+!
+            if (slice_position=='x') then
+              if (same_diag_name(cname(iname),slice_extremum)) &
+                islice_extremum=(/ix_loc+ipx_loc*nx,iy_loc+ipy_loc*ny,iz_loc+ipz_loc*nz/)
+            endif
           endif
         enddo
+        if (slice_position=='x'.and.lfirst_call) call check_slice_extremum
 !
 !  Write 'time_series.h5' if output format is HDF5.
 !
@@ -553,6 +561,54 @@ module Diagnostics
       endif
 !
     endsubroutine strip_loc_suffix
+!***********************************************************************
+    subroutine check_slice_extremum
+!
+!  For slice_position='x': the extremum slice_extremum must be in print.in with location request.
+!
+!  01-dec-26/Claude: coded
+!
+      integer :: iname
+!
+      if (allocated(iname_extr_loc)) then
+        do iname=1,nname
+          if (iname_extr_loc(iname)/=0 .and. same_diag_name(cname(iname),slice_extremum)) return
+        enddo
+      endif
+      call fatal_error('prints','slice_position="x" needs the location of slice_extremum="'// &
+                       trim(slice_extremum)//'": add "'//trim(strip_loc(slice_extremum))//'loc" to print.in',.true.)
+!
+    endsubroutine check_slice_extremum
+!***********************************************************************
+    function strip_loc(name) result(stripped)
+!
+!  Returns name without format specification and postfix 'loc'.
+!
+!  01-dec-26/Claude: coded
+!
+      character(len=*), intent(in) :: name
+      character(len=len(name)) :: stripped
+!
+      integer :: iform
+!
+      stripped=name
+      iform=index(stripped,'(')
+      if (iform>0) stripped=stripped(1:iform-1)
+      call strip_loc_suffix(stripped)
+!
+    endfunction strip_loc
+!***********************************************************************
+    logical function same_diag_name(name1,name2)
+!
+!  True if the diagnostic names agree apart from format specifications and a possible postfix 'loc'.
+!
+!  01-dec-26/Claude: coded
+!
+      character(len=*), intent(in) :: name1, name2
+!
+      same_diag_name = trim(strip_loc(name1))==trim(strip_loc(name2))
+!
+    endfunction same_diag_name
 !***********************************************************************
     subroutine check_location_requests
 !

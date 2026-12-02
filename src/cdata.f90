@@ -268,7 +268,9 @@ module Cdata
   integer, dimension(26) :: iproc_comm = -1
   integer :: nproc_comm = 0
   integer :: ix=-1,iy=-1,iy2=-1,iz=-1,iz2=-1,iz3=-1,iz4=-1  !MR: dangerous names  ix -> ix_slice
+  integer :: ix2=-1,ix3=-1,iy3=-1
   integer :: ix_loc=1,iy_loc=1, iy2_loc=1
+  integer :: ix2_loc=1,ix3_loc=1, iy3_loc=1
   integer :: iz_loc=1,iz2_loc=1, iz3_loc=1, iz4_loc=1
   integer :: iproc=0,ipx=0,ipy=0,ipz=0,iproc_world=0,ipatch=0
   logical :: lprocz_slowest=.true. !PAR_DOC: if set to \code{F}, the ordering
@@ -750,6 +752,7 @@ module Cdata
   logical :: lwrite_sound=.false.
   logical :: lwrite_slice_xy2=.false.,lwrite_slice_xy=.false.,lwrite_slice_xz=.false.,lwrite_slice_yz=.false.
   logical :: lwrite_slice_xy3=.false.,lwrite_slice_xy4=.false.,lwrite_slice_xz2=.false., lwrite_slice_r=.false.
+  logical :: lwrite_slice_xz3=.false.,lwrite_slice_yz2=.false.,lwrite_slice_yz3=.false.
 
   logical :: lout=.true.,headt=.false.,headtt=.true.,lrmv=.false.
   logical :: ldiagnos=.false.,lvideo=.false.,lwrite_prof=.true.,lout_sound=.false.
@@ -770,6 +773,14 @@ module Cdata
   logical :: lproper_averages=.false.
   logical :: lappend_pc_constants=.false.   !PAR_DOC: always append when true to preserve history
   character (len=1) :: slice_position='p'
+!
+!  slice_position='x': the xy, xz and yz slices pass through the location of the extremum
+!  slice_extremum (a print.in name, e.g. 'ssmax'), which needs location tracking (e.g. 'ssmaxloc' in print.in).
+!  islice_extremum holds its latest global grid indices (1..n[xyz]grid), set by prints on root.
+!
+  character (len=fmtlen) :: slice_extremum=''
+  logical :: lslice_extremum_neighbours=.false.  ! also slices at -1/+1 grid points: xy2/xy3, xz2/xz3, yz2/yz3
+  integer, dimension(3) :: islice_extremum=-1
 ! time avaraging
   real :: tavg=0.
 ! averaging over smaller box

@@ -190,7 +190,8 @@ module Param_IO
       lastaroth_input, astaroth_src, &
       nsnap_backups, &
       lread_oldsnap_rho2lnrho, lread_oldsnap_nosink, lwrite_dim_again, lwrite_last_powersnap, &
-      lread_aux, comment_char, ix, iy, iy2, iz, iz2, iz3, iz4, slice_position, &
+      lread_aux, comment_char, ix, iy, iy2, iz, iz2, iz3, iz4, ix2, ix3, iy3, slice_position, slice_extremum, &
+      lslice_extremum_neighbours, &
       xbot_slice, xtop_slice, ybot_slice, ytop_slice, zbot_slice, ztop_slice, &
       r_rslice, nth_rslice, nph_rslice, &
       bcx, bcy, bcz, r_int, r_ext, r_int_border, &

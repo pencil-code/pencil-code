@@ -2801,6 +2801,25 @@ Or you can also specify the $z-$position in terms of z using
 the tags \var{zbot_slice} and \var{ztop_slice}. In this case, the \var{zbot_slice}
 slice will have the suffix \code{.xy} and the \var{ztop_slice} the suffix \code{.xy2}
 
+With \var{slice_position}\code{='x'}, the \code{.xy}, \code{.xz} and \code{.yz}
+slices move with the location of an extremum, so that all three pass through it.
+Name the extremum with \var{slice_extremum} in \name{run_pars}, e.g.
+\begin{verbatim}
+  slice_position='x', slice_extremum='ssmax'
+\end{verbatim}
+and request its location in \file{print.in} (here \code{ssmaxloc}).
+The slices use the location from the most recent diagnostic output, so they can
+lag by up to \var{it1} steps; before the first diagnostic output they pass through
+the box center. To make up for that lag, set
+\var{lslice_extremum_neighbours}\code{=T}: then also the planes one grid point
+below and above are written (\code{.xy2}/\code{.xy3}, \code{.xz2}/\code{.xz3},
+\code{.yz2}/\code{.yz3}, clamped to the domain), which contain the extremum of
+the present step as long as it moves by at most one grid point per step
+(\var{it1}\code{=1}).
+Each slice record stores its own position, which
+\code{pc.read.slices} returns in \code{position} and \code{coordinate}
+(in collected and HDF5 slice files).
+
 
 In the file \file{video.in} of your run directory, you can choose for
 which variables you want to get video files;
@@ -14390,10 +14409,24 @@ these configuration files, before you apply them in an active simulation run.
                  \item[\code{'m'}] (\emph{middle} of the box)
                  \item[\code{'e'}] (\emph{equator} for half-sphere
                    calculations, i.\,e.~$x$, $y$ centered, $z$ bottom)
+                 \item[\code{'x'}] (through the location of the \emph{extremum}
+                   \var{slice_extremum}, updated at each video output)
                  \end{description}
                  These settings are overridden by explicitly setting
                  \var{ix}, \var{iy}, \var{iz} or \var{iz2}.
                  See \S~\ref{S-slices}) for details. \\
+  \var{ix2}, \var{ix3}, \var{iy3} [-1]
+               & global grid indices of the additional slice planes
+                 \code{.yz2}, \code{.yz3} and \code{.xz3}, analogous to
+                 \var{iy2} (\code{.xz2}) and \var{iz2}, \var{iz3}, \var{iz4}. \\
+  \var{lslice_extremum_neighbours} [F]
+               & for \var{slice_position}\code{='x'}: also write the planes at
+                 $-1$ and $+1$ grid points from the extremum
+                 (\code{.xy2}/\code{.xy3}, \code{.xz2}/\code{.xz3}, \code{.yz2}/\code{.yz3}). \\
+  \var{slice_extremum} ['']
+               & name of an extremum in \file{print.in} (e.g.~\code{'ssmax'}) whose
+                 location the slices follow for \var{slice_position}\code{='x'};
+                 requires the location request \code{<name>loc} in \file{print.in}. \\
   \var{zbot_slice} [value]
                & z position of slice xy-plane.
                  The value can be any float number inside the z domain.

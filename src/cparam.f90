@@ -248,7 +248,10 @@ module Cparam
     real, pointer, dimension (:,:) :: xy
     real, pointer, dimension (:,:) :: xz
     real, pointer, dimension (:,:) :: xz2
+    real, pointer, dimension (:,:) :: xz3
     real, pointer, dimension (:,:) :: yz
+    real, pointer, dimension (:,:) :: yz2
+    real, pointer, dimension (:,:) :: yz3
     real, pointer, dimension (:,:) :: xy2
     real, pointer, dimension (:,:) :: xy3
     real, pointer, dimension (:,:) :: xy4

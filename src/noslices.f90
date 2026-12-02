@@ -10,13 +10,16 @@ module Slices
 !
   private
 !
-  public :: wvid, wvid_prepare, setup_slices, wslice
+  public :: wvid, wvid_prepare, setup_slices, wslice, update_slice_positions
 !
   contains
 !***********************************************************************
     subroutine wvid_prepare
 !
     endsubroutine wvid_prepare
+!***********************************************************************
+    subroutine update_slice_positions
+    endsubroutine update_slice_positions
 !***********************************************************************
     subroutine wvid(f)
 !
