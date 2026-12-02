@@ -1077,30 +1077,15 @@ module Pscalar
 !***********************************************************************
     subroutine get_fslices_pscalar(f,slices)
 !
-!     This subroutine is for slices that access primary variables directly from
-!     the f-array (i.e. assign_slices_before_ts calls). All other slices (i.e.
-!     assign_slices_after_ts calls) belong in get_slices_*.
-!
-!     09-Oct-2026/Kishore: added dummy
-!
-      use Quiet
-!
-      real, dimension (mx,my,mz,mfarray) :: f
-      type (slice_data) :: slices
-!
-      call keep_compiler_quiet(f)
-      call keep_compiler_quiet(slices%ready)
-!
-    endsubroutine get_fslices_pscalar
-!***********************************************************************
-    subroutine get_slices_pscalar(f,slices)
-!
 !  Write slices for animation of pscalar variables.
+!  They access the primary variable in f, so they belong here (before the timestep):
+!  in get_slices_pscalar they were one step ahead of their time label.
 !
 !  26-jul-06/tony: coded
 !  31-jan-11/ccyang: generalized to multiple scalars
+!  01-dec-26/TP: moved from get_slices_pscalar
 !
-      use Slices_methods, only: assign_slices_vec, process_slices, log2d
+      use Slices_methods, only: assign_slices_before_ts, process_slices, log2d
 !
       real, dimension(mx,my,mz,mfarray), intent(in) :: f
       type(slice_data), intent(inout) :: slices
@@ -1114,13 +1099,31 @@ module Pscalar
 !
       if (sname=='cc'.or.sname=='lncc') then
 
-        call assign_slices_vec(slices,f,icc,npscalar)
+        call assign_slices_before_ts(slices,f,icc,npscalar)
 !
 !  Logarithmic passive scalar.
 !
         if (sname=='lncc') call process_slices(slices,log2d)       
 !
       endif
+!
+    endsubroutine get_fslices_pscalar
+!***********************************************************************
+    subroutine get_slices_pscalar(f,slices)
+!
+!     Dummy: slices which do not access primary variables directly from the
+!     f-array (assign_slices_after_ts calls) would belong here.
+!
+!     09-Oct-2026/Kishore: added dummy
+!     01-dec-26/TP : pscalar slices moved to get_fslices_pscalar
+!
+      use Quiet
+!
+      real, dimension (mx,my,mz,mfarray) :: f
+      type (slice_data) :: slices
+!
+      call keep_compiler_quiet(f)
+      call keep_compiler_quiet(slices%ready)
 !
     endsubroutine get_slices_pscalar
 !***********************************************************************

@@ -244,8 +244,8 @@ module Pscalar
 !
       integer :: i
 !
-      if (lhydro) lpenc_requested(i_uglncc)=.true.
-      if (lhydro) lpenc_requested(i_divu)=.true.
+      if (lhydro .or. lhydro_kinematic) lpenc_requested(i_uglncc)=.true.
+      if (lhydro .or. lhydro_kinematic) lpenc_requested(i_divu)=.true.
       if (pscalar_diff/=0.) then
         lpenc_requested(i_glncc)=.true.
         lpenc_requested(i_glnrho)=.true.
@@ -373,7 +373,7 @@ module Pscalar
 !
 !  Passive scalar equation.
 !
-        if (lhydro) df(l1:l2,m,n,ilncc) = df(l1:l2,m,n,ilncc) - p%uglncc - p%divu
+        if (lhydro .or. lhydro_kinematic) df(l1:l2,m,n,ilncc) = df(l1:l2,m,n,ilncc) - p%uglncc - p%divu
 !
 !  Diffusion operator.
 !
@@ -561,23 +561,11 @@ module Pscalar
 !     the f-array (i.e. assign_slices_before_ts calls). All other slices (i.e.
 !     assign_slices_after_ts calls) belong in get_slices_*.
 !
-!     09-Oct-2026/Kishore: added dummy
 !
-      real, dimension (mx,my,mz,mfarray) :: f
-      type (slice_data) :: slices
+!    09-Oct-2026/Kishore: added dummy
+!    01-dec-26/TP: moved from get_slices_pscalar
 !
-      call keep_compiler_quiet(f)
-      call keep_compiler_quiet(slices%ready)
-!
-    endsubroutine get_fslices_pscalar
-!***********************************************************************
-    subroutine get_slices_pscalar(f,slices)
-!
-!  Write slices for animation of pscalar variables.
-!
-!  26-jul-06/tony: coded
-!
-      use Slices_methods, only: assign_slices_scal,process_slices,exp2d
+      use Slices_methods, only: assign_slices_before_ts,process_slices,exp2d
 
       real, contiguous,dimension(:,:,:,:) :: f
       type (slice_data) :: slices
@@ -591,13 +579,29 @@ module Pscalar
 !
 !  Logarithmic or linear passive scalar.
 !
-        call assign_slices_scal(slices,f,ilncc)
+        call assign_slices_before_ts(slices,f,ilncc)
 !
 !  Linear passive scalar.
 !
         if (sname=='cc') call process_slices(slices,exp2d)
 !
       endif
+!
+    endsubroutine get_fslices_pscalar
+!***********************************************************************
+    subroutine get_slices_pscalar(f,slices)
+!
+!     Dummy: slices which do not access primary variables directly from the
+!     f-array (assign_slices_after_ts calls) would belong here.
+!
+!     09-Oct-2026/Kishore: added dummy
+!     01-dec-26/TP: pscalar slices moved to get_fslices_pscalar
+!
+      real, dimension (mx,my,mz,mfarray) :: f
+      type (slice_data) :: slices
+!
+      call keep_compiler_quiet(f)
+      call keep_compiler_quiet(slices%ready)
 !
     endsubroutine get_slices_pscalar
 !***********************************************************************
