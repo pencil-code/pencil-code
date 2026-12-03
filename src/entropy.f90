@@ -526,7 +526,7 @@ module Energy
   !$omp threadprivate(diffus_chi,diffus_chi3,chit_prof,chit_prof_fluct,hcond,K_kramers)
   real, dimension (nx,3) :: gss1, gss0
   !$omp threadprivate(gss1,gss0)
-  real, dimension (nz) :: profz_cool, profz1_cool, profz_heat
+  real, dimension (nz) :: profz_cool, profz1_cool, profz_heat, cool_prof_z_from_file
   real, dimension (nx) :: profr_cool, profr1_cool, profr2_cool, profr_heat, profx_heat
   integer, parameter :: prof_nz=150
   real, dimension (prof_nz) :: prof_lnT,prof_z
@@ -1144,6 +1144,10 @@ module Energy
 !
       if (any(cooltype==(/'shell_mean_yz      ','shell_mean_yz2     ','shell_mean_downflow'/))) &
           call read_cooling_profile_x(cs2cool_x)
+!
+      if (lcooling_general.and.cooling_profile=='from_file_z') then
+        call read_cooling_profile_z(cool_prof_z_from_file)
+      endif
 !
 !  Initialize heat conduction.
 !
@@ -6768,6 +6772,12 @@ module Energy
 !
       case ('surface_pp')
         prof=.5*(1.-erfunc((p%pp-ppcool)/wcool))
+!
+!  Read z-dependent profile from cooling_profile.dat
+!
+      case ('from_file_z')
+        prof = cool_prof_z_from_file(n-nghost)
+!
       endselect
       prof=cool*prof
       prof2=cool2*prof2
@@ -8220,6 +8230,54 @@ module Energy
       cs2cool_x=tmp1(ipx*nx+1:(ipx+1)*nx)
 !
     endsubroutine read_cooling_profile_x
+!***********************************************************************
+    subroutine read_cooling_profile_z(prof)
+!
+!     Read cooling profile from an ascii-file (cooling_profile.dat), assuming it
+!     has no ghost zones. The number of lines in the file should be nzgrid,
+!     with each line containing the value of the cooling function at that grid
+!     point. Note that the actual cooling applied is cool*profile (with cool=0
+!     by default).
+!
+!     03-Dec-2026/Kishore: modified read_cooling_profile_x
+!
+      use Mpicomm, only: mpibcast
+      use General, only: itoa
+!
+      real, dimension(nz), intent(out) :: prof
+!
+      real, dimension(nzgrid) :: full_prof
+      logical :: exist
+      integer :: stat, i
+      integer :: un=36
+!
+      if (lroot) then
+        inquire(file='cooling_profile.dat',exist=exist)
+        if (.not.exist) then
+!         without force=.true., fatal error here with nproc>1 seems to cause
+!         other processes to just hang without terminating
+          call fatal_error('read_cooling_profile_z', &
+            'no input file "cooling_profile.dat"',force=.true.)
+        endif
+!
+        open(un,file='cooling_profile.dat')
+!
+        do i=1,nzgrid
+          read(un,*,iostat=stat) full_prof(i)
+          if (stat<0) call fatal_error('read_cooling_profile_z', &
+            'error reading cooling_profile.dat at line '//trim(itoa(i)),force=.true.)
+        enddo
+!
+        close(un)
+      endif
+!
+      call mpibcast(full_prof, nzgrid)
+!
+!  Assuming no ghost zones
+!
+      prof=full_prof(ipz*nz+1:(ipz+1)*nz)
+!
+    endsubroutine read_cooling_profile_z
 !***********************************************************************
     subroutine initialize_cooling_patches(xpatch,ypatch)
 !
