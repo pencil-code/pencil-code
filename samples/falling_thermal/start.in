@@ -4,7 +4,7 @@
   Lxyz = 12, 12, 27
   xyz0 = -6, -6, -6
   lperi = F, F, F
-  bcz = 's','s','a','nil','hs'
+  bcz = 's','s','a','1s','cT'
   bcx = 'a','a','a','s','s'
   bcy = 'a','a','a','s','s'
 /
@@ -22,17 +22,13 @@
   gravz=1
 /
 &entropy_init_pars
-  initss='polytropic','blob_hs'
-  
-  !For polytropic
+  initss='polytropic'
   mpoly0=1.5
-  
-  !For blob
-  ampl_ss(2)=-2e-1
-  radius_ss(2)=1
-  center1_x(2)=0
-  center1_y(2)=0
-  center1_z(2)=0
 /
 &special_init_pars
+/
+&initial_condition_pars
+  blob_type(1) = 'cos^2'
+  ampl_ss(1) = -0.2
+  radius_ss(1) = 1
 /

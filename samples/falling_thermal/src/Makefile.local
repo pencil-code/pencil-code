@@ -5,10 +5,12 @@
 
 MPICOMM   =   mpicomm
 IO        =   io_hdf5
+REAL_PRECISION = double
+
 HYDRO     =   hydro
 DENSITY   =   density
 ENTROPY   =   entropy
 EOS       = eos_idealgas
 GRAVITY   =   gravity_simple
 SPECIAL   =   special/dampuu
-REAL_PRECISION = double
+INITIAL_CONDITION = initial_condition/blob

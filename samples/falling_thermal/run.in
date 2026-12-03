@@ -36,6 +36,11 @@
   
   iheatcond='chi-const'
   chi=1e-2
+  
+  lcooling_general=T
+  cooling_profile='from_file_z'
+  cooltype='plain'
+  cool=1e-2 !set =chi to use the provided cooling_profile.dat
 /
 &viscosity_run_pars
   ivisc='nu-const'
@@ -49,7 +54,7 @@
   w = 1e-2
   tau = 1e-1
   
-  ldamp_rho=T
-  ldamp_ss=T
+  !ldamp_rho=T
+  !ldamp_ss=T
 /
 
