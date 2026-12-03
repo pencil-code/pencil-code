@@ -1,5 +1,5 @@
 Directory:
-    ${PENCIL_HOME}/samples/2d-tests/falling_thermal
+    ${PENCIL_HOME}/samples/2d-tests/falling_thermal_cyl
 SVN Id:
     $Id$
 Maintainer:
