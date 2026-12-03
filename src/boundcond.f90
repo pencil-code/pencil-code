@@ -2555,20 +2555,24 @@ module Boundcond
       integer :: j
       integer, intent(IN) :: topbot
 !
-      integer :: mm
+      integer :: mm,indshift
 !
       select case (topbot)
 !
       case(BOT)               ! bottom boundary
         if (nprocz==1) then
-          f(:,:,1:n1-1,j) = f(:,:,n2i:n2,j)
+          f(:,:,:nghost,j) = f(:,:,n2i:n2,j)
 !
-!  Coarsened rows near the poles: the ghost zones hold the neighboring coarse-grid
-!  points, as set by the z communication in mpicomm for nprocz>1.
+!  Coarsened rows near the poles: the ghost zones receive the values from the coarse-grid
+!  points on the opposite z-edge of the domain (for nprocz>1 set by the z communication in mpicomm).
+!  If the coarsend grid is non-periodic, then indshift>0 and the ghost zones are filled with data from
+!  non-coarse-grid points shifted against the coarse grid.
+!  That's ok as these points have via interpolation reasonable values.
 !
           if (lcoarse) then
             do mm=mexts(1),mexts(2)
-              f(:,mm,1:n1-1,j)=f(:,mm,nexts(mm,2)-(nghost-1)*nphis(mm):nexts(mm,2):nphis(mm),j)
+              indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
+              f(:,mm,:nghost,j)=f(:,mm,nexts(mm,2)-(nghost-1)*nphis(mm)-indshift:nexts(mm,2)-indshift:nphis(mm),j)
             enddo
           endif
         endif
@@ -2578,7 +2582,8 @@ module Boundcond
           f(:,:,n2+1:,j) = f(:,:,n1:n1i,j)
           if (lcoarse) then
             do mm=mexts(1),mexts(2)
-              f(:,mm,n2+1:,j)=f(:,mm,nexts(mm,1):nexts(mm,1)+(nghost-1)*nphis(mm):nphis(mm),j)
+              indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
+              f(:,mm,n2+1:,j)=f(:,mm,nexts(mm,1)+indshift:nexts(mm,1)+(nghost-1)*nphis(mm)+indshift:nphis(mm),j)
             enddo
           endif
         endif
