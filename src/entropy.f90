@@ -9014,6 +9014,7 @@ module Energy
     call copy_addr(w_sldrat2,p_par(482))
     call copy_addr(hcondzbot,p_par(483))
     call copy_addr(hcondztop,p_par(484))
+    call copy_addr(cool_prof_z_from_file,p_par(485)) ! (nz)
 
     call keep_compiler_quiet(nsmooth_kramers)
     call keep_compiler_quiet(patch_fac)
