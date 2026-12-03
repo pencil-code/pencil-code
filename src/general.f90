@@ -7047,6 +7047,8 @@ iloop:do i=1,size(list2)
         dst = enum_cubic_step_topbot_string
       case('surface_pp')
         dst = enum_surface_pp_string
+      case('from_file_z')
+        dst = enum_from_file_z_string
       case('plain')
         dst = enum_plain_string
       case('corona')
