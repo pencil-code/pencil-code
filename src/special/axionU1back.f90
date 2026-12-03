@@ -33,26 +33,34 @@ module Special
   integer :: iaxi_AL=0, iaxi_ALdot=0, iaxi_AR=0, iaxi_ARdot=0
   integer :: iaxi_imAL=0, iaxi_imALdot=0, iaxi_imAR=0, iaxi_imARdot=0
   integer :: iaxi_lna=0, iaxi_phi=0, iaxi_phidot=0, Ndivt=40, ikdata=100
+  integer :: iaxi_jL=0, iaxi_imjL=0, iaxi_jR=0, iaxi_imjR=0
 !
   ! input parameters
   real :: a, k0=1.06e-4, dk=1.06e-4, ascale_ini=1.
   real :: alpf=50.
   real :: H=1.04e-6
-  real :: H_init
+  real :: H_init=1.04e-6
   real :: mpl2=1., Hdot=0.
   real :: m_phi=1.06e-6, phi_ini=0.7, dphi_ini=-1.687e-7
   real :: alpha=0.1, m_alpha=3.285e-11, n_alpha=1.5
   real :: phi_0=0.014, lambda_gmssm=1.0, alpha1_gmssm=6.5e-11, const_sigma=0.0
+  real :: mass_e=0.511e-3, alpha_em=7.3e-3, ne=1.97e-47, nu_eff=8.9e-34
+  real :: overdamp_factor=10.0, supp_factor=230., omega_pl2=1.17e-44
+  real :: n_fsqr=2.0, sigma_zero=1.0, nend=40.0, a_term=0.0
 
-  real :: lnkmin0=-1., lnkmin0_dummy, lnkmax0, dlnk
-  real :: nmin0=-1., nmax0=3., horizon_factor=0., sgn=1.
-  real :: edotb_sum, rhob, rhoe
-  real, dimension (nx) :: dt1_special, lnk
+  real :: lnkmin0=-1., lnkmin0_dummy, lnkmax0, dlnk, gammad
+  real :: nmin0=-1., nmax0=3., horizon_factor=0., sgn=1., power_factor=1.
+  real :: edotb_sum, rhob, rhoe, sigma
+  real, dimension (nx) :: dt1_special, lnk, omega2L, omega2R, omega2
   real, dimension (nx) :: edotb, e2, b2
-  logical :: lbackreact=.false., lhubble=.true., lquant_filter=.true.
+  real, dimension (nx) :: ARdoteff, imARdoteff, ALdoteff, imALdoteff
+  logical :: lbackreact=.false., lhubble=.true., lquant_filter=.true., lrad_dom=.false.
+  logical :: lcurrent=.false., llorentz_for_dom=.false., lcoll_dom=.false.
   logical :: ldo_adjust_krange=.false., lswap_sign=.false.
   logical :: lwrite_krange=.true., lwrite_backreact=.true.
   logical :: llnk_spacing_adjustable=.false., llnk_spacing=.false.
+  logical :: lpre_recomb=.false., lschwinger=.false., loverdamp=.false.
+  logical :: lf2FF=.false., lf_evolve=.false.
   character(len=50) :: init_axionU1back='standard'
   character (len=labellen) :: V_choice='quadratic'
 
@@ -61,13 +69,17 @@ module Special
     k0, dk, alpf, H, Ndivt, llnk_spacing_adjustable, llnk_spacing, &
     nmin0, nmax0, ldo_adjust_krange, lswap_sign, m_phi, &
     lhubble, V_choice, phi_ini, dphi_ini, alpha, m_alpha, n_alpha, mpl2, &
-    const_sigma, phi_0, alpha1_gmssm, lambda_gmssm, lquant_filter
+    const_sigma, phi_0, alpha1_gmssm, lambda_gmssm, lquant_filter, lrad_dom, &
+    H_init, lcurrent
 
   ! run parameters
   namelist /special_run_pars/ &
     k0, dk, alpf, H, lbackreact, Ndivt, llnk_spacing_adjustable, llnk_spacing, &
     nmin0, nmax0, ldo_adjust_krange, lswap_sign, lwrite_krange, lwrite_backreact, &
-    lhubble, ikdata, const_sigma, lquant_filter
+    lhubble, ikdata, const_sigma, lquant_filter, lpre_recomb, lrad_dom, H_init, &
+    lschwinger, mass_e, ne, supp_factor, overdamp_factor, loverdamp, lcurrent, power_factor, &
+    nu_eff, lf2FF, n_fsqr, sigma_zero, nend, a_term, llorentz_for_dom, lcoll_dom, &
+    lf_evolve
 !
   ! k array
   real, dimension (nx) :: k
@@ -91,6 +103,9 @@ module Special
   integer :: idiag_rhoe     =0 ! DIAG_DOC: $rho_e$
   integer :: idiag_rhob     =0 ! DIAG_DOC: $rho_B$
   integer :: idiag_edotb     =0 ! DIAG_DOC: $edotb$
+  integer :: idiag_sigma=0
+  integer :: idiag_omega2=0
+!  integer :: idiag_jj=0
 
 !
 ! z averaged diagnostics given in zaver.in
@@ -127,6 +142,12 @@ module Special
         call farray_register_ode('axi_phi'   ,iaxi_phi)
         call farray_register_ode('axi_phidot',iaxi_phidot)
       endif
+      if (lcurrent) then
+        call farray_register_pde('axi_jR'     ,iaxi_jR)
+        call farray_register_pde('axi_imjR'  ,iaxi_imjR)
+        call farray_register_pde('axi_jL'   ,iaxi_jL)
+        call farray_register_pde('axi_imjL',iaxi_imjL)
+      endif
 !
 !
 !  The imaginary parts.
@@ -135,7 +156,6 @@ module Special
       call farray_register_pde('axi_imARdot',iaxi_imARdot)
       call farray_register_pde('axi_imAL'    ,iaxi_imAL)
       call farray_register_pde('axi_imALdot' ,iaxi_imALdot)
-!
 !
 !
     endsubroutine register_special
@@ -161,21 +181,25 @@ module Special
 !
       a=ascale_ini
       if (lhubble) then
-        phidot=dphi_ini
-        select case (V_choice)
-          case ('alpha_attractors')
-            beta=sqrt(2./(3.*alpha))
-            V=alpha*m_alpha*(tanh(beta*phi_ini/2)**2)**n_alpha
-          case ('quadratic') ; V=.5*(m_phi*phi_ini)**2
-          case ('gmssm')
-            tmp=phi_ini/phi_0
-            alpha_gmssm=1-alpha1_gmssm
-            V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
-              (alpha_gmssm/10.)*tmp**10)
-          case default
-            call fatal_error("initialize_special: No such V_choice: ", trim(V_choice))
-        endselect
-        H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+        if (lrad_dom) then
+          H=H_init
+        else
+          phidot=dphi_ini
+          select case (V_choice)
+            case ('alpha_attractors')
+              beta=sqrt(2./(3.*alpha))
+              V=alpha*m_alpha*(tanh(beta*phi_ini/2)**2)**n_alpha
+            case ('quadratic') ; V=.5*(m_phi*phi_ini)**2
+            case ('gmssm')
+              tmp=phi_ini/phi_0
+              alpha_gmssm=1-alpha1_gmssm
+              V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
+                (alpha_gmssm/10.)*tmp**10)
+            case default
+              call fatal_error("initialize_special: No such V_choice: ", trim(V_choice))
+          endselect
+          H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+        endif
       endif
 
       lna=alog(a)
@@ -221,7 +245,6 @@ module Special
       endif
 !
       call keep_compiler_quiet(f)
-      H_init = H
 !
     endsubroutine initialize_special
 !***********************************************************************
@@ -249,24 +272,29 @@ module Special
             f_ode(iaxi_lna)=alog(ascale_ini)
             f_ode(iaxi_phi)=phi_ini
             f_ode(iaxi_phidot)=dphi_ini
-            select case (V_choice)
-              case ('alpha_attractors')
-                beta=sqrt(2./(3.*alpha))
-                V=alpha*m_alpha*(tanh(beta*phi_ini/2)**2)**n_alpha
-              case ('quadratic')
-                V=.5*(m_phi*phi_ini)**2
-                Vprime=m_phi**2*phi_ini
-              case ('gmssm')
-                tmp=phi_ini/phi_0
-                alpha_gmssm=1-alpha1_gmssm
-                V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
-                  (alpha_gmssm/10.)*tmp**10)
-              case default
-                call fatal_error("init_special: No such V_choice: ", trim(V_choice))
-            endselect
-            H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*f_ode(iaxi_phidot)**2+V))
+            if (lrad_dom) then
+              H=H_init
+              t=1/(2.*H)
+            else
+              select case (V_choice)
+                case ('alpha_attractors')
+                  beta=sqrt(2./(3.*alpha))
+                  V=alpha*m_alpha*(tanh(beta*phi_ini/2)**2)**n_alpha
+                case ('quadratic')
+                  V=.5*(m_phi*phi_ini)**2
+                  Vprime=m_phi**2*phi_ini
+                case ('gmssm')
+                  tmp=phi_ini/phi_0
+                  alpha_gmssm=1-alpha1_gmssm
+                  V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
+                    (alpha_gmssm/10.)*tmp**10)
+                case default
+                  call fatal_error("init_special: No such V_choice: ", trim(V_choice))
+              endselect
+              H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*f_ode(iaxi_phidot)**2+V))
+            endif
           else
-            a=exp(H*t)
+            a=exp(H_init*t)
           endif
 !
 !  need k
@@ -292,6 +320,12 @@ module Special
             f(l1:l2,m,n,iaxi_imALdot)=imALdot
             f(l1:l2,m,n,iaxi_imAR)=imAR
             f(l1:l2,m,n,iaxi_imARdot)=imARdot
+            if (lcurrent) then
+              f(l1:l2,m,n,iaxi_jR)=0.
+              f(l1:l2,m,n,iaxi_imjR)=0.
+              f(l1:l2,m,n,iaxi_jL)=0.
+              f(l1:l2,m,n,iaxi_imjL)=0.
+            endif
           enddo
           enddo
         case default
@@ -342,29 +376,34 @@ module Special
       if (lhubble) then
         phi=f_ode(iaxi_phi)
         phidot=f_ode(iaxi_phidot)
-        select case (V_choice)
-          case ('alpha_attractors')
-            beta=sqrt(2./(3.*alpha))
-            V=alpha*m_alpha*(tanh(beta*phi/2)**2)**n_alpha
-            Vprime=alpha*m_alpha*n_alpha*beta*tanh(beta*phi/2)*(1./cosh(beta*phi/2)**2)
-            case ('quadratic')
-              V=.5*m_phi**2*phi**2
-              Vprime=m_phi**2*phi
-            case ('gmssm')
-              tmp=phi/phi_0
-              alpha_gmssm=1-alpha1_gmssm
-              V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
-                (alpha_gmssm/10.)*tmp**10)
-              Vprime=lambda_gmssm**4*(tmp-2*alpha_gmssm*tmp**5+&
-                alpha_gmssm*tmp**9)/phi_0
-          case default
-            call fatal_error("dspecial_dt: No such V_choice: ", trim(V_choice))
-        endselect
         a=exp(f_ode(iaxi_lna))
-        if (lbackreact) then
-          H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V+rhoe+rhob))
+        if (lrad_dom) then
+          H=H_init*(ascale_ini/a)**2
         else
-          H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+          select case (V_choice)
+            case ('alpha_attractors')
+              beta=sqrt(2./(3.*alpha))
+              V=alpha*m_alpha*(tanh(beta*phi/2)**2)**n_alpha
+              Vprime=alpha*m_alpha*n_alpha*beta*tanh(beta*phi/2)*(1./cosh(beta*phi/2)**2)
+              case ('quadratic')
+                V=.5*m_phi**2*phi**2
+                Vprime=m_phi**2*phi
+              case ('gmssm')
+                tmp=phi/phi_0
+                alpha_gmssm=1-alpha1_gmssm
+                V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
+                  (alpha_gmssm/10.)*tmp**10)
+                Vprime=lambda_gmssm**4*(tmp-2*alpha_gmssm*tmp**5+&
+                  alpha_gmssm*tmp**9)/phi_0
+            case default
+              call fatal_error("dspecial_dt: No such V_choice: ", trim(V_choice))
+          endselect
+          if (lbackreact) then
+            H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V+rhoe+rhob))
+          else
+            H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+          endif
+          phiddot=-3.*H*phidot-Vprime
         endif
         phiddot=-3.*H*phidot-Vprime
       else
@@ -393,7 +432,9 @@ module Special
       type(pencil_case) :: p
       real, dimension (nx) :: AL, ALdot, AR, ARdot, ALddot, ARddot
       real, dimension (nx) :: imAL , imALdot, imAR, imARdot, imALddot, imARddot
-      real :: phi, phidot
+      real, dimension (nx) :: jL, imjL, jR, imjR
+      real :: phi, phidot, tmp, xsch, xEB, omega2L_max, omega2R_max, omega2_max
+      real :: gauge_rate, phys_rate
       integer :: ik
 !
 !
@@ -413,6 +454,10 @@ module Special
       imALdot=f(l1:l2,m,n,iaxi_imALdot)
       imAR=f(l1:l2,m,n,iaxi_imAR)
       imARdot=f(l1:l2,m,n,iaxi_imARdot)
+      jL=f(l1:l2,m,n,iaxi_jL)
+      imjL=f(l1:l2,m,n,iaxi_imjL)
+      jR=f(l1:l2,m,n,iaxi_jR)
+      imjR=f(l1:l2,m,n,iaxi_imjR)
 !
       call get_Hubble_and_scale_factor(f_ode)
       phidot=f_ode(iaxi_phidot)
@@ -421,26 +466,227 @@ module Special
 !  same with cosmic time; should also write in terms of psiddot and TRddot
 !  But this is not currently done because of mixed terms.
 !
-      ALddot=-(const_sigma*a**(0.68)+H)*ALdot-(k/a)*(k/a-alpf*phidot)*AL
-      ARddot=-(const_sigma*a**(0.68)+H)*ARdot-(k/a)*(k/a+alpf*phidot)*AR
+      if (lcurrent .and. llorentz_for_dom) then
+        omega_pl2=4*pi*alpha_em*ne/mass_e
+        omega2=(k/a)*(k/a+abs(alpf*phidot))+omega_pl2
+        omega2L = (k/a)*(k/a - alpf*phidot)+omega_pl2
+        omega2R = (k/a)*(k/a + alpf*phidot)+omega_pl2
+      elseif (lf2FF) then
+        if (lf_evolve) then
+          omega2L=(k/a)**2-n_fsqr*(n_fsqr+1.)*H**2
+          omega2R=(k/a)**2-n_fsqr*(n_fsqr+1.)*H**2
+        else
+          omega2L=(k/a)**2-n_fsqr*(n_fsqr+1.)*H**2
+          omega2R=(k/a)**2-n_fsqr*(n_fsqr+1.)*H**2
+        endif
+      else
+        omega2=(k/a)*(k/a+abs(alpf*phidot))
+        omega2L = (k/a)*(k/a - alpf*phidot)
+        omega2R = (k/a)*(k/a + alpf*phidot)
+      endif
+      if (loverdamp) then
+        sigma=const_sigma*a**(0.68)
+        ALdot   = -omega2L/(sigma+H)*AL
+        imALdot = -omega2L/(sigma+H)*imAL
+        ALddot  = 0.0
+        imALddot = 0.0
+        ARdot   = -omega2R/(sigma+H)*AR
+        imARdot = -omega2R/(sigma+H)*imAR
+        ARddot  = 0.0
+        imARddot = 0.0
+      else
+        if (lpre_recomb) then
+          ALddot=-(const_sigma/a+H)*ALdot-omega2L*AL
+          ARddot=-(const_sigma/a+H)*ARdot-omega2R*AR
+          imALddot=-(const_sigma/a+H)*imALdot-omega2L*imAL
+          imARddot=-(const_sigma/a+H)*imARdot-omega2R*imAR
+        else
+          if (lschwinger) then
+            !XXX
+            if (rhoe>0) then
+              xsch = pi*mass_e**2 / sqrt(8*pi*alpha_em*rhoe)
+            else
+              xsch=999.
+            endif
+            if (lf2FF) then
+              xEB  = pi*rhob/rhoe
+            else
+              xEB  = pi*abs(edotb_sum)/(2*rhoe)
+            endif
+       !     xEB  = pi*rhob/rhoe
+            if (xsch > supp_factor) then
+              sigma = 0.0
+          !  elseif (xEB < 1.0e-12) then
+          !    sigma = 0.0
+            else
+        !      sigma = (4*pi*alpha_em)**1.5/(6*pi**2) * &
+        !              (abs(edotb_sum)/sqrt(2*rhoe))/(H*tanh(xEB)) * exp(-xsch)
+              if (lf2FF) then
+                sigma = sigma_zero*(exp(2*n_fsqr*nend)/a**(2*n_fsqr))*(4*pi*alpha_em)**1.5/(6*pi**2) * &
+                      (4*rhoe*rhoe)**0.25/H
+  !                    sqrt(2*rhoe)/(H*tanh(xEB)) * exp(-xsch)
+       !         sigma=0.0
+              else
+                sigma = (4*pi*alpha_em)**1.5/(6*pi**2*a**4) * &
+                      (abs(edotb_sum)/sqrt(2*rhoe))/(H*tanh(xEB)) * exp(-xsch)
+        !        sigma = (4*pi*alpha_em)**1.5/(6*pi**2) * &
+        !                sqrt(2*rhob)/(H*tanh(xEB)) * exp(-xsch)
+              endif
+            endif
+            !XXX
+!            if (sqrt(rhoe)<supp_factor*mass_e**2) then
+             ! sigma=alpha_em**(1.5)/(2*pi**3)*sqrt(rhoe)/H
+!              sigma=0.0
+!            else
+!              sigma=(4*pi*alpha_em)**(1.5)/(6*pi**2)*(abs(edotb_sum)/sqrt(2*rhoe))/(H*tanh(pi*sqrt(abs(edotb_sum)/rhoe)))*&
+!                    exp(-(pi*mass_e**2)/(sqrt(8*pi*alpha_em*rhoe)))
+!              sigma=(4*pi*alpha_em)**(1.5)/(6*pi**2)*sqrt(2*rhoe)/(H*tanh(pi*sqrt(abs(edotb_sum)/rhoe)))*&
+!                    exp(-(pi*mass_e**2)/(sqrt(8*pi*alpha_em*rhoe)))
+!            endif
+          else
+            sigma=const_sigma*a**(0.68)
+          endif
+          !XXX
+          if (lcurrent) then
+            if (lcoll_dom) then
+              ALddot   = -(sigma+H)*ALdot - omega2L*AL
+              imALddot = -(sigma+H)*imALdot - omega2L*imAL
+            elseif (llorentz_for_dom) then
+              ALddot   = -H*ALdot - omega2L*AL
+              imALddot = -H*imALdot - omega2L*imAL
+            else
+              ALddot   = -H*ALdot -omega2L*AL + jL
+              imALddot = -H*imALdot -omega2L*imAL + imjL
+            endif
+          elseif (lf2FF) then
+            ALddot   = -(sigma+H)*ALdot - (omega2L-a_term*sigma*n_fsqr*H)*AL
+            imALddot = -(sigma+H)*imALdot - (omega2L-a_term*sigma*n_fsqr*H)*imAL
+          else
+            where (lschwinger .and. (sigma+H) > overdamp_factor*sqrt(abs(omega2L(l1:l2))))
+              ALdot   = -omega2L/(sigma+H)*AL
+              imALdot = -omega2L/(sigma+H)*imAL
+              ALddot  = 0.0
+              imALddot = 0.0
+            elsewhere
+              ALddot   = -(sigma+H)*ALdot - omega2L*AL
+              imALddot = -(sigma+H)*imALdot - omega2L*imAL
+            endwhere
+          endif
+          if (lcurrent) then
+            if (lcoll_dom) then
+              ARddot   = -(sigma+H)*ARdot - omega2R*AR
+              imARddot = -(sigma+H)*imARdot - omega2R*imAR
+            elseif (llorentz_for_dom) then
+              ARddot   = -H*ARdot - omega2R*AR
+              imARddot = -H*imARdot - omega2R*imAR
+            else
+              ARddot   = -H*ARdot -omega2R*AR + jR
+              imARddot = -H*imARdot -omega2R*imAR + imjR
+            endif
+          elseif (lf2FF) then
+            ARddot   = -(sigma+H)*ARdot - (omega2R-a_term*sigma*n_fsqr*H)*AR
+            imARddot = -(sigma+H)*imARdot - (omega2R-a_term*sigma*n_fsqr*H)*imAR
+          else
+            where (lschwinger .and. (sigma+H) > overdamp_factor*sqrt(abs(omega2R(l1:l2))))
+              ARdot   = -omega2R/(sigma+H)*AR
+              imARdot = -omega2R/(sigma+H)*imAR
+              ARddot  = 0.0
+              imARddot = 0.0
+            elsewhere
+              ARddot   = -(sigma+H)*ARdot - omega2R*AR
+              imARddot = -(sigma+H)*imARdot - omega2R*imAR
+            endwhere
+          endif
+          !XXX
+  !        if (lschwinger .and. (sigma+H) > overdamp_factor*sqrt(maxval(omega2))) then
+      !    if (lschwinger .and. (sigma+H) > overdamp_factor*alpf*H*sqrt(mpl2)) then
+  !          ARdot   = -omega2R/(sigma+H)*AR
+  !          ALdot   = -omega2L/(sigma+H)*AL
+  !          imARdot = -omega2R/(sigma+H)*imAR
+  !          imALdot = -omega2L/(sigma+H)*imAL
+  !          ARddot   = 0.0
+  !          imARddot = 0.0
+  !          ALddot   = 0.0
+  !          imALddot = 0.0
+  !        else
+  !          ALddot=-(sigma+H)*ALdot-omega2L*AL
+  !          ARddot=-(sigma+H)*ARdot-omega2R*AR
+  !          imALddot=-(sigma+H)*imALdot-omega2L*imAL
+  !          imARddot=-(sigma+H)*imARdot-omega2R*imAR
+  !        endif
+        endif
+      endif
       df(l1:l2,m,n,iaxi_AL)=df(l1:l2,m,n,iaxi_AL)+ALdot
       df(l1:l2,m,n,iaxi_AR )=df(l1:l2,m,n,iaxi_AR )+ARdot
       df(l1:l2,m,n,iaxi_ALdot)=df(l1:l2,m,n,iaxi_ALdot)+ALddot
       df(l1:l2,m,n,iaxi_ARdot)=df(l1:l2,m,n,iaxi_ARdot)+ARddot
-      imALddot=-(const_sigma*a**(0.68)+H)*imALdot-(k/a)*(k/a-alpf*phidot)*imAL
-      imARddot=-(const_sigma*a**(0.68)+H)*imARdot-(k/a)*(k/a+alpf*phidot)*imAR
       df(l1:l2,m,n,iaxi_imAL   )=df(l1:l2,m,n,iaxi_imAL   )+imALdot
       df(l1:l2,m,n,iaxi_imALdot)=df(l1:l2,m,n,iaxi_imALdot)+imALddot
       df(l1:l2,m,n,iaxi_imAR    )=df(l1:l2,m,n,iaxi_imAR    )+imARdot
       df(l1:l2,m,n,iaxi_imARdot )=df(l1:l2,m,n,iaxi_imARdot )+imARddot
+      if (lcurrent) then
+        omega_pl2=4*pi*alpha_em*ne/mass_e
+        df(l1:l2,m,n,iaxi_jL)=df(l1:l2,m,n,iaxi_jL)-nu_eff*a**(-3.68)*&
+                              jL-omega_pl2*a**(-3)*ALdoteff
+        df(l1:l2,m,n,iaxi_imjL)=df(l1:l2,m,n,iaxi_imjL)-nu_eff*a**(-3.68)*&
+                                imjL-omega_pl2*a**(-3)*imALdoteff
+        df(l1:l2,m,n,iaxi_jR)=df(l1:l2,m,n,iaxi_jR)-nu_eff*a**(-3.68)*&
+                              jR-omega_pl2*a**(-3)*ARdoteff
+        df(l1:l2,m,n,iaxi_imjR)=df(l1:l2,m,n,iaxi_imjR)-nu_eff*a**(-3.68)*&
+                                imjR-omega_pl2*a**(-3)*imARdoteff
+      endif
 !
 !
 !
       if (lfirst.and.ldt) then
+        omega2L_max = maxval(abs(omega2L(l1:l2)))
+        omega2R_max = maxval(abs(omega2R(l1:l2)))
+        omega2_max = max(omega2L_max, omega2R_max)
         if (V_choice=='gmssm') then
-          dt1_special = Ndivt*max(lambda_gmssm**2/phi_0, maxval(k)/a)
+          !XXX
+          if ((sigma+H) > overdamp_factor*sqrt(omega2_max)) then
+          ! Overdamped regime
+            gauge_rate = omega2_max/(sigma+H)
+          else
+          ! Underdamped/tachyonic regime
+            gauge_rate = sqrt(omega2_max)
+          endif
+          phys_rate = lambda_gmssm**2/phi_0
+          dt1_special = Ndivt*max(gauge_rate, phys_rate)
+          !XXX
+!          if (lschwinger .and. sigma > H) then
+!             if ((sigma+H) > overdamp_factor*sqrt(maxval(omega2))) then
+          !   if ((sigma+H) > overdamp_factor*alpf*H*sqrt(mpl2)) then
+!               dt1_special = Ndivt*max(maxval(abs(omega2))/sigma, max(lambda_gmssm**2/phi_0, maxval(k)/a))
+!             else
+!              dt1_special = Ndivt*max(sigma, max(lambda_gmssm**2/phi_0, maxval(k)/a))
+!             endif
+!          else
+!            dt1_special = Ndivt*max(lambda_gmssm**2/phi_0, maxval(k)/a)
+!          endif
         else
-          dt1_special = Ndivt*max(m_phi, maxval(k)/a)
+          if (loverdamp) then
+            gauge_rate = omega2_max/(sigma+H)
+            phys_rate = m_phi
+            dt1_special = Ndivt*max(gauge_rate, phys_rate)
+          else
+!            if (const_sigma==0.) then
+!              dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(const_sigma/a, H)))
+    !        dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(sqrt(const_sigma*H), H)))
+!            else
+            if (lcurrent) then
+              tmp=max(omega_pl2/nu_eff,sqrt(omega_pl2))
+              dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(tmp, H)))
+            elseif (lf2FF) then
+              tmp=sigma
+              dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(tmp, H)))
+            elseif (const_sigma==0.) then
+              dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(const_sigma/a, H)))
+            else
+              tmp=(maxval(k)/a)*(maxval(k)/a+alpf*abs(phidot))
+              dt1_special = Ndivt*max(maxval(k)/a,max(m_phi,max(tmp/const_sigma, H)))
+            endif
+          endif
         endif
         dt1_max=max(dt1_max,dt1_special)
       endif
@@ -473,6 +719,8 @@ module Special
         call save_name(rhoe, idiag_rhoe)
         call save_name(rhob, idiag_rhob)
         call save_name(edotb_sum, idiag_edotb)
+        call save_name(sigma, idiag_sigma)
+        call save_name(maxval(-omega2L), idiag_omega2)
       endif
 !
 !
@@ -496,30 +744,53 @@ module Special
 !
       call get_Hubble_and_scale_factor(f_ode)
       if (lhubble) then
-        select case (V_choice)
-          case ('alpha_attractors')
-            beta=sqrt(2./(3.*alpha))
-            V=alpha*m_alpha*(tanh(beta*phi/2)**2)**n_alpha
-            Vprime=alpha*m_alpha*n_alpha*beta*tanh(beta*phi/2)*(1./cosh(beta*phi/2)**2)
-          case ('quadratic')
-            V=.5*m_phi**2*phi**2
-            Vprime=m_phi**2*phi
-          case ('gmssm')
-            tmp=phi/phi_0
-            alpha_gmssm=1-alpha1_gmssm
-            V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
-              (alpha_gmssm/10.)*tmp**10)
-            Vprime=lambda_gmssm**4*(tmp-2*alpha_gmssm*tmp**5+&
-                   alpha_gmssm*tmp**9)/phi_0
-          case default
-            call fatal_error("special_dspecial_dt_ode: No such V_choice: ", trim(V_choice))
-        endselect
-        if (lbackreact) then
-          H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V+rhoe+rhob))
+        if (lrad_dom) then
+          H=H_init*(ascale_ini/a)**2
+          select case (V_choice)
+            case ('alpha_attractors')
+              beta=sqrt(2./(3.*alpha))
+              V=alpha*m_alpha*(tanh(beta*phi/2)**2)**n_alpha
+              Vprime=alpha*m_alpha*n_alpha*beta*tanh(beta*phi/2)*(1./cosh(beta*phi/2)**2)
+            case ('quadratic')
+              V=.5*m_phi**2*phi**2
+              Vprime=m_phi**2*phi
+            case ('gmssm')
+              tmp=phi/phi_0
+              alpha_gmssm=1-alpha1_gmssm
+              V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
+                (alpha_gmssm/10.)*tmp**10)
+              Vprime=lambda_gmssm**4*(tmp-2*alpha_gmssm*tmp**5+&
+                     alpha_gmssm*tmp**9)/phi_0
+            case default
+              call fatal_error("special_dspecial_dt_ode: No such V_choice: ", trim(V_choice))
+          endselect
+          phiddot=-3.*H*phidot-Vprime
         else
-          H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+          select case (V_choice)
+            case ('alpha_attractors')
+              beta=sqrt(2./(3.*alpha))
+              V=alpha*m_alpha*(tanh(beta*phi/2)**2)**n_alpha
+              Vprime=alpha*m_alpha*n_alpha*beta*tanh(beta*phi/2)*(1./cosh(beta*phi/2)**2)
+            case ('quadratic')
+              V=.5*m_phi**2*phi**2
+              Vprime=m_phi**2*phi
+            case ('gmssm')
+              tmp=phi/phi_0
+              alpha_gmssm=1-alpha1_gmssm
+              V=lambda_gmssm**4*(0.5*tmp**2-(alpha_gmssm*onethird)*tmp**6+&
+                (alpha_gmssm/10.)*tmp**10)
+              Vprime=lambda_gmssm**4*(tmp-2*alpha_gmssm*tmp**5+&
+                     alpha_gmssm*tmp**9)/phi_0
+            case default
+              call fatal_error("special_dspecial_dt_ode: No such V_choice: ", trim(V_choice))
+          endselect
+          if (lbackreact) then
+            H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V+rhoe+rhob))
+          else
+            H=sqrt(8.*pi*onethird*(1/mpl2)*(.5*phidot**2+V))
+          endif
+          phiddot=-3.*H*phidot-Vprime
         endif
-        phiddot=-3.*H*phidot-Vprime
       endif
       if (lbackreact) then
         phiddot  =phiddot + alpf*edotb_sum/a**4
@@ -552,7 +823,6 @@ module Special
         df_ode(iaxi_phi)=df_ode(iaxi_phi)+phidot
         df_ode(iaxi_phidot)=df_ode(iaxi_phidot)+phiddot
       endif
-!
 !  diagnostics
 !
       if (ldiagnos .and. .not. lgpu) then
@@ -681,7 +951,7 @@ module Special
 !  communicated.
 !
 !  
-    use Mpicomm, only: mpireduce_sum
+    use Mpicomm, only: mpireduce_sum, mpibcast_real
     real, contiguous, dimension(:,:,:,:) :: f
 !
     if (it == 1 .or. mod(it,ikdata)==0 .and. lfirst .and. llnk_spacing) then
@@ -693,6 +963,12 @@ module Special
       write(1,*) t, lnk, f(l1:l2,m1,n1,iaxi_ARdot), f(l1:l2,m1,n1,iaxi_imARdot), &
                                f(l1:l2,m1,n1,iaxi_ALdot), f(l1:l2,m1,n1,iaxi_imALdot)
       close(1)
+      if (lcurrent) then
+        open (1, file=trim(directory_snap)//'/jR_and_jL.dat', form='formatted', position='append')
+        write(1,*) t, lnk, f(l1:l2,m1,n1,iaxi_jR), f(l1:l2,m1,n1,iaxi_imjR), &
+                                 f(l1:l2,m1,n1,iaxi_jL), f(l1:l2,m1,n1,iaxi_imjL)
+        close(1)
+      endif
     endif
     n=n1
     m=m1
@@ -705,6 +981,9 @@ module Special
       write(1,*) t, lnk, edotb, e2, b2
       close(1)
     endif
+    call mpibcast_real(rhob)
+    call mpibcast_real(rhoe)
+    call mpibcast_real(edotb_sum)
 !            
     endsubroutine special_after_boundary
 !***********************************************************************
@@ -714,7 +993,7 @@ module Special
       real, dimension (nx) :: AR, ARdot, imAR, imARdot, AReff2, ARARdoteff, imARARdoteff
       real, dimension (nx) :: ARdoteff2, imAReff2, imARdoteff2
       real, dimension (nx) :: AL, ALdot, imAL, imALdot, ALALdoteff, imALALdoteff
-      real, dimension (nx) :: ALeff2,  ALdoteff2, imALeff2, imALdoteff2
+      real, dimension (nx) :: ALeff2, imALeff2, ALdoteff2, imALdoteff2
       real, dimension (nx) :: psi, psidot, impsi , impsidot
 
       call get_Hubble_and_scale_factor(f_ode)
@@ -726,6 +1005,17 @@ module Special
       imARdot=f(l1:l2,m,n,iaxi_imARdot)
       imAL   =f(l1:l2,m,n,iaxi_imAL)
       imALdot=f(l1:l2,m,n,iaxi_imALdot)
+      if (lf2FF) then
+        ARdoteff=ARdot-n_fsqr*H*AR
+        imARdoteff=imARdot-n_fsqr*H*imAR
+        ALdoteff=ALdot-n_fsqr*H*AL
+        imALdoteff=imALdot-n_fsqr*H*imAL
+      else
+        ARdoteff=ARdot
+        imARdoteff=imARdot
+        ALdoteff=ALdot
+        imALdoteff=imALdot
+      endif
       AReff2=AR*AR
       ALeff2=AL*AL
       ARdoteff2=ARdot*ARdot
@@ -741,7 +1031,12 @@ module Special
       if (lquant_filter) then
         if (horizon_factor==0.) then
           if (headt.and.lfirst) print*,'horizon_factor=',horizon_factor
-          where (AReff2<1./(2.*a*H))
+!          where (AReff2<1./(2.*a*H))
+          where (AReff2<power_factor/(2.*k))
+            ARdoteff=0.
+            imARdoteff=0.
+            ALdoteff=0.
+            imALdoteff=0.
             AReff2=0.
             ALeff2=0.
             imAReff2=0.
@@ -774,7 +1069,14 @@ module Special
       endif
       if (llnk_spacing_adjustable .or. llnk_spacing) then
         b2=0.5*(4.*pi*k**5*dlnk)*a**(-4)*(AReff2+imAReff2+ALeff2+imALeff2)/twopi**3
-        e2=0.5*(4.*pi*k**3*dlnk)*a**(-2)*(ARdoteff2+imARdoteff2+ALdoteff2+imALdoteff2)/twopi**3
+        if (lf2FF) then
+          e2=0.5*(4.*pi*k**3*dlnk)*a**(-2)*(ARdoteff**2+imARdoteff**2+ALdoteff**2+imALdoteff**2)/twopi**3
+!          e2=0.5*(4.*pi*k**3*dlnk)*a**(-2)/twopi**3*((ARdoteff2+imARdoteff2+ALdoteff2+imALdoteff2)&
+!                                     +(n_fsqr*H)**2*(AReff2+imAReff2+ALeff2+imALeff2)&
+!                                     -2*(n_fsqr*H)*(ARARdoteff+imARARdoteff+ALALdoteff+imALALdoteff))
+        else
+          e2=0.5*(4.*pi*k**3*dlnk)*a**(-2)*(ARdoteff2+imARdoteff2+ALdoteff2+imALdoteff2)/twopi**3
+        endif
         edotb=(4.*pi*k**4*dlnk)*a*(ARARdoteff+imARARdoteff-ALALdoteff-imALALdoteff)/twopi**3
       else
         b2=0.5*(4.*pi*k**4*dk)*(AReff2+imAReff2+ALeff2+imALeff2)/twopi**3
@@ -814,6 +1116,7 @@ module Special
         if (lhubble) then
           idiag_a=0; idiag_phi=0; idiag_phidot=0; idiag_H=0
         endif
+!        if (lcurrent) idiag_jj=0
       endif
 !
       do iname=1,nname
@@ -830,12 +1133,15 @@ module Special
         call parse_name(iname,cname(iname),cform(iname),'rhoe' ,idiag_rhoe)
         call parse_name(iname,cname(iname),cform(iname),'rhob' ,idiag_rhob)
         call parse_name(iname,cname(iname),cform(iname),'edotb' ,idiag_edotb)
+        call parse_name(iname,cname(iname),cform(iname),'sigma' ,idiag_sigma)
+        call parse_name(iname,cname(iname),cform(iname),'omega2' ,idiag_omega2)
         if (lhubble) then
           call parse_name(iname,cname(iname),cform(iname),'a' ,idiag_a)
           call parse_name(iname,cname(iname),cform(iname),'phi' ,idiag_phi)
           call parse_name(iname,cname(iname),cform(iname),'phidot' ,idiag_phidot)
           call parse_name(iname,cname(iname),cform(iname),'H' ,idiag_H)
         endif
+!        if (lcurrent) call parse_name(iname,cname(iname),cform(iname),'jj' ,idiag_jj)
       enddo
 !
 !  Check for those quantities for which we want z-averages.
@@ -875,6 +1181,10 @@ module Special
     call copy_addr(iaxi_lna,p_par(22)) ! int
     call copy_addr(iaxi_phi,p_par(23)) ! int
     call copy_addr(iaxi_phidot,p_par(24)) ! int
+    call copy_addr(iaxi_jl,p_par(55)) ! int
+    call copy_addr(iaxi_imjl,p_par(56)) ! int
+    call copy_addr(iaxi_jr,p_par(57)) ! int
+    call copy_addr(iaxi_imjr,p_par(58)) ! int
     call copy_addr(ndivt,p_par(5)) ! int
     call copy_addr(alpf,p_par(25))
     call copy_addr(mpl2,p_par(29))
