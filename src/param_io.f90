@@ -467,7 +467,11 @@ module Param_IO
 !AB: putting it to impossible is not correct; it should be inherited from the previous run.
 !AB: enabled again...
 !FAG: this has default 0 in cdata and can be redefined in start_pars and/or run_pars
-      tstart=impossible
+!Kishore: disabled again.  Setting it to impossible causes problems when
+!         force_at_start=T in read_snaptime. I've commented this and made
+!         corresponding changes in io_dist.h
+!
+!       tstart=impossible
 !
 !  Open namelist file.
 !
