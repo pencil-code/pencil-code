@@ -177,6 +177,7 @@ my %tests = (
                          2d-tests/2d_methane_flame
                          2d-tests/boussinesq_convection
                          2d-tests/chiral_dynamo
+                         2d-tests/falling_thermal_cyl
                          2d-tests/radiation_doppler
                          2d-tests/A3+chi11+Ra1e5
                          2d-tests/smith-hutton-nonequi
@@ -192,6 +193,7 @@ my %tests = (
                          conv-slab-flat
                          coronae_heatflux_boris
 		         decay-reconnection
+                         falling_thermal
 			 fcont_TG
                          helical-MHDturb_HDF5
                          helical-MHDturb-noncube
@@ -351,6 +353,7 @@ my @gpu_tests = qw(
 			 1d-tests/read_ell_from_table_corrected
 			 cartesian-convection-entropy-rain
 			 0d-tests/coala
+			 falling_thermal
                    );
 
 		   #Was tested to work but need multi-gpu Fourier 1d-tests/horndeski_choiceIII
