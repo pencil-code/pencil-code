@@ -18,7 +18,6 @@
 !
 module Special
 !
-  use Cparam
   use Cdata
   use Quiet
   use Messages
@@ -119,7 +118,6 @@ module Special
 !  Configure pre-initialized (i.e. before parameter read) variables
 !  which should be know to be able to evaluate
 !
-!
       use FArrayManager
       use SharedVariables, only: put_shared_variable
 !
@@ -130,8 +128,8 @@ module Special
 !
 !  Set iaxionU1back to consecutive numbers
 !
-      call farray_register_pde('axi_AR'     ,iaxi_AR)
-      call farray_register_pde('axi_ARdot'  ,iaxi_ARdot)
+      call farray_register_pde('axi_AR'   ,iaxi_AR)
+      call farray_register_pde('axi_ARdot',iaxi_ARdot)
       call farray_register_pde('axi_AL'   ,iaxi_AL)
       call farray_register_pde('axi_ALdot',iaxi_ALdot)
 !
@@ -143,28 +141,24 @@ module Special
         call farray_register_ode('axi_phidot',iaxi_phidot)
       endif
       if (lcurrent) then
-        call farray_register_pde('axi_jR'     ,iaxi_jR)
-        call farray_register_pde('axi_imjR'  ,iaxi_imjR)
-        call farray_register_pde('axi_jL'   ,iaxi_jL)
+        call farray_register_pde('axi_jR'  ,iaxi_jR)
+        call farray_register_pde('axi_imjR',iaxi_imjR)
+        call farray_register_pde('axi_jL'  ,iaxi_jL)
         call farray_register_pde('axi_imjL',iaxi_imjL)
       endif
-!
 !
 !  The imaginary parts.
 !
       call farray_register_pde('axi_imAR'   ,iaxi_imAR)
       call farray_register_pde('axi_imARdot',iaxi_imARdot)
-      call farray_register_pde('axi_imAL'    ,iaxi_imAL)
-      call farray_register_pde('axi_imALdot' ,iaxi_imALdot)
-!
+      call farray_register_pde('axi_imAL'   ,iaxi_imAL)
+      call farray_register_pde('axi_imALdot',iaxi_imALdot)
 !
     endsubroutine register_special
 !***********************************************************************
     subroutine initialize_special(f)
 !
 !  called by run.f90 after reading parameters, but before the time loop
-!
-!
 !
       real, contiguous, dimension(:,:,:,:) :: f
       real :: lnH, lna, a
@@ -174,7 +168,6 @@ module Special
       integer :: ik
 !
 !  Initialize any module variables which are parameter dependent
-!
 !
 !  Compute lnkmin0 and lnkmax0. Even for a linear k-range, dlnk
 !  is needed to determine the output of k-range and grand etc.
@@ -261,7 +254,6 @@ module Special
       real :: kmax=2., lnkmax, lnk0=1.
       integer :: ik
 !
-!
 !  Initial condition; depends on k, which is here set to x.
 !
       select case (init_axionU1back)
@@ -340,13 +332,11 @@ module Special
  
 !  All pencils that this special module depends on are specified here.
 !
-!
     endsubroutine pencil_criteria_special
 !***********************************************************************
     subroutine pencil_interdep_special(lpencil_in)
 !
 !  Interdependency among pencils provided by this module are specified here.
-!
 !
       logical, dimension(npencils) :: lpencil_in
 !
@@ -357,7 +347,6 @@ module Special
     subroutine calc_pencils_special(f,p)
 !
 !  Most basic pencils should come first, as others may depend on them.
-!
 !
       real, contiguous, dimension(:,:,:,:) :: f
       type(pencil_case) :: p
@@ -437,7 +426,6 @@ module Special
       real :: gauge_rate, phys_rate
       integer :: ik
 !
-!
       call keep_compiler_quiet(p)
 !
 !  identify module and boundary conditions
@@ -454,14 +442,15 @@ module Special
       imALdot=f(l1:l2,m,n,iaxi_imALdot)
       imAR=f(l1:l2,m,n,iaxi_imAR)
       imARdot=f(l1:l2,m,n,iaxi_imARdot)
-      jL=f(l1:l2,m,n,iaxi_jL)
-      imjL=f(l1:l2,m,n,iaxi_imjL)
-      jR=f(l1:l2,m,n,iaxi_jR)
-      imjR=f(l1:l2,m,n,iaxi_imjR)
+      if (lcurrent) then
+        jL=f(l1:l2,m,n,iaxi_jL)
+        imjL=f(l1:l2,m,n,iaxi_imjL)
+        jR=f(l1:l2,m,n,iaxi_jR)
+        imjR=f(l1:l2,m,n,iaxi_imjR)
+      endif
 !
       call get_Hubble_and_scale_factor(f_ode)
       phidot=f_ode(iaxi_phidot)
-!
 !
 !  same with cosmic time; should also write in terms of psiddot and TRddot
 !  But this is not currently done because of mixed terms.
@@ -694,10 +683,10 @@ module Special
 !  diagnostics
 !
       call calc_diagnostics_special(f,p)
+!
     endsubroutine dspecial_dt
 !***********************************************************************
     subroutine calc_diagnostics_special(f,p)
-!
 !
       use Diagnostics
 
@@ -705,15 +694,16 @@ module Special
       type(pencil_case) :: p
       real, dimension (nx) :: psi_anal, psidot_anal, TR_anal, TRdot_anal
       real, parameter :: fact=1.
+!
       if (ldiagnos) then
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_AL)**2),idiag_AL)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_ALdot)**2),idiag_ALdot)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_AR)**2),idiag_AR)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_ARdot)**2),idiag_ARdot)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_imAL)**2),idiag_imAL)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_imAR)**2),idiag_imAR)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_imALdot)**2),idiag_imALdot)
-        call sum_mn_name(sqrt(f(l1:l2,m,n,iaxi_imARdot)**2),idiag_imARdot)
+        if (idiag_AL/=0)      call sum_mn_name(abs(f(l1:l2,m,n,iaxi_AL)),idiag_AL)
+        if (idiag_ALdot/=0)   call sum_mn_name(abs(f(l1:l2,m,n,iaxi_ALdot)),idiag_ALdot)
+        if (idiag_AR/=0)      call sum_mn_name(abs(f(l1:l2,m,n,iaxi_AR)),idiag_AR)
+        if (idiag_ARdot/=0)   call sum_mn_name(abs(f(l1:l2,m,n,iaxi_ARdot)),idiag_ARdot)
+        if (idiag_imAL/=0)    call sum_mn_name(abs(f(l1:l2,m,n,iaxi_imAL)),idiag_imAL)
+        if (idiag_imAR/=0)    call sum_mn_name(abs(f(l1:l2,m,n,iaxi_imAR)),idiag_imAR)
+        if (idiag_imALdot/=0) call sum_mn_name(abs(f(l1:l2,m,n,iaxi_imALdot)),idiag_imALdot)
+        if (idiag_imARdot/=0) call sum_mn_name(abs(f(l1:l2,m,n,iaxi_imARdot)),idiag_imARdot)
         call save_name(k0,idiag_k0)
         call save_name(dk,idiag_dk)
         call save_name(rhoe, idiag_rhoe)
@@ -722,7 +712,6 @@ module Special
         call save_name(sigma, idiag_sigma)
         call save_name(maxval(-omega2L), idiag_omega2)
       endif
-!
 !
     endsubroutine calc_diagnostics_special
 !***********************************************************************
@@ -735,7 +724,6 @@ module Special
       real, intent(OUT) :: phiddot, phidot, H, phi
       real :: beta, V, Vprime, alpha_gmssm, tmp
       real :: fact=1., sign_swap=1.
-      
 !
 !  Set the all variable
 !
@@ -792,9 +780,8 @@ module Special
           phiddot=-3.*H*phidot-Vprime
         endif
       endif
-      if (lbackreact) then
-        phiddot  =phiddot + alpf*edotb_sum/a**4
-      endif
+      if (lbackreact) phiddot  =phiddot + alpf*edotb_sum/a**4
+
     endsubroutine calc_ode_dt
 !***********************************************************************
     subroutine dspecial_dt_ode
@@ -823,6 +810,7 @@ module Special
         df_ode(iaxi_phi)=df_ode(iaxi_phi)+phidot
         df_ode(iaxi_phidot)=df_ode(iaxi_phidot)+phiddot
       endif
+!
 !  diagnostics
 !
       if (ldiagnos .and. .not. lgpu) then
@@ -844,6 +832,7 @@ module Special
         call save_name(f_ode(iaxi_phidot),idiag_phidot)
         call save_name(H     ,idiag_H)
       endif
+
     endsubroutine  calc_ode_diagnostics_special 
 !***********************************************************************
     subroutine read_special_init_pars(iomsg)
@@ -855,7 +844,6 @@ module Special
 !
       read(parallel_unit, NML=special_init_pars, IOSTAT=iostat, IOMSG=iomsg)
       if (iostat==0) iomsg=""
-      !call keep_compiler_quiet(f)
 !
     endsubroutine read_special_init_pars
 !***********************************************************************
@@ -940,8 +928,8 @@ module Special
 !  Some precalculated pencils of data are passed in for efficiency
 !  others may be calculated directly from the f array
 !
-!
       real, contiguous, dimension(:,:,:,:) :: f
+      call keep_compiler_quiet(f)
 !
     endsubroutine special_before_boundary
 !***********************************************************************
@@ -949,7 +937,6 @@ module Special
 !
 !  Possibility to modify the f array after the boundaries are
 !  communicated.
-!
 !  
     use Mpicomm, only: mpireduce_sum, mpibcast_real
     real, contiguous, dimension(:,:,:,:) :: f
@@ -1089,12 +1076,9 @@ module Special
 !
 !  reads and registers print parameters relevant to special
 !
-!
       use Diagnostics
       use FArrayManager, only: farray_index_append
       use Sub
-!
-!   SAMPLE IMPLEMENTATION
 !
       logical :: lreset
       logical, optional :: lwrite
@@ -1145,7 +1129,6 @@ module Special
       enddo
 !
 !  Check for those quantities for which we want z-averages.
-!
 !
     endsubroutine rprint_special
 !***********************************************************************
