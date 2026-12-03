@@ -1413,19 +1413,26 @@ module Grid
 !  If a direction has no extent, it is automatically periodic
 !  and the corresponding step is therefore not called.
 !
-      if (.not.lperi(1)) then
-        if (lfirst_proc_x) dVol_x(l1)=.5*dVol_x(l1)
-        if (llast_proc_x ) dVol_x(l2)=.5*dVol_x(l2)
-      endif
+      if (lexact_vol_elements) then
 !
-      if (.not.lperi(2)) then
-        if (lfirst_proc_y) dVol_y(m1)=.5*dVol_y(m1)
-        if (llast_proc_y ) dVol_y(m2)=.5*dVol_y(m2)
-      endif
+!  Exact control-cell volumes instead (dVol1_x,y,z above keep the point values).
 !
-      if (.not.lperi(3)) then
-        if (lfirst_proc_z) dVol_z(n1)=.5*dVol_z(n1)
-        if (llast_proc_z ) dVol_z(n2)=.5*dVol_z(n2)
+        call exact_vol_elements
+      else
+        if (.not.lperi(1)) then
+          if (lfirst_proc_x) dVol_x(l1)=.5*dVol_x(l1)
+          if (llast_proc_x ) dVol_x(l2)=.5*dVol_x(l2)
+        endif
+!
+        if (.not.lperi(2)) then
+          if (lfirst_proc_y) dVol_y(m1)=.5*dVol_y(m1)
+          if (llast_proc_y ) dVol_y(m2)=.5*dVol_y(m2)
+        endif
+!
+        if (.not.lperi(3)) then
+          if (lfirst_proc_z) dVol_z(n1)=.5*dVol_z(n1)
+          if (llast_proc_z ) dVol_z(n2)=.5*dVol_z(n2)
+        endif
       endif
 !
 ! Check max possible ncoarse.
@@ -2018,6 +2025,93 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
       endif
 !
     endsubroutine coords_aux
+!***********************************************************************
+    subroutine exact_vol_elements
+!
+!  lexact_vol_elements=T: volume elements as exact volumes of the control cells around the grid
+!  points, i.e. dVol_x(i)=G(x_{i+1/2})-G(x_{i-1/2}) with the antiderivative G of the metric factor
+!  (Cartesian: x, cylindrical: r^2/2, spherical: r^3/3; y: y, phi or -cos(theta); z: z or phi).
+!  The cell faces are the midpoints between grid points, clipped to the domain in non-periodic
+!  directions (this replaces the trapezoidal halving; with lpole the polar cells end at the poles).
+!  Their sums are then the exact volume (box_volume), and the weights of the volume averages,
+!  r2_weight, sinth_weight (spherical) and rcyl_weight (cylindrical), are set consistently with the
+!  normalization in initialize_diagnostics (intdr_rel, intdtheta_rel), so that averages of constants
+!  are exact. Directions without extent keep unit weights consistent with box_vol (dVol_x=1).
+!  Differences are evaluated without cancellation.
+!
+      integer :: i
+      real :: lo,hi
+!
+!  x (r)
+!
+      if (nxgrid/=1) then
+        do i=l1,l2
+          lo=0.5*(x(i-1)+x(i)); hi=0.5*(x(i)+x(i+1))
+          if (.not.lperi(1)) then
+            lo=max(lo,xyz0(1)); hi=min(hi,xyz1(1))
+          endif
+          if (lspherical_coords) then
+            dVol_x(i)=(hi-lo)*(hi*hi+hi*lo+lo*lo)/3.
+          elseif (lcylindrical_coords) then
+            dVol_x(i)=(hi-lo)*(hi+lo)/2.
+          else
+            dVol_x(i)=hi-lo
+          endif
+        enddo
+      else
+        dVol_x=1.
+      endif
+!
+!  y (theta in spherical, phi in cylindrical coordinates)
+!
+      if (nygrid/=1) then
+        do i=m1,m2
+          lo=0.5*(y(i-1)+y(i)); hi=0.5*(y(i)+y(i+1))
+          if (.not.lperi(2)) then
+            lo=max(lo,xyz0(2)); hi=min(hi,xyz1(2))
+          endif
+          if (lspherical_coords) then
+            dVol_y(i)=2.*sin(0.5*(hi+lo))*sin(0.5*(hi-lo))        ! = cos(lo)-cos(hi)
+          else
+            dVol_y(i)=hi-lo
+          endif
+        enddo
+      endif
+!
+!  z (phi in spherical coordinates)
+!
+      if (nzgrid/=1) then
+        do i=n1,n2
+          lo=0.5*(z(i-1)+z(i)); hi=0.5*(z(i)+z(i+1))
+          if (.not.lperi(3)) then
+            lo=max(lo,xyz0(3)); hi=min(hi,xyz1(3))
+          endif
+          dVol_z(i)=hi-lo
+        enddo
+      endif
+!
+!  Weights of the volume averages (sum_mn_name), normalized as in initialize_diagnostics.
+!
+      if (lspherical_coords) then
+        if (nxgrid/=1) then
+          r2_weight=dVol_x(l1:l2)/dx
+        else
+          r2_weight=1.
+        endif
+        if (nygrid/=1) then
+          sinth_weight(m1:m2)=dVol_y(m1:m2)/dy
+        else
+          sinth_weight=1.
+        endif
+      elseif (lcylindrical_coords) then
+        if (nxgrid/=1) then
+          rcyl_weight=dVol_x(l1:l2)/dx
+        else
+          rcyl_weight=1.
+        endif
+      endif
+!
+    endsubroutine exact_vol_elements
 !***********************************************************************
     subroutine box_vol
 !

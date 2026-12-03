@@ -771,6 +771,11 @@ module Cdata
   logical :: lsld_every_step=.true.
   logical :: lsld_rfac_abs=.false. ! slope-limited diffusion: rfac=|f_R-f_L|/|f_i-f_i-1| without sign check
   logical :: lproper_averages=.false.
+!  lexact_vol_elements: volume elements dVol_x,y,z and the weights of the volume averages
+!  (r2_weight, sinth_weight, rcyl_weight) as exact control-cell volumes (cell faces at the midpoints
+!  between grid points, clipped to the domain), so that their sums are the exact volume and averages
+!  of constants are exact; default: point values with the trapezoidal rule.
+  logical :: lexact_vol_elements=.false.
   logical :: lappend_pc_constants=.false.   !PAR_DOC: always append when true to preserve history
   character (len=1) :: slice_position='p'
 !
