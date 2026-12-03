@@ -1,24 +1,14 @@
 !  -*-f90-*-  (for Emacs)    vim:set filetype=fortran:  (for vim)
 !
 &run_pars
-  it1=10
-  nt=100
-!   tmax=5
-  
-  cdt=0.6
-  
-  isave=200
-  dsnap=100000.
-  
-  d1davg=0.4
-  d2davg=0.4
-  dvid=0.4
+  it1=1,nt=10 !For autotest
+  !tmax=40, d1davg=0.4, d2davg=0.4, dvid=0.4 !for longer run
   
   slice_position='m'
   
   !For uxpt etc
   lpoint=36
-  mpoint=5
+  mpoint=36
   npoint=5
 /
 &eos_run_pars
@@ -35,26 +25,25 @@
   lupw_ss=T
   
   iheatcond='chi-const'
-  chi=1e-2
+  chi=3e-3
   
   lcooling_general=T
   cooling_profile='from_file_z'
   cooltype='plain'
-  cool=1e-2 !set =chi to use the provided cooling_profile.dat
+  cool=3e-3 !set =chi to use the provided cooling_profile.dat
 /
 &viscosity_run_pars
   ivisc='nu-const'
-  nu=1e-2
+  nu=3e-3
 /
 &special_run_pars
-  x_1=-5, x_2=5
-  y_1=-5, y_2=5
-  z_1 = -5
-  z_2 = 20
-  w = 1e-2
+  x_1=-3, x_2=3
+  y_1=-3, y_2=3
+  z_1 = -3
+  z_2 = 10
+  w = 1e-1
   tau = 1e-1
   
   !ldamp_rho=T
   !ldamp_ss=T
 /
-

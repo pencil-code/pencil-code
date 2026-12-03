@@ -1,15 +1,13 @@
 !  -*-f90-*-  (for Emacs)    vim:set filetype=fortran:  (for vim)
 !
 &init_pars
-  Lxyz = 12, 12, 27
-  xyz0 = -6, -6, -6
-  lperi = F, F, F
-  bcz = 's','s','a','1s','cT'
-  bcx = 'a','a','a','s','s'
-  bcy = 'a','a','a','s','s'
+  Lxyz = 8, 8, 15
+  xyz0 = -4, -4, -4
+  lperi = T, T, F
+  bcz = 's','s','a','1s','cT1'
 /
 &eos_init_pars
-  cs0 = 10
+  cs0 = 2
 /
 &hydro_init_pars
 /

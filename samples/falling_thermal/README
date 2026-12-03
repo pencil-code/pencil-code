@@ -10,6 +10,7 @@ Status:
     succeeds # One of [succeeds|failing since <date>|obsolete| ...]
 Recommended resolution:
     This resolution
+
 Comments:
     A cool blob of material falling in a stratified background. Gravity points in the direction of increasing depth. Stratification is controlled by cs0.
     
@@ -21,6 +22,12 @@ Comments:
     - cooling_profile='from_file_z' in entropy.f90
 
     When the damping is turned off (e.g. set tau>>1) and one runs till, say, t=5, one sees clear horizontal stripes in contour plots of the pressure perturbation (plot_pressure_pert.py). These striations are well developed even at t=5
-
-References:
     
+    The cooling profile is chosen to maintain the initial polytropic stratification
+    against thermal conduction. Remember to regenerate cooling_profile.dat if you
+    change the box size, cs0 etc.
+
+History:
+    29-Sep-2026: added
+    03-Dec-2026: modified to use more (currently untested) features
+References:
