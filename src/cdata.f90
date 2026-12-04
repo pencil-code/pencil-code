@@ -263,8 +263,8 @@ module Cdata
     !PAR_DOC: use the time from the existing var.dat (only works for io_dist).
     !PAR_DOC: Values:
     !PAR_DOC: 0 (use time from var.dat, exit if different proc disagree);
-    !PAR_DOC: 1 (use tstart if known, min among var.dat otherwise);
-    !PAR_DOC: 2 (use tstart if known, max among var.dat otherwise).
+    !PAR_DOC: 1 (start.x uses tstart; run.x uses min among var.dat);
+    !PAR_DOC: 2 (start.x uses tstart; run.x uses max among var.dat).
   integer :: num_substeps = 3
 !
 !  Parameters related to message passing.
