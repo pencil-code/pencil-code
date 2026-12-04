@@ -288,7 +288,11 @@
 !  Verify consistency of the snapshots regarding their timestamp,
 !  unless ireset_tstart>0, in which case we reset all times to tstart.
 !
-      if ((ireset_tstart == 0) .or. (tstart == impossible)) then
+!     if ((ireset_tstart == 0) .or. (tstart == impossible)) then
+!     04-Dec-2026/Kishore: replaced above by below to avoid setting tstart=impossible
+!                          in read_all_run_pars. As long as no one is setting tstart
+!                          in run_pars, we might as well check lrun.
+      if ((ireset_tstart == 0) .or. (lrun)) then
 !
         t_root = real(t_sp)
         call mpibcast_real(t_root,comm=MPI_COMM_PENCIL)
