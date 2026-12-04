@@ -286,7 +286,7 @@
                          ' nor any rescue file could be opened ')
 !
 !  Verify consistency of the snapshots regarding their timestamp,
-!  unless ireset_tstart=T, in which case we reset all times to tstart.
+!  unless ireset_tstart>0, in which case we reset all times to tstart.
 !
       if ((ireset_tstart == 0) .or. (tstart == impossible)) then
 !
