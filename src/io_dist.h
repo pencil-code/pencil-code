@@ -2,7 +2,7 @@
 !
 ! Code fragment to be used in both read_snap_single and read_snap_double - type agnostic
 !
-      real :: t_test   ! t in single precision for backwards compatibility
+      real :: t_root   ! t in single precision for backwards compatibility
       logical :: ltest,lok,lok_glob,l0,lmail,lmail_
       integer :: len1d,ios,iosr,ii,iia,jj,kk,iip,ind,ind1,kka,kke,jja,jje,iie
       integer :: nprocz_src, nzgrid_src, mz_src, ipz_src
@@ -290,10 +290,10 @@
 !
       if ((ireset_tstart == 0) .or. (tstart == impossible)) then
 !
-        t_test = real(t_sp)
-        call mpibcast_real(t_test,comm=MPI_COMM_PENCIL)
-        call mpiallreduce_or((t_test /= t_sp) .and. .not. lread_from_other_prec &
-                             .or. (abs(t_test-t_sp) > 1.e-6),ltest, MPI_COMM_PENCIL)
+        t_root = real(t_sp)
+        call mpibcast_real(t_root,comm=MPI_COMM_PENCIL)
+        call mpiallreduce_or((t_root /= t_sp) .and. .not. lread_from_other_prec &
+                             .or. (abs(t_root-t_sp) > 1.e-6),ltest, MPI_COMM_PENCIL)
 !
 !  If timestamp deviates at any processor
 !
