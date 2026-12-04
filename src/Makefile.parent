@@ -26,6 +26,9 @@ default_to_be: Makefile_inc
 	  echo "===== " $(MAKE) FROM_PARENT=src/ -f Makefile.src code "====="; \
 	  $(MAKE) FROM_PARENT=src/ -f Makefile.src default_to_be \
 	)
+# Only modify the Fortran sources with the transpiler, without compiling (used by update_fortran.py).
+transpile_modify_source: Makefile_inc
+	(cd src; $(MAKE) FROM_PARENT=src/ -f Makefile.src transpile_modify_source)
 # Build for production - only relevant when using Astaroth: enables run-time compilation.
 production:
 	(cd src; $(MAKE) FROM_PARENT=src/ -f Makefile.src production)
