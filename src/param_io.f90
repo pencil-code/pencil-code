@@ -526,7 +526,7 @@ module Param_IO
       if (lactive_dimension(3)) lzaver_on_input=.false.
 !
       it_rmv=max(it_rmv,0)
-
+!
     endsubroutine read_all_run_pars
 !***********************************************************************
     subroutine parse_bc_pars
