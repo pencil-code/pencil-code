@@ -1155,44 +1155,46 @@ module Special
     integer, parameter :: n_pars=100
     integer(KIND=ikind8), dimension(n_pars) :: p_par
 
+    call copy_addr(ndivt,p_par(5)) ! int
     call copy_addr(iaxi_al,p_par(6)) ! int
     call copy_addr(iaxi_aldot,p_par(7)) ! int
     call copy_addr(iaxi_imal,p_par(8)) ! int
     call copy_addr(iaxi_ar,p_par(9)) ! int
     call copy_addr(iaxi_ardot,p_par(10)) ! int
     call copy_addr(iaxi_imar,p_par(11)) ! int
-    call copy_addr(iaxi_lna,p_par(22)) ! int
-    call copy_addr(iaxi_phi,p_par(23)) ! int
-    call copy_addr(iaxi_phidot,p_par(24)) ! int
-    call copy_addr(iaxi_jl,p_par(55)) ! int
-    call copy_addr(iaxi_imjl,p_par(56)) ! int
-    call copy_addr(iaxi_jr,p_par(57)) ! int
-    call copy_addr(iaxi_imjr,p_par(58)) ! int
-    call copy_addr(ndivt,p_par(5)) ! int
-    call copy_addr(alpf,p_par(25))
-    call copy_addr(mpl2,p_par(29))
-    call copy_addr(alpha,p_par(34))
-    call copy_addr(m_alpha,p_par(35))
-    call copy_addr(n_alpha,p_par(36))
-    call copy_addr(lhubble,p_par(46)) ! bool
-    call copy_addr(k,p_par(47)) ! (nx)
+    call copy_addr(iaxi_lna,p_par(12)) ! int
+    call copy_addr(iaxi_phi,p_par(13)) ! int
+    call copy_addr(iaxi_phidot,p_par(14)) ! int
+    call copy_addr(iaxi_jl,p_par(15)) ! int
+    call copy_addr(iaxi_imjl,p_par(16)) ! int
+    call copy_addr(iaxi_jr,p_par(17)) ! int
+    call copy_addr(iaxi_imjr,p_par(18)) ! int
+    call copy_addr(alpf,p_par(19))
+    call copy_addr(mpl2,p_par(20))
+    call copy_addr(alpha,p_par(21))
+    call copy_addr(m_alpha,p_par(22))
+    call copy_addr(n_alpha,p_par(23))
+    call copy_addr(lhubble,p_par(24)) ! bool
+    call copy_addr(k,p_par(25)) ! (nx)
     call string_to_enum(enum_v_choice,v_choice)
-    call copy_addr(enum_v_choice,p_par(48)) ! int
-    call copy_addr(h_init,p_par(49))
-    call copy_addr(llnk_spacing_adjustable,p_par(51)) ! bool
-    call copy_addr(llnk_spacing,p_par(52)) ! bool
-    call copy_addr(dlnk,p_par(53))
-    call copy_addr(dk,p_par(54))
-    call copy_addr(iaxi_imaldot,p_par(55)) ! int
-    call copy_addr(iaxi_imardot,p_par(56)) ! int
-    call copy_addr(m_phi,p_par(57))
-    call copy_addr(phi_0,p_par(58))
-    call copy_addr(lambda_gmssm,p_par(59))
-    call copy_addr(alpha1_gmssm,p_par(60))
-    call copy_addr(const_sigma,p_par(61))
-    call copy_addr(lbackreact,p_par(64)) ! bool
-    call copy_addr(lquant_filter,p_par(65)) ! bool
-    call copy_addr(horizon_factor,p_par(65)) ! bool
+    call copy_addr(enum_v_choice,p_par(26)) ! int
+    call copy_addr(h_init,p_par(27))
+    call copy_addr(llnk_spacing_adjustable,p_par(28)) ! bool
+    call copy_addr(llnk_spacing,p_par(29)) ! bool
+    call copy_addr(dlnk,p_par(30))
+    call copy_addr(dk,p_par(31))
+    call copy_addr(iaxi_imaldot,p_par(32)) ! int
+    call copy_addr(iaxi_imardot,p_par(33)) ! int
+    call copy_addr(m_phi,p_par(34))
+    call copy_addr(phi_0,p_par(35))
+    call copy_addr(lambda_gmssm,p_par(36))
+    call copy_addr(alpha1_gmssm,p_par(37))
+    call copy_addr(const_sigma,p_par(38))
+    call copy_addr(lbackreact,p_par(39)) ! bool
+    call copy_addr(lquant_filter,p_par(40)) ! bool
+    call copy_addr(horizon_factor,p_par(41)) ! bool
+    call copy_addr(lschwinger,p_par(42)) ! bool
+    call copy_addr(overdamp_factor,p_par(43)) ! bool
 
     endsubroutine pushpars2c
 !***********************************************************************
