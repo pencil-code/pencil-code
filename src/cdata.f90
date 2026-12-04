@@ -259,7 +259,12 @@ module Cdata
   real :: dtmin=1.0e-6, dtmax=1.0e37, dt_epsi=1e-7, dt_ratio=1e-5
   real :: nu_sts=0.1
   integer :: permute_sts=0
-  integer:: ireset_tstart=2
+  integer:: ireset_tstart=2 !PAR_DOC: when restarting a simulation, whether to
+    !PAR_DOC: use the time from the existing var.dat (only works for io_dist).
+    !PAR_DOC: Values:
+    !PAR_DOC: 0 (use time from var.dat, exit if different proc disagree);
+    !PAR_DOC: 1 (use tstart if known, min among var.dat otherwise);
+    !PAR_DOC: 2 (use tstart if known, max among var.dat otherwise).
   integer :: num_substeps = 3
 !
 !  Parameters related to message passing.
