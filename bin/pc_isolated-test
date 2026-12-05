@@ -169,7 +169,8 @@ else
 fi
 
 if test -z "$command"; then
-    command="pc_auto-test --auto-clean $auto_test_options"
+    #don't use pc_auto-test's locking mechanism, since we have our own one.
+    command="pc_auto-test --nolock --auto-clean $auto_test_options"
 fi
 
 env -u PATH -u _sourceme -u PYTHONPATH bash --norc << EOF
