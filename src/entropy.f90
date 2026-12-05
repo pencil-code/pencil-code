@@ -6779,8 +6779,6 @@ module Energy
         prof = cool_prof_z_from_file(n-nghost)
 !
       endselect
-      prof=cool*prof
-      prof2=cool2*prof2
 !
 !  Note: the cooltype 'Temp' used below was introduced by Axel for the
 !  aerosol runs. Although this 'Temp' does not match with the cooltype
@@ -6791,24 +6789,24 @@ module Energy
 !
       select case (cooltype)
       case('constant','plain')
-        heat=heat-prof
+        heat=heat-cool*prof
       case('Lambda-constant')
         heat=heat-Lambda_const*p%rho**2
       case('corona')
-        heat=heat-prof*p%cv*p%rho*(p%TT-TT_cor)
+        heat=heat-cool*prof*p%cv*p%rho*(p%TT-TT_cor)
       case ('Temp')
         if (headtt) print*, 'get_cool_general: cs20,cs2cool=', cs20, cs2cool
-        heat=heat-(cool*p%cs2-(cool*cs20-prof*cs2cool))/cs2cool
+        heat=heat-cool*(p%cs2-(cs20-prof*cs2cool))/cs2cool
       case('Temp2')
-        heat=heat-prof*(p%cs2-cs2cool)/cs2cool
+        heat=heat-cool*prof*(p%cs2-cs2cool)/cs2cool
       case('rho_cs2', 'square-well')
-        heat=heat-prof*p%rho*(p%cs2-cs2cool)
+        heat=heat-cool*prof*p%rho*(p%cs2-cs2cool)
       case ('two-layer')
-        heat = heat - prof*p%rho*(p%cs2-cs2cool) - prof2*p%rho*(p%cs2-cs2cool2)
+        heat = heat - cool*prof*p%rho*(p%cs2-cs2cool) - cool2*prof2*p%rho*(p%cs2-cs2cool2)
       case('two-layer-mean')
         if (.not.lcalc_cs2mz_mean) call fatal_error('get_cool_general', &
           'cooltype=two-layer-mean requires lcalc_cs2mz_mean=T')
-        heat = heat - prof*p%rho*(cs2mz(n)-cs2cool) - prof2*p%rho*(cs2mz(n)-cs2cool2)
+        heat = heat - cool*prof*p%rho*(cs2mz(n)-cs2cool) - cool2*prof2*p%rho*(cs2mz(n)-cs2cool2)
       case default
         call fatal_error('get_cool_general','no such cooltype: '//trim(cooltype))
       endselect
