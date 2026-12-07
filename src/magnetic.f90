@@ -10310,9 +10310,9 @@ print*,'AXEL2: should not be here (eta) ... '
 !
            tmp1 = eta*(eta_jump-1.)*( &
              der_step(p%r_mn,eta_r0,eta_rwidth0) - der_step(p%r_mn,eta_r1,eta_rwidth1))
-           geta_r(:,1)=tmp1*x(l1:l2)*p%r_mn1(l1:l2)
-           geta_r(:,2)=tmp1*y(  m  )*p%r_mn1(l1:l2)
-           geta_r(:,3)=tmp1*z(  n  )*p%r_mn1(l1:l2)
+           geta_r(:,1)=tmp1*x(l1:l2)*p%r_mn1
+           geta_r(:,2)=tmp1*y(  m  )*p%r_mn1
+           geta_r(:,3)=tmp1*z(  n  )*p%r_mn1
 !
 !  Two-step function with different step sizes
 !
@@ -10333,9 +10333,9 @@ print*,'AXEL2: should not be here (eta) ... '
 !  ... and its gradient.
 !
            tmp1  = eta + (eta*(eta_jump0-1.))*derprof0 + (eta*(eta_jump1-1.))*derprof1
-           geta_r(:,1)=tmp1*x(l1:l2)*p%r_mn1(l1:l2)
-           geta_r(:,2)=tmp1*y(  m  )*p%r_mn1(l1:l2)
-           geta_r(:,3)=tmp1*z(  n  )*p%r_mn1(l1:l2)
+           geta_r(:,1)=tmp1*x(l1:l2)*p%r_mn1
+           geta_r(:,2)=tmp1*y(  m  )*p%r_mn1
+           geta_r(:,3)=tmp1*z(  n  )*p%r_mn1
 !
       endselect
 !
