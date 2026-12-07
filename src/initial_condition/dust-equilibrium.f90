@@ -192,7 +192,7 @@ module InitialCondition
             tmp1=1.
           endif
 !
-          print*,z(n),c1,chi,a1,expp,b1
+           if(ip < 14) print*,z(n),c1,chi,a1,expp,b1
 
             f(l1:l2,m,n,ilnrho) = log(tmp1+tmp2)
 !
