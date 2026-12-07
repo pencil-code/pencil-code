@@ -80,21 +80,21 @@ module Mpicomm
 !
 !  For f-array processor boundaries
 !
-  real, dimension (:,:,:,:), allocatable :: lbufxi,ubufxi,lbufxo,ubufxo
-  real, dimension (:,:,:,:), allocatable :: lbufyi,ubufyi,lbufyo,ubufyo
-  real, dimension (:,:,:,:), allocatable :: lbufzi,ubufzi,lbufzo,ubufzo
-  real, dimension (:,:,:,:), allocatable :: llbufi,lubufi,uubufi,ulbufi
-  real, dimension (:,:,:,:), allocatable :: llbufo,lubufo,uubufo,ulbufo
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: lbufxi,ubufxi,lbufxo,ubufxo
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: lbufyi,ubufyi,lbufyo,ubufyo
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: lbufzi,ubufzi,lbufzo,ubufzo
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: llbufi,lubufi,uubufi,ulbufi
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: llbufo,lubufo,uubufo,ulbufo
   integer, dimension(4,2) :: bufsizes_yz
   integer, dimension(2,4,2) :: bufsizes_yz_corn
   integer, parameter :: INYU=1, INZU=2, INYL=3, INZL=4
   integer, parameter :: INUU=1, INLU=2, INLL=3, INUL=4
   integer, parameter :: IRCV=1, ISND=2
 !
-  real, dimension (:,:,:,:), allocatable :: fahi,falo,fbhi,fblo         ! For shear
-  real, dimension (:,:,:,:), allocatable :: fahihi,falolo,fbhihi,fblolo ! For shear
-  real, dimension (:,:,:,:), allocatable :: fao,fbo                     ! For shear
-  integer :: ipx_partner, displs                                              ! For shear
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: fahi,falo,fbhi,fblo         ! For shear
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: fahihi,falolo,fbhihi,fblolo ! For shear
+  real(KIND=rkind_comm), dimension (:,:,:,:), allocatable :: fao,fbo                     ! For shear
+  integer :: ipx_partner, displs                                        ! For shear
   integer :: nextnextya, nextya, lastya, lastlastya ! For shear
   integer :: nextnextyb, nextyb, lastyb, lastlastyb ! For shear
   integer :: llcorn,lucorn,uucorn,ulcorn            ! (the 4 corners in yz-plane)
@@ -272,10 +272,13 @@ module Mpicomm
         endif
         if (linterstellar) call stop_it('using single precision: stop and recompile')
       else
+        if (rkind_comm<rkind8) mpi_precision_comm=MPI_REAL
         mpi_precision = MPI_DOUBLE_PRECISION
         MPI_2FLOAT = MPI_2DOUBLE_PRECISION
         MPI_CMPLX = MPI_DOUBLE_COMPLEX
       endif
+      mpi_precision_comm=mpi_precision
+      if (mpi_precision == MPI_DOUBLE_PRECISION .and. rkind_comm<rkind8) mpi_precision_comm=MPI_REAL
 
       call MPI_COMM_DUP(MPI_COMM_PENCIL,MPI_COMM_GRID,mpierr)
       iproc_world=iproc
@@ -867,7 +870,7 @@ module Mpicomm
 !
 !  20-dec-15/MR: coded
 !
-      real, dimension(:,:,:), allocatable :: gridbuf_midy, gridbuf_midz, &! contains grid request of direct neighbour(s)
+      real(KIND=rkind_comm), dimension(:,:,:), allocatable :: gridbuf_midy, gridbuf_midz, &! contains grid request of direct neighbour(s)
                                              gridbuf_left, &              !             ~         of left corner neighbour
                                              gridbuf_right                !             ~         of right corner neighbour
       logical, save :: lcalled=.false.
@@ -1020,10 +1023,10 @@ module Mpicomm
 !  12-dec-17/MR: adaptations for fixing the gap problem: ngap counts the points
 !                which lie either in a y or a z gap.
 !
-      use General, only: yy_transform_strip, transpose_mn, itoa, reset_triangle, notanumber
+      use General, only: yy_transform_strip, transpose_mn, itoa, reset_triangle, notanumber, transpose_mn_commbuf
 
-      real, dimension(:,:,:) :: gridbuf_midy, gridbuf_midz, gridbuf_left, gridbuf_right
-      real, dimension(:,:,:), allocatable :: thphprime_strip_y, thphprime_strip_z, tmp
+      real(KIND=rkind_comm), dimension(:,:,:) :: gridbuf_midy, gridbuf_midz, gridbuf_left, gridbuf_right
+      real(KIND=rkind_comm), dimension(:,:,:), allocatable :: thphprime_strip_y, thphprime_strip_z, tmp
 
       integer :: size_corn, size_neigh, lenbuf, lenred
       integer :: nok, noks, noks_all, ngap, ngap_all, nstrip_total
@@ -1108,20 +1111,20 @@ print*, '-----------------'
 endif
 !          size(thphprime_strip_z,2), size(thphprime_strip_z,3), sum(thphprime_strip_z(:,:,:57))
 
-          call MPI_IRECV(gridbuf_midy,2*nghost*yy_buflens(MID),mpi_precision, &         ! receive strip from ~
+          call MPI_IRECV(gridbuf_midy,2*nghost*yy_buflens(MID),mpi_precision_comm, &         ! receive strip from ~
                          zlneigh,zlneigh,MPI_COMM_PENCIL,irecv_rq_fromlowz,mpierr)
                                 !MPI_ANY_TAG
-          call MPI_ISEND(thphprime_strip_z,size_neigh,mpi_precision, &                   ! send strip to direct neighbor
+          call MPI_ISEND(thphprime_strip_z,size_neigh,mpi_precision_comm, &                   ! send strip to direct neighbor
                          zlneigh,iproc_world,MPI_COMM_PENCIL,isend_rq_tolowz,mpierr)
                                 !tolowz
           if (llcorn>=0) then
 !
-            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision, &    ! receive strip from ~
+            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision_comm, &    ! receive strip from ~
                            llcorn,llcorn,MPI_COMM_PENCIL,irecv_rq_FRll,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(RIGHT), 'from ', llcorn
 !if (.not.lyang) write(iproc+200,*) iproc, 'sends', size_corn/(2*nghost), 'to ', llcorn
-            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision, &
+            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision_comm, &
 !  send strip (without corner part) to right corner neighbor
                            llcorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOll,mpierr)
                                   !TOll
@@ -1129,11 +1132,11 @@ endif
 
           if (ulcorn>=0) then
 !
-            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision, &      ! receive strip from ~
+            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision_comm, &      ! receive strip from ~
                            ulcorn,ulcorn,MPI_COMM_PENCIL,irecv_rq_FRul,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(LEFT), 'from ', ulcorn
-            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision, &
+            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision_comm, &
 !  send strip (without corner part) to left corner neighbor
                            ulcorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOul,mpierr)
                                   !TOul
@@ -1186,19 +1189,19 @@ endif
 
 !if (lcorner_yz) print*, 'proc ',iproc_world,', sends thphprime_strip to ', zuneigh, &
 !size(thphprime_strip_z,2), size(thphprime_strip_z,3), sum(thphprime_strip_z(:,:,:57))
-          call MPI_IRECV(gridbuf_midy,2*nghost*yy_buflens(MID),mpi_precision, &         ! receive strip from ~
+          call MPI_IRECV(gridbuf_midy,2*nghost*yy_buflens(MID),mpi_precision_comm, &         ! receive strip from ~
                          zuneigh,zuneigh,MPI_COMM_PENCIL,irecv_rq_fromuppz,mpierr)
                                 !MPI_ANY_TAG
-          call MPI_ISEND(thphprime_strip_z,size_neigh,mpi_precision, &                   ! send strip to direct neighbor
+          call MPI_ISEND(thphprime_strip_z,size_neigh,mpi_precision_comm, &                   ! send strip to direct neighbor
                          zuneigh,iproc_world,MPI_COMM_PENCIL,isend_rq_touppz,mpierr)
                                 !touppz
           if (lucorn>=0) then
 
-            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision, &      ! receive strip from ~
+            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision_comm, &      ! receive strip from ~
                            lucorn,lucorn,MPI_COMM_PENCIL,irecv_rq_FRlu,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(LEFT), 'from ', lucorn
-            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision, &
+            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision_comm, &
 !  send strip (without corner part) to left corner neighbor
                            lucorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOlu,mpierr)
                                   !TOlu
@@ -1206,11 +1209,11 @@ endif
 
           if (uucorn>=0) then
 !
-            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision, &    ! receive strip from ~
+            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision_comm, &    ! receive strip from ~
                            uucorn,uucorn,MPI_COMM_PENCIL,irecv_rq_FRuu,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(RIGHT), 'from ', uucorn
-            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision, &              ! send strip to right corner neighbor
+            call MPI_ISEND(thphprime_strip_z(:,:,:lenred),size_corn,mpi_precision_comm, &              ! send strip to right corner neighbor
                            uucorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOuu,mpierr)
                                   !TOuu
           endif
@@ -1289,7 +1292,7 @@ endif
             tmp=thphprime_strip_y
             deallocate(thphprime_strip_y)
             allocate(thphprime_strip_y(2,lenbuf,nghost))
-            call transpose_mn(tmp,thphprime_strip_y)
+            call transpose_mn_commbuf(tmp,thphprime_strip_y)
             deallocate(tmp)
           endif
 !if (lcorner_yz) print*, 'proc ',iproc_world,', sends thphprime_strip to ', yuneigh, &
@@ -1298,29 +1301,29 @@ endif
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(MID), 'from ', yuneigh
 
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(MID), 'from ', ylneigh
-          call MPI_IRECV(gridbuf_midz,2*nghost*yy_buflens(MID),mpi_precision, &         ! receive strip from ~
+          call MPI_IRECV(gridbuf_midz,2*nghost*yy_buflens(MID),mpi_precision_comm, &         ! receive strip from ~
                          ylneigh,ylneigh,MPI_COMM_PENCIL,irecv_rq_fromlowy,mpierr)
                                 !MPI_ANY_TAG
-          call MPI_ISEND(thphprime_strip_y,size_neigh,mpi_precision, &                   ! send strip to direct neighbor
+          call MPI_ISEND(thphprime_strip_y,size_neigh,mpi_precision_comm, &                   ! send strip to direct neighbor
                          ylneigh,iproc_world,MPI_COMM_PENCIL,isend_rq_tolowy,mpierr)
                                 !tolowy
           if (llcorn>=0) then
 !
-            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision, &      ! receive strip from ~
+            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision_comm, &      ! receive strip from ~
                            llcorn,llcorn,MPI_COMM_PENCIL,irecv_rq_FRll,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(LEFT), 'from ', llcorn
-            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision, &                       ! send strip to left corner neighbor
+            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision_comm, &                       ! send strip to left corner neighbor
                            llcorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOll,mpierr)
                                   !TOll
           endif
 
           if (lucorn>=0) then
 !
-            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision, &    ! receive strip from ~
+            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision_comm, &    ! receive strip from ~
                            lucorn,lucorn,MPI_COMM_PENCIL,irecv_rq_FRlu,mpierr)
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(RIGHT), 'from ', lucorn
-            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision, &                       ! send strip to right corner neighbor
+            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision_comm, &                       ! send strip to right corner neighbor
                            lucorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOlu,mpierr)
                                   !TOlu
                                   !MPI_ANY_TAG
@@ -1378,37 +1381,37 @@ endif
             tmp=thphprime_strip_y
             deallocate(thphprime_strip_y)
             allocate(thphprime_strip_y(2,lenbuf,nghost))
-            call transpose_mn(tmp,thphprime_strip_y)
+            call transpose_mn_commbuf(tmp,thphprime_strip_y)
             deallocate(tmp)
           endif
 !print*, 'at IRECV: proc ,',iproc_world,',  from ', yuneigh, size(gridbuf_midz,1), size(gridbuf_midz,2), size(gridbuf_midz,3)
-          call MPI_IRECV(gridbuf_midz,2*nghost*yy_buflens(MID),mpi_precision, &          ! receive strip from ~
+          call MPI_IRECV(gridbuf_midz,2*nghost*yy_buflens(MID),mpi_precision_comm, &          ! receive strip from ~
                          yuneigh,yuneigh,MPI_COMM_PENCIL,irecv_rq_fromuppy,mpierr)
                                 !MPI_ANY_TAG
 
 !print*, 'proc ',iproc_world,', sends thphprime_strip to ', yuneigh, &
 !size(thphprime_strip_y,1), size(thphprime_strip_y,2), size(thphprime_strip_y,3)
 
-          call MPI_ISEND(thphprime_strip_y,size_neigh,mpi_precision, &                    ! send strip to direct neighbor
+          call MPI_ISEND(thphprime_strip_y,size_neigh,mpi_precision_comm, &                    ! send strip to direct neighbor
                          yuneigh,iproc_world,MPI_COMM_PENCIL,isend_rq_touppy,mpierr)
                                 !touppy
           if (ulcorn>=0) then
 ! send strip to right corner neighbor
 
-            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision, &     ! receive strip from ~
+            call MPI_IRECV(gridbuf_right,2*nghost*yy_buflens(RIGHT),mpi_precision_comm, &     ! receive strip from ~
                            ulcorn,ulcorn,MPI_COMM_PENCIL,irecv_rq_FRul,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(RIGHT), 'from ', ulcorn
-            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision, &
+            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision_comm, &
                            ulcorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOul,mpierr)
                                   !TOul
           endif
           if (uucorn>=0) then
-            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision, &       ! receive strip from ~
+            call MPI_IRECV(gridbuf_left,2*nghost*yy_buflens(LEFT),mpi_precision_comm, &       ! receive strip from ~
                            uucorn,uucorn,MPI_COMM_PENCIL,irecv_rq_FRuu,mpierr)
                                   !MPI_ANY_TAG
 !print*, 'proc ', iproc_world, 'receives ', nghost*yy_buflens(LEFT), 'from ', uucorn
-            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision, &                        ! send strip to left corner neighbor
+            call MPI_ISEND(thphprime_strip_y,size_corn,mpi_precision_comm, &                        ! send strip to left corner neighbor
                            uucorn,iproc_world,MPI_COMM_PENCIL,isend_rq_TOuu,mpierr)
                                   !TOuu
           endif
@@ -1664,11 +1667,11 @@ if (notanumber(lbufyo)) print*, 'lbufyo: iproc=', iproc, iproc_world
 
         nbufy=bufact*bufsizes_yz(INYL,IRCV)
 !if (ldiagnos.and.lfirst.and.iproc_world==0) print*, iproc_world, ' receives', bufsizes_yz(INYL,IRCV), ' from', ylneigh
-        call MPI_IRECV(lbufyi(:,:,:,ivar1:ivar2),nbufy,mpi_precision, &
+        call MPI_IRECV(lbufyi(:,:,:,ivar1:ivar2),nbufy,mpi_precision_comm, &
                        ylneigh,touppyr,comm,irecv_rq_fromlowy,mpierr)
 
         nbufy=bufact*bufsizes_yz(INYL,ISND)
-        call MPI_ISEND(lbufyo(:,:,:,ivar1:ivar2),nbufy,mpi_precision, &
+        call MPI_ISEND(lbufyo(:,:,:,ivar1:ivar2),nbufy,mpi_precision_comm, &
                        ylneigh,tolowys,comm,isend_rq_tolowy,mpierr)
 
         if (lyinyang.and.llast_proc_y) then
@@ -1694,11 +1697,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         endif
 !
         nbufy=bufact*bufsizes_yz(INYU,IRCV)
-        call MPI_IRECV(ubufyi(:,:,:,ivar1:ivar2),nbufy,mpi_precision, &
+        call MPI_IRECV(ubufyi(:,:,:,ivar1:ivar2),nbufy,mpi_precision_comm, &
                        yuneigh,tolowyr,comm,irecv_rq_fromuppy,mpierr)
 
         nbufy=bufact*bufsizes_yz(INYU,ISND)
-        call MPI_ISEND(ubufyo(:,:,:,ivar1:ivar2),nbufy,mpi_precision, &
+        call MPI_ISEND(ubufyo(:,:,:,ivar1:ivar2),nbufy,mpi_precision_comm, &
                        yuneigh,touppys,comm,isend_rq_touppy,mpierr)
       endif
 !
@@ -1737,11 +1740,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 
         nbufz=bufact*bufsizes_yz(INZL,IRCV)
 !if (ldiagnos.and.lfirst.and.iproc_world==0) print*, iproc_world, ' receives', bufsizes_yz(INZL,IRCV), ' from', zlneigh
-        call MPI_IRECV(lbufzi(:,:,:,ivar1:ivar2),nbufz,mpi_precision, &
+        call MPI_IRECV(lbufzi(:,:,:,ivar1:ivar2),nbufz,mpi_precision_comm, &
                        zlneigh,touppzr,comm,irecv_rq_fromlowz,mpierr)
 
         nbufz=bufact*bufsizes_yz(INZL,ISND)
-        call MPI_ISEND(lbufzo(:,:,:,ivar1:ivar2),nbufz,mpi_precision, &
+        call MPI_ISEND(lbufzo(:,:,:,ivar1:ivar2),nbufz,mpi_precision_comm, &
                        zlneigh,tolowzs,comm,isend_rq_tolowz,mpierr)
 !
         if (lyinyang.and.llast_proc_z) then
@@ -1773,11 +1776,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         endif
 
         nbufz=bufact*bufsizes_yz(INZU,IRCV)
-        call MPI_IRECV(ubufzi(:,:,:,ivar1:ivar2),nbufz,mpi_precision, &
+        call MPI_IRECV(ubufzi(:,:,:,ivar1:ivar2),nbufz,mpi_precision_comm, &
                        zuneigh,tolowzr,comm,irecv_rq_fromuppz,mpierr)
 
         nbufz=bufact*bufsizes_yz(INZU,ISND)
-        call MPI_ISEND(ubufzo(:,:,:,ivar1:ivar2),nbufz,mpi_precision, &
+        call MPI_ISEND(ubufzo(:,:,:,ivar1:ivar2),nbufz,mpi_precision_comm, &
                        zuneigh,touppzs,comm,isend_rq_touppz,mpierr)
 !do j=ivar1,ivar2
 !if (notanumber(ubufzo(:,:,:,j))) print*, 'ubufzo: iproc,j=', iproc,j
@@ -1863,11 +1866,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         endif
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INLL,IRCV))
-        if (llcornr>=0) call MPI_IRECV(llbufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (llcornr>=0) call MPI_IRECV(llbufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        llcornr,TOuur,comm,irecv_rq_FRll,mpierr)
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INLL,ISND))
-        if (llcorns>=0) call MPI_ISEND(llbufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (llcorns>=0) call MPI_ISEND(llbufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        llcorns,TOlls,comm,isend_rq_TOll,mpierr)
 !
 !  Upper y, lower z.
@@ -1896,11 +1899,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         nbufyz=bufact*product(bufsizes_yz_corn(:,INUL,IRCV))
 ! if (ldiagnos.and.lfirst.and.iproc_world==0) print*, iproc_world, ' receives', bufsizes_yz_corn(:,INUL,IRCV), &
 !' from', ulcornr
-        if (ulcornr>=0) call MPI_IRECV(ulbufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (ulcornr>=0) call MPI_IRECV(ulbufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        ulcornr,TOlur,comm,irecv_rq_FRul,mpierr)
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INUL,ISND))
-        if (ulcorns>=0) call MPI_ISEND(ulbufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (ulcorns>=0) call MPI_ISEND(ulbufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        ulcorns,TOuls,comm,isend_rq_TOul,mpierr)
 !
 !  Upper y, upper z.
@@ -1925,11 +1928,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         endif
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INUU,IRCV))
-        if (uucornr>=0) call MPI_IRECV(uubufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (uucornr>=0) call MPI_IRECV(uubufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        uucornr,TOllr,comm,irecv_rq_FRuu,mpierr)
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INUU,ISND))
-        if (uucorns>=0) call MPI_ISEND(uubufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (uucorns>=0) call MPI_ISEND(uubufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        uucorns,TOuus,comm,isend_rq_TOuu,mpierr)
 !
 !  Lower y, upper z.
@@ -1956,11 +1959,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
         nbufyz=bufact*product(bufsizes_yz_corn(:,INLU,IRCV))
 !if (ldiagnos.and.lfirst.and.iproc_world==0) print*, iproc_world, ' receives', bufsizes_yz_corn(:,INLU,IRCV), &
 !' from', lucornr
-        if (lucornr>=0) call MPI_IRECV(lubufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (lucornr>=0) call MPI_IRECV(lubufi(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        lucornr,TOulr,comm,irecv_rq_FRlu,mpierr)
 
         nbufyz=bufact*product(bufsizes_yz_corn(:,INLU,ISND))
-        if (lucorns>=0) call MPI_ISEND(lubufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision, &
+        if (lucorns>=0) call MPI_ISEND(lubufo(:,:,:,ivar1:ivar2),nbufyz,mpi_precision_comm, &
                                        lucorns,TOlus,comm,isend_rq_TOlu,mpierr)
 !
       endif
@@ -1987,7 +1990,8 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !                  added yz corner communication
 !  20-dec-15/MR: modified for Yin-Yang grid
 !
-      use General, only: transpose_mn, notanumber, copy_kinked_strip_z, copy_kinked_strip_y, reset_triangle, notanumber
+      use General, only: transpose_mn, notanumber, copy_kinked_strip_z, copy_kinked_strip_y, &
+                         reset_triangle, notanumber,transpose_mn_commbuf_def
 
       real, contiguous, dimension(:,:,:,:), intent(inout):: f
       integer, optional,                 intent(in)   :: ivar1_opt, ivar2_opt
@@ -2024,14 +2028,14 @@ if (notanumber(lbufyi(:,:,mz+1:,j))) print*, 'lbufyi(mz+1:): iproc,j=', iproc, i
                     call copy_kinked_strip_y(nzcut,my-nycut+2,lbufyi,f,j,-1,.true.)
                     call reset_triangle(1,my-nycut-nghost,1,mz-nzcut-nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,:nghost,j))   ! fill lower horizontal ghost strip
+                  call transpose_mn_commbuf_def( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,:nghost,j))   ! fill lower horizontal ghost strip
                 elseif (llast_proc_z) then
                   if (lcutoff_corners) then
                     call copy_kinked_strip_y(nzcut,1,lbufyi,f,j,1,.false.)
                     call reset_triangle(1,my-nycut-nghost,mz,nzcut+1+nghost,f(:,:,:,j))
                   endif
 if (notanumber(f(:,:,:,j))) print*, 'f nach lbufyi: iproc,j=', iproc, iproc_world, j
-                  call transpose_mn( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,n2+1:,j))   ! fill upper horizontal ghost strip
+                  call transpose_mn_commbuf_def( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,n2+1:,j))   ! fill upper horizontal ghost strip
                 endif
               else
                 f(:,:m1-1,:,j)=lbufyi(:,:,:mz,j)
@@ -2052,13 +2056,13 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                     call copy_kinked_strip_y(nzcut,nycut-nghost,ubufyi,f,j,1,.true.)
                     call reset_triangle(my,nycut+1+nghost,1,mz-nzcut-nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,:nghost,j)) ! fill lower horizontal ghost strip
+                  call transpose_mn_commbuf_def( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,:nghost,j)) ! fill lower horizontal ghost strip
                 elseif (llast_proc_z) then
                   if (lcutoff_corners) then
                     call copy_kinked_strip_y(nzcut,m2+1,ubufyi,f,j,-1,.false.)
                     call reset_triangle(my,nycut+1+nghost,mz,nzcut+1+nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,n2+1:,j)) ! fill upper horizontal ghost strip
+                  call transpose_mn_commbuf_def( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,n2+1:,j)) ! fill upper horizontal ghost strip
                 endif
               else
                 f(:,m2+1:,:,j)=ubufyi(:,:,:mz,j)
@@ -2106,11 +2110,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                 if (lfirst_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,mz-nzcut+2,lbufzi,f,j,-1,.true.,ladd_=.true.)
 ! fill left vertical ghost strip
-                  call transpose_mn( lbufzi(:,ycornstart:,:,j), f(:,:nghost,mz-len_cornstrip_z+1:,j),ladd=.true.)
+                  call transpose_mn_commbuf_def( lbufzi(:,ycornstart:,:,j), f(:,:nghost,mz-len_cornstrip_z+1:,j),ladd=.true.)
                 elseif (llast_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,1,lbufzi,f,j,1,.false.,ladd_=.true.)
 ! fill right vertical ghost strip
-                  call transpose_mn( lbufzi(:,ycornstart:,:,j), f(:,m2+1:,mz-len_cornstrip_z+1:,j),ladd=.true.)
+                  call transpose_mn_commbuf_def( lbufzi(:,ycornstart:,:,j), f(:,m2+1:,mz-len_cornstrip_z+1:,j),ladd=.true.)
                 endif
 !if (notanumber(f(:,:,:,j))) print*, 'lbufzi: iproc,j=', iproc, iproc_world, j
               else
@@ -2129,11 +2133,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                 if (lfirst_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,nzcut-nghost,ubufzi,f,j,1,.true.,ladd_=.true.)
 ! fill left vertical ghost strip
-                  call transpose_mn( ubufzi(:,ycornstart:,:,j), f(:,:nghost,:len_cornstrip_z,j),ladd=.true.)
+                  call transpose_mn_commbuf_def( ubufzi(:,ycornstart:,:,j), f(:,:nghost,:len_cornstrip_z,j),ladd=.true.)
                 elseif (llast_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,n2+1,ubufzi,f,j,-1,.false.,ladd_=.true.)
 ! fill right vertical ghost strip
-                  call transpose_mn( ubufzi(:,ycornstart:,:,j), f(:,m2+1:,:len_cornstrip_z,j),ladd=.true.)
+                  call transpose_mn_commbuf_def( ubufzi(:,ycornstart:,:,j), f(:,m2+1:,:len_cornstrip_z,j),ladd=.true.)
                 endif
               else
                 f(:,:,n2+1:,j)=ubufzi(:,:my,:,j)  ! fill upper horizontal ghost strip
@@ -2343,13 +2347,13 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         ubufxo(:,:,:,ivar1:ivar2)=f(l2i:l2,m1:m2,n1:n2,ivar1:ivar2) !!(upper x-zone)
         nbufx=ny*nz*nghost*(ivar2-ivar1+1)
 
-        call MPI_IRECV(ubufxi(:,:,:,ivar1:ivar2),nbufx,mpi_precision, &
+        call MPI_IRECV(ubufxi(:,:,:,ivar1:ivar2),nbufx,mpi_precision_comm, &
             xuneigh,tolowx,MPI_COMM_GRID,irecv_rq_fromuppx,mpierr)
-        call MPI_IRECV(lbufxi(:,:,:,ivar1:ivar2),nbufx,mpi_precision, &
+        call MPI_IRECV(lbufxi(:,:,:,ivar1:ivar2),nbufx,mpi_precision_comm, &
             xlneigh,touppx,MPI_COMM_GRID,irecv_rq_fromlowx,mpierr)
-        call MPI_ISEND(lbufxo(:,:,:,ivar1:ivar2),nbufx,mpi_precision, &
+        call MPI_ISEND(lbufxo(:,:,:,ivar1:ivar2),nbufx,mpi_precision_comm, &
             xlneigh,tolowx,MPI_COMM_GRID,isend_rq_tolowx,mpierr)
-        call MPI_ISEND(ubufxo(:,:,:,ivar1:ivar2),nbufx,mpi_precision, &
+        call MPI_ISEND(ubufxo(:,:,:,ivar1:ivar2),nbufx,mpi_precision_comm, &
             xuneigh,touppx,MPI_COMM_GRID,isend_rq_touppx,mpierr)
         call MPI_WAIT(irecv_rq_fromuppx,irecv_stat_fu,mpierr)
         call MPI_WAIT(irecv_rq_fromlowx,irecv_stat_fl,mpierr)
@@ -2389,11 +2393,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: ivar1, ivar2, nbuf, j, ny_loc, nz_loc, nvar_loc
       integer :: isend_rq, irecv_rq
       integer, dimension (MPI_STATUS_SIZE) :: irecv_stat, isend_stat
-      real, dimension(:,:,:,:), allocatable :: bufo,bufi
+      real(KIND=rkind_comm), dimension(:,:,:,:), allocatable :: bufo,bufi
       integer :: comm
 
       comm = MPI_COMM_GRID
-
 !
       if (.not.(lfirst_proc_x.or.llast_proc_x)) return
 !
@@ -2408,20 +2411,19 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         allocate(bufo(nghost,ny_loc,nz_loc,nvar_loc),&
                  bufi(nghost,ny_loc,nz_loc,nvar_loc))
 !
-
         nbuf=ny_loc*nz_loc*nghost*nvar_loc
         if (lfirst_proc_x) then
           bufo=buffer(l1:l1i,m1:m1+ny_loc-1,n1:n1+nz_loc-1,ivar1:ivar2) !!(lower x-zone)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               xlneigh,tolowx,comm,isend_rq,mpierr)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               xlneigh,touppx,comm,irecv_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
         else
           bufo=buffer(l2i:l2,m1:m1+ny_loc-1,n1:n1+nz_loc-1,ivar1:ivar2) !!(upper x-zone)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               xuneigh,tolowx,comm,irecv_rq,mpierr)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               xuneigh,touppx,comm,isend_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
         endif
@@ -2458,7 +2460,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: ivar1, ivar2, nbuf, nx_loc, nz_loc, nvar_loc
       integer :: isend_rq, irecv_rq
       integer, dimension (MPI_STATUS_SIZE) :: irecv_stat, isend_stat
-      real, dimension(:,:,:,:), allocatable :: bufo,bufi
+      real(KIND=rkind_comm), dimension(:,:,:,:), allocatable :: bufo,bufi
       integer :: comm
 !
       if (.not.(lfirst_proc_y.or.llast_proc_y)) return
@@ -2479,17 +2481,17 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         nbuf=nx_loc*nz_loc*nghost*nvar_loc
         if (lfirst_proc_y) then
           bufo=buffer(l1:l1+nx_loc-1,m1:m1i,n1:n1+nz_loc-1,ivar1:ivar2) !!(lower y-zone)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               ylneigh,tolowy,comm,isend_rq,mpierr)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               ylneigh,touppy,comm,irecv_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
           buffer(l1:l1+nx_loc-1,1:m1-1,n1:n1+nz_loc-1,:)=bufi !!(set lower buffer)
         else
           bufo=buffer(l1:l1+nx_loc-1,m2i:m2,n1:n1+nz_loc-1,ivar1:ivar2) !!(upper y-zone)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               yuneigh,tolowy,comm,irecv_rq,mpierr)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               yuneigh,touppy,comm,isend_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
           buffer(l1:l1+nx_loc-1,m2+1: ,n1:n1+nz_loc-1,:)=bufi  !!(set upper buffer)
@@ -2513,7 +2515,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: ivar1, ivar2, nbuf, ny_loc, nx_loc, nvar_loc
       integer :: isend_rq, irecv_rq
       integer, dimension (MPI_STATUS_SIZE) :: irecv_stat, isend_stat
-      real, dimension(:,:,:,:), allocatable :: bufo,bufi
+      real(KIND=rkind_comm), dimension(:,:,:,:), allocatable :: bufo,bufi
       integer :: comm
 !
       if (.not.(lfirst_proc_z.or.llast_proc_z)) return
@@ -2534,17 +2536,17 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         nbuf=nx_loc*ny_loc*nghost*nvar_loc
         if (lfirst_proc_z) then
           bufo=buffer(l1:l1+nx_loc-1,m1:m1+ny_loc-1,n1:n1i,ivar1:ivar2) !!(lower z-zone)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               zlneigh,tolowz,comm,isend_rq,mpierr)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               zlneigh,touppz,comm,irecv_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
           buffer(l1:l1+nx_loc-1,m1:m1+ny_loc-1,1:n1-1,:)=bufi !!(set lower buffer)
         else
           bufo=buffer(l1:l1+nx_loc-1,m1:m1+ny_loc-1,n2i:n2,ivar1:ivar2) !!(upper z-zone)
-          call MPI_IRECV(bufi,nbuf,mpi_precision, &
+          call MPI_IRECV(bufi,nbuf,mpi_precision_comm, &
               zuneigh,tolowz,comm,irecv_rq,mpierr)
-          call MPI_ISEND(bufo,nbuf,mpi_precision, &
+          call MPI_ISEND(bufo,nbuf,mpi_precision_comm, &
               zuneigh,touppz,comm,isend_rq,mpierr)
           call MPI_WAIT(irecv_rq,irecv_stat,mpierr)
           buffer(l1:l1+nx_loc-1,m1:m1+ny_loc-1,n2+1:,:)=bufi  !!(set upper buffer)
@@ -2676,90 +2678,90 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !         Calls to fill the b-side recieve buffers
           if (lastlastya/=iproc) then
-            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastlastya, &
+            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastlastya, &
                 tonextnextyb,MPI_COMM_GRID,isend_rq_tolastlastya,mpierr)
           endif
           if (nextnextyb==iproc) then
             fbhihi(:,:,:,ivar1:ivar2)=fao(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fbhihi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextnextyb, &
+            call MPI_IRECV(fbhihi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextnextyb, &
                 tonextnextyb,MPI_COMM_GRID,irecv_rq_fromnextnextyb,mpierr)
           endif
 !
           if (lastya/=iproc) then
-            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastya, &
+            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastya, &
                 tonextyb,MPI_COMM_GRID,isend_rq_tolastya,mpierr)
           endif
           if (nextyb==iproc) then
             fbhi(:,:,:,ivar1:ivar2)=fao(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fbhi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextyb, &
+            call MPI_IRECV(fbhi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextyb, &
                 tonextyb,MPI_COMM_GRID,irecv_rq_fromnextyb,mpierr)
           endif
 !
          if (nextya/=iproc) then
-            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextya, &
+            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextya, &
                 tolastyb,MPI_COMM_GRID,isend_rq_tonextya,mpierr)
           endif
           if (lastyb==iproc) then
             fblo(:,:,:,ivar1:ivar2)=fao(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fblo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastyb, &
+            call MPI_IRECV(fblo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastyb, &
                 tolastyb,MPI_COMM_GRID,irecv_rq_fromlastyb,mpierr)
           endif
 !
           if (nextnextya/=iproc) then
-            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextnextya, &
+            call MPI_ISEND(fao(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextnextya, &
                 tolastlastyb,MPI_COMM_GRID,isend_rq_tonextnextya,mpierr)
           endif
           if (lastlastyb==iproc) then
             fblolo(:,:,:,ivar1:ivar2)=fao(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fblolo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastlastyb, &
+            call MPI_IRECV(fblolo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastlastyb, &
                 tolastlastyb,MPI_COMM_GRID,irecv_rq_fromlastlastyb,mpierr)
           endif
 !         Now fill a-side recieve buffers
           if (lastlastyb/=iproc) then
-            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastlastyb, &
+            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastlastyb, &
                 tonextnextya,MPI_COMM_GRID,isend_rq_tolastlastyb,mpierr)
           endif
           if (nextnextya==iproc) then
             fahihi(:,:,:,ivar1:ivar2)=fbo(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fahihi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextnextya, &
+            call MPI_IRECV(fahihi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextnextya, &
                 tonextnextya,MPI_COMM_GRID,irecv_rq_fromnextnextya,mpierr)
           endif
 !
           if (lastyb/=iproc) then
-            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastyb, &
+            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastyb, &
                 tonextya,MPI_COMM_GRID,isend_rq_tolastyb,mpierr)
           endif
           if (nextya==iproc) then
             fahi(:,:,:,ivar1:ivar2)=fbo(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(fahi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextya, &
+            call MPI_IRECV(fahi(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextya, &
                 tonextya,MPI_COMM_GRID,irecv_rq_fromnextya,mpierr)
           endif
 !
           if (nextyb/=iproc) then
-            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextyb, &
+            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextyb, &
                 tolastya,MPI_COMM_GRID,isend_rq_tonextyb,mpierr)
           endif
           if (lastya==iproc) then
             falo(:,:,:,ivar1:ivar2)=fbo(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(falo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastya, &
+            call MPI_IRECV(falo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastya, &
                 tolastya,MPI_COMM_GRID,irecv_rq_fromlastya,mpierr)
           endif
 !
           if (nextnextyb/=iproc) then
-            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,nextnextyb, &
+            call MPI_ISEND(fbo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,nextnextyb, &
                 tolastlastya,MPI_COMM_GRID,isend_rq_tonextnextyb,mpierr)
           endif
           if (lastlastya==iproc) then
             falolo(:,:,:,ivar1:ivar2)=fbo(:,:,:,ivar1:ivar2)
           else
-            call MPI_IRECV(falolo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision,lastlastya, &
+            call MPI_IRECV(falolo(:,:,:,ivar1:ivar2),nbufx_gh,mpi_precision_comm,lastlastya, &
                 tolastlastya,MPI_COMM_GRID,irecv_rq_fromlastlastya,mpierr)
           endif
 !
@@ -2889,7 +2891,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  20-jul-05/tobi: use non-blocking MPI calls
 !
       integer :: mrad,idir
-      real, dimension(mx,mz) :: Qrecv_zx
+      real(KIND=rkind_comm), dimension(mx,mz) :: Qrecv_zx
       integer :: isource
       integer, dimension(MPI_STATUS_SIZE) :: irecv_zx
 !
@@ -2904,7 +2906,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_RECV(Qrecv_zx,mx*mz,mpi_precision,isource,Qtag_zx+idir, &
+      call MPI_RECV(Qrecv_zx,mx*mz,mpi_precision_comm,isource,Qtag_zx+idir, &
                     MPI_COMM_GRID,irecv_zx,mpierr)
 !
     endsubroutine radboundary_zx_recv
@@ -2917,7 +2919,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  20-jul-05/tobi: use non-blocking MPI calls
 !
       integer :: nrad,idir
-      real, dimension(mx,my) :: Qrecv_xy
+      real(KIND=rkind_comm), dimension(mx,my) :: Qrecv_xy
       integer :: isource
       integer, dimension(MPI_STATUS_SIZE) :: irecv_xy
 !
@@ -2932,7 +2934,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_RECV(Qrecv_xy,mx*my,mpi_precision,isource,Qtag_xy+idir, &
+      call MPI_RECV(Qrecv_xy,mx*my,mpi_precision_comm,isource,Qtag_xy+idir, &
                     MPI_COMM_GRID,irecv_xy,mpierr)
 !
     endsubroutine radboundary_xy_recv
@@ -2947,7 +2949,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  14-apr-22/felipe: adapted from radboundary_xy_recv
 !
       integer :: lrad,idir
-      real, dimension(my,mz) :: Qrecv_yz
+      real(KIND=rkind_comm), dimension(my,mz) :: Qrecv_yz
       integer :: isource
       integer, dimension(MPI_STATUS_SIZE) :: irecv_yz
 !
@@ -2962,7 +2964,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_RECV(Qrecv_yz,my*mz,mpi_precision,isource,Qtag_yz+idir, &
+      call MPI_RECV(Qrecv_yz,my*mz,mpi_precision_comm,isource,Qtag_yz+idir, &
                     MPI_COMM_GRID,irecv_yz,mpierr)
 !
     endsubroutine radboundary_yz_recv
@@ -2977,7 +2979,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !   2-jun-15/MR: corrected parameters of MPI_SEND (blocking!)
 !
       integer :: mrad,idir
-      real, dimension(mx,mz) :: Qsend_zx
+      real(KIND=rkind_comm), dimension(mx,mz) :: Qsend_zx
       integer :: idest
 !
 !  Identifier
@@ -2991,7 +2993,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_SEND(Qsend_zx,mx*mz,mpi_precision,idest,Qtag_zx+idir, &
+      call MPI_SEND(Qsend_zx,mx*mz,mpi_precision_comm,idest,Qtag_zx+idir, &
                     MPI_COMM_GRID,mpierr)
 !
     endsubroutine radboundary_zx_send
@@ -3005,7 +3007,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !   2-jun-15/MR: corrected parameters of MPI_SEND (blocking!)
 !
       integer, intent(in) :: nrad,idir
-      real, dimension(mx,my) :: Qsend_xy
+      real(KIND=rkind_comm), dimension(mx,my) :: Qsend_xy
       integer :: idest
 !
 !  Identifier
@@ -3019,7 +3021,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_SEND(Qsend_xy,mx*my,mpi_precision,idest,Qtag_xy+idir, &
+      call MPI_SEND(Qsend_xy,mx*my,mpi_precision_comm,idest,Qtag_xy+idir, &
                     MPI_COMM_GRID,mpierr)
 !
     endsubroutine radboundary_xy_send
@@ -3036,7 +3038,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  14-apr-22/felipe: adapted from radboundary_xy_send
 !
       integer, intent(in) :: lrad,idir
-      real, dimension(my,mz) :: Qsend_yz
+      real(KIND=rkind_comm), dimension(my,mz) :: Qsend_yz
       integer :: idest
 !
 !  Identifier
@@ -3050,7 +3052,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_SEND(Qsend_yz,my*mz,mpi_precision,idest,Qtag_yz+idir, &
+      call MPI_SEND(Qsend_yz,my*mz,mpi_precision_comm,idest,Qtag_yz+idir, &
                     MPI_COMM_GRID,mpierr)
 !
     endsubroutine radboundary_yz_send
@@ -3063,7 +3065,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  17-nov-14/axel: adapted from radboundary_zx_sendrecv
 !
       integer, intent(in) :: lrad,idir
-      real, dimension(my,mz) :: Qsend_yz,Qrecv_yz
+      real(KIND=rkind_comm), dimension(my,mz) :: Qsend_yz,Qrecv_yz
       integer :: idest,isource
       integer, dimension(MPI_STATUS_SIZE) :: isendrecv_yz
 !
@@ -3078,8 +3080,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_SENDRECV(Qsend_yz,my*mz,mpi_precision,idest,Qtag_yz+idir, &
-                        Qrecv_yz,my*mz,mpi_precision,isource,Qtag_yz+idir, &
+      call MPI_SENDRECV(Qsend_yz,my*mz,mpi_precision_comm,idest,Qtag_yz+idir, &
+                        Qrecv_yz,my*mz,mpi_precision_comm,isource,Qtag_yz+idir, &
                         MPI_COMM_GRID,isendrecv_yz,mpierr)
 !
     endsubroutine radboundary_yz_sendrecv
@@ -3091,7 +3093,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  04-aug-03/tobi: coded
 !
       integer, intent(in) :: mrad,idir
-      real, dimension(mx,mz) :: Qsend_zx,Qrecv_zx
+      real(KIND=rkind_comm), dimension(mx,mz) :: Qsend_zx,Qrecv_zx
       integer :: idest,isource
       integer, dimension(MPI_STATUS_SIZE) :: isendrecv_zx
 !
@@ -3106,8 +3108,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI call
 !
-      call MPI_SENDRECV(Qsend_zx,mx*mz,mpi_precision,idest,Qtag_zx+idir, &
-                        Qrecv_zx,mx*mz,mpi_precision,isource,Qtag_zx+idir, &
+      call MPI_SENDRECV(Qsend_zx,mx*mz,mpi_precision_comm,idest,Qtag_zx+idir, &
+                        Qrecv_zx,mx*mz,mpi_precision_comm,isource,Qtag_zx+idir, &
                         MPI_COMM_GRID,isendrecv_zx,mpierr)
 !
     endsubroutine radboundary_zx_sendrecv
@@ -3120,8 +3122,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  17-nov-14/axel: adapted from radboundary_zx_periodic_ray
 !
-      real, dimension(ny,nz), intent(in) :: Qrad_yz,tau_yz
-      real, dimension(ny,nz,0:nprocx-1), intent(out) :: Qrad_yz_all,tau_yz_all
+      real(KIND=rkind_comm), dimension(ny,nz), intent(in) :: Qrad_yz,tau_yz
+      real(KIND=rkind_comm), dimension(ny,nz,0:nprocx-1), intent(out) :: Qrad_yz_all,tau_yz_all
 !
 !  Identifier
 !
@@ -3129,10 +3131,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI calls
 !
-      call MPI_ALLGATHER(tau_yz,ny*nz,mpi_precision,tau_yz_all,ny*nz,mpi_precision, &
+      call MPI_ALLGATHER(tau_yz,ny*nz,mpi_precision_comm,tau_yz_all,ny*nz,mpi_precision, &
                          MPI_COMM_XBEAM,mpierr)
 !
-      call MPI_ALLGATHER(Qrad_yz,ny*nz,mpi_precision,Qrad_yz_all,ny*nz,mpi_precision, &
+      call MPI_ALLGATHER(Qrad_yz,ny*nz,mpi_precision_comm,Qrad_yz_all,ny*nz,mpi_precision, &
                          MPI_COMM_XBEAM,mpierr)
 !
     endsubroutine radboundary_yz_periodic_ray
@@ -3145,8 +3147,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  19-jul-05/tobi: rewritten
 !
-      real, dimension(nx,nz), intent(in) :: Qrad_zx,tau_zx
-      real, dimension(nx,nz,0:nprocy-1), intent(out) :: Qrad_zx_all,tau_zx_all
+      real(KIND=rkind_comm), dimension(nx,nz), intent(in) :: Qrad_zx,tau_zx
+      real(KIND=rkind_comm), dimension(nx,nz,0:nprocy-1), intent(out) :: Qrad_zx_all,tau_zx_all
       integer(kind=MPI_INTEGER_KIND), parameter :: count=nx*nz
 !
 !  Identifier
@@ -3155,10 +3157,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI calls
 !
-      call MPI_ALLGATHER(tau_zx,count,mpi_precision,tau_zx_all,count,mpi_precision, &
+      call MPI_ALLGATHER(tau_zx,count,mpi_precision_comm,tau_zx_all,count,mpi_precision, &
           MPI_COMM_YBEAM,mpierr)
 !
-      call MPI_ALLGATHER(Qrad_zx,count,mpi_precision,Qrad_zx_all,count,mpi_precision, &
+      call MPI_ALLGATHER(Qrad_zx,count,mpi_precision_comm,Qrad_zx_all,count,mpi_precision, &
           MPI_COMM_YBEAM,mpierr)
 !
     endsubroutine radboundary_zx_periodic_ray
@@ -3173,18 +3175,18 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  chandru 09-nov-26: with Claude Sonnet 5.5
 !
       integer, intent(in) :: n
-      real, dimension(*), intent(in) :: QY,tauY,QXa,tauXa
+      real(KIND=rkind_comm), dimension(*), intent(in) :: QY,tauY,QXa,tauXa
       logical, intent(in) :: lanti
-      real, dimension(*), intent(out) :: QYall,tauYall,QXall,tauXall
-      real, dimension(4*n) :: bval_send
-      real, dimension(4*n,0:nprocx-1) :: bval_recv
+      real(KIND=rkind_comm), dimension(*), intent(out) :: QYall,tauYall,QXall,tauXall
+      real(KIND=rkind_comm), dimension(4*n) :: bval_send
+      real(KIND=rkind_comm), dimension(4*n,0:nprocx-1) :: bval_recv
       integer :: comm, k
 !
       bval_send(1:n)=QY(1:n);        bval_send(n+1:2*n)=tauY(1:n)
       bval_send(2*n+1:3*n)=QXa(1:n); bval_send(3*n+1:4*n)=tauXa(1:n)
       comm=MPI_COMM_XYBEAM
       if (lanti) comm=MPI_COMM_XYBEAM_M
-      call MPI_ALLGATHER(bval_send,4*n,mpi_precision,bval_recv,4*n,mpi_precision,comm,mpierr)
+      call MPI_ALLGATHER(bval_send,4*n,mpi_precision_comm,bval_recv,4*n,mpi_precision,comm,mpierr)
       do k=0,nprocx-1
         QYall(k*n+1:(k+1)*n)  =bval_recv(1:n,k)
         tauYall(k*n+1:(k+1)*n)=bval_recv(n+1:2*n,k)
@@ -3196,20 +3198,20 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !***********************************************************************
     subroutine radboundary_ybeam_shift(sendbuf,recvbuf,n,idir)
 !
-!  Send sendbuf(1:n) to the core ipy+idir and receive recvbuf from ipy-idir (periodic in ipy, same ipx,ipz).
+!  Send sendbuf(1:n) to the proc ipy+idir and receive recvbuf from ipy-idir (periodic in ipy, same ipx,ipz).
 !
 !  chandru 09-nov-26: with Claude Sonnet 5.5
 !
       integer, intent(in) :: n,idir
-      real, dimension(n), intent(in) :: sendbuf
-      real, dimension(n), intent(out) :: recvbuf
+      real(KIND=rkind_comm), dimension(n), intent(in) :: sendbuf
+      real(KIND=rkind_comm), dimension(n), intent(out) :: recvbuf
       integer, dimension(MPI_STATUS_SIZE) :: stat
       integer :: dest,src
 !
       dest=modulo(ipy+idir,nprocy)
       src =modulo(ipy-idir,nprocy)
-      call MPI_SENDRECV(sendbuf,n,mpi_precision,dest,311, &
-                        recvbuf,n,mpi_precision,src ,311, MPI_COMM_YBEAM,stat,mpierr)
+      call MPI_SENDRECV(sendbuf,n,mpi_precision_comm,dest,311, &
+                        recvbuf,n,mpi_precision_comm,src ,311, MPI_COMM_YBEAM,stat,mpierr)
 !
     endsubroutine radboundary_ybeam_shift
 !***********************************************************************
@@ -6550,10 +6552,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
         nbufy=nx*nghost*(nghost+1)*3
 !
-        call MPI_IRECV(ubufyi,nbufy,mpi_precision,yuneigh,tolowy,MPI_COMM_GRID,irecv_rq_fromuppy,mpierr)
-        call MPI_IRECV(lbufyi,nbufy,mpi_precision,ylneigh,touppy,MPI_COMM_GRID,irecv_rq_fromlowy,mpierr)
-        call MPI_ISEND(lbufyo,nbufy,mpi_precision,ylneigh,tolowy,MPI_COMM_GRID,isend_rq_tolowy,mpierr)
-        call MPI_ISEND(ubufyo,nbufy,mpi_precision,yuneigh,touppy,MPI_COMM_GRID,isend_rq_touppy,mpierr)
+        call MPI_IRECV(ubufyi,nbufy,mpi_precision_comm,yuneigh,tolowy,MPI_COMM_GRID,irecv_rq_fromuppy,mpierr)
+        call MPI_IRECV(lbufyi,nbufy,mpi_precision_comm,ylneigh,touppy,MPI_COMM_GRID,irecv_rq_fromlowy,mpierr)
+        call MPI_ISEND(lbufyo,nbufy,mpi_precision_comm,ylneigh,tolowy,MPI_COMM_GRID,isend_rq_tolowy,mpierr)
+        call MPI_ISEND(ubufyo,nbufy,mpi_precision_comm,yuneigh,touppy,MPI_COMM_GRID,isend_rq_touppy,mpierr)
 !
         call MPI_WAIT(irecv_rq_fromuppy,irecv_stat_fu,mpierr)
         call MPI_WAIT(irecv_rq_fromlowy,irecv_stat_fl,mpierr)
@@ -6580,10 +6582,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
         nbufx=nghost*size(f,2)*(nghost+1)*3
 !
-        call MPI_IRECV(ubufxi,nbufx,mpi_precision,xuneigh,tolowx,MPI_COMM_GRID,irecv_rq_fromuppx,mpierr)
-        call MPI_IRECV(lbufxi,nbufx,mpi_precision,xlneigh,touppx,MPI_COMM_GRID,irecv_rq_fromlowx,mpierr)
-        call MPI_ISEND(lbufxo,nbufx,mpi_precision,xlneigh,tolowx,MPI_COMM_GRID,isend_rq_tolowx,mpierr)
-        call MPI_ISEND(ubufxo,nbufx,mpi_precision,xuneigh,touppx,MPI_COMM_GRID,isend_rq_touppx,mpierr)
+        call MPI_IRECV(ubufxi,nbufx,mpi_precision_comm,xuneigh,tolowx,MPI_COMM_GRID,irecv_rq_fromuppx,mpierr)
+        call MPI_IRECV(lbufxi,nbufx,mpi_precision_comm,xlneigh,touppx,MPI_COMM_GRID,irecv_rq_fromlowx,mpierr)
+        call MPI_ISEND(lbufxo,nbufx,mpi_precision_comm,xlneigh,tolowx,MPI_COMM_GRID,isend_rq_tolowx,mpierr)
+        call MPI_ISEND(ubufxo,nbufx,mpi_precision_comm,xuneigh,touppx,MPI_COMM_GRID,isend_rq_touppx,mpierr)
 !
         call MPI_WAIT(irecv_rq_fromuppx,irecv_stat_fu,mpierr)
         call MPI_WAIT(irecv_rq_fromlowx,irecv_stat_fl,mpierr)
@@ -6624,10 +6626,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
         nbufy = nx * nghost
 !
-        call MPI_IRECV (ubufyi, nbufy, mpi_precision, yuneigh, tolowy, MPI_COMM_GRID, irecv_rq_fromuppy, mpierr)
-        call MPI_IRECV (lbufyi, nbufy, mpi_precision, ylneigh, touppy, MPI_COMM_GRID, irecv_rq_fromlowy, mpierr)
-        call MPI_ISEND (lbufyo, nbufy, mpi_precision, ylneigh, tolowy, MPI_COMM_GRID, isend_rq_tolowy, mpierr)
-        call MPI_ISEND (ubufyo, nbufy, mpi_precision, yuneigh, touppy, MPI_COMM_GRID, isend_rq_touppy, mpierr)
+        call MPI_IRECV (ubufyi, nbufy, mpi_precision_comm, yuneigh, tolowy, MPI_COMM_GRID, irecv_rq_fromuppy, mpierr)
+        call MPI_IRECV (lbufyi, nbufy, mpi_precision_comm, ylneigh, touppy, MPI_COMM_GRID, irecv_rq_fromlowy, mpierr)
+        call MPI_ISEND (lbufyo, nbufy, mpi_precision_comm, ylneigh, tolowy, MPI_COMM_GRID, isend_rq_tolowy, mpierr)
+        call MPI_ISEND (ubufyo, nbufy, mpi_precision_comm, yuneigh, touppy, MPI_COMM_GRID, isend_rq_touppy, mpierr)
 !
         call MPI_WAIT (irecv_rq_fromuppy, irecv_stat_fu, mpierr)
         call MPI_WAIT (irecv_rq_fromlowy, irecv_stat_fl, mpierr)
@@ -6654,10 +6656,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
         nbufx = nghost * size(data,2)
 !
-        call MPI_IRECV (ubufxi, nbufx, mpi_precision, xuneigh, tolowx, MPI_COMM_GRID, irecv_rq_fromuppx, mpierr)
-        call MPI_IRECV (lbufxi, nbufx, mpi_precision, xlneigh, touppx, MPI_COMM_GRID, irecv_rq_fromlowx, mpierr)
-        call MPI_ISEND (lbufxo, nbufx, mpi_precision, xlneigh, tolowx, MPI_COMM_GRID, isend_rq_tolowx, mpierr)
-        call MPI_ISEND (ubufxo, nbufx, mpi_precision, xuneigh, touppx, MPI_COMM_GRID, isend_rq_touppx, mpierr)
+        call MPI_IRECV (ubufxi, nbufx, mpi_precision_comm, xuneigh, tolowx, MPI_COMM_GRID, irecv_rq_fromuppx, mpierr)
+        call MPI_IRECV (lbufxi, nbufx, mpi_precision_comm, xlneigh, touppx, MPI_COMM_GRID, irecv_rq_fromlowx, mpierr)
+        call MPI_ISEND (lbufxo, nbufx, mpi_precision_comm, xlneigh, tolowx, MPI_COMM_GRID, isend_rq_tolowx, mpierr)
+        call MPI_ISEND (ubufxo, nbufx, mpi_precision_comm, xuneigh, touppx, MPI_COMM_GRID, isend_rq_touppx, mpierr)
 !
         call MPI_WAIT (irecv_rq_fromuppx, irecv_stat_fu, mpierr)
         call MPI_WAIT (irecv_rq_fromlowx, irecv_stat_fl, mpierr)
@@ -6701,11 +6703,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
         nbuf=nghost*3
 !
-        call MPI_IRECV(ubufi,nbuf,mpi_precision,MPI_COMM_GRID,irecv_rq_fromuppz,mpierr)
-        call MPI_IRECV(lbufi,nbuf,mpi_precision,MPI_COMM_GRID,irecv_rq_fromlowz,mpierr)
+        call MPI_IRECV(ubufi,nbuf,mpi_precision_comm,MPI_COMM_GRID,irecv_rq_fromuppz,mpierr)
+        call MPI_IRECV(lbufi,nbuf,mpi_precision_comm,MPI_COMM_GRID,irecv_rq_fromlowz,mpierr)
 !
-        call MPI_ISEND(lbufo,nbuf,mpi_precision,MPI_COMM_GRID,isend_rq_tolowz,mpierr)
-        call MPI_ISEND(ubufo,nbuf,mpi_precision,MPI_COMM_GRID,isend_rq_touppz,mpierr)
+        call MPI_ISEND(lbufo,nbuf,mpi_precision_comm,MPI_COMM_GRID,isend_rq_tolowz,mpierr)
+        call MPI_ISEND(ubufo,nbuf,mpi_precision_comm,MPI_COMM_GRID,isend_rq_touppz,mpierr)
 !
         call MPI_WAIT(irecv_rq_fromuppz,irecv_stat_fu,mpierr)
         call MPI_WAIT(irecv_rq_fromlowz,irecv_stat_fl,mpierr)
@@ -11214,7 +11216,7 @@ endif
 
       real, contiguous, dimension(:,:,:,:), intent(IN) :: f
       integer,                  intent(IN) :: ivar1, ivar2, pos, type
-      real, dimension(:,:,:,:), intent(OUT):: buffer
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(OUT):: buffer
 
       integer :: nth, nph, i, j, iv, ive, ibuf, jbuf
       logical :: ltransp
