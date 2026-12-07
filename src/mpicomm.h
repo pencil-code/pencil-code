@@ -448,7 +448,7 @@
 
   character(LEN=4), public :: cyinyang=' '
 
-  integer :: mpi_precision, MPI_CMPLX, MPI_2FLOAT
+  integer :: mpi_precision, mpi_precision_comm, MPI_CMPLX, MPI_2FLOAT
 
 !$omp threadprivate(MPI_COMM_GRID, MPI_COMM_PENCIL, MPI_COMM_XBEAM, MPI_COMM_YBEAM, MPI_COMM_ZBEAM, &
 !$omp MPI_COMM_XYPLANE, MPI_COMM_XZPLANE, MPI_COMM_YZPLANE, MPI_COMM_RSLICE, MPI_COMM_XYBEAM, MPI_COMM_XYBEAM_M)

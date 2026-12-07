@@ -151,6 +151,7 @@ PARTICLES_MASS        = noparticles_mass
 # Single vs. double precision.
 #
 REAL_PRECISION = default
+REAL_PRECISION_COMM = default
 #
 # Multithreading.
 #
@@ -243,6 +244,19 @@ include Makefile.local
 ifeq ($(filter clean cleann cleanall distclean,$(target)),)
 include Makefile.inc
 endif
+#
+ifeq ($(REAL_PRECISION),double)
+  ifeq ($(REAL_PRECISION_COMM),single)
+    $(shell bash -c 'cp -f general.inc general.local.inc')
+  else
+    REAL_PRECISION_COMM = $(REAL_PRECISION)
+    $(shell bash -c 'rm general.local.inc')
+  endif
+else
+  REAL_PRECISION_COMM = single
+  $(shell bash -c 'rm general.local.inc')
+endif
+$(shell bash -c 'touch --reference=$(PENCIL_HOME)/src/general.inc general.local.inc')
 #
 # Fortran 2018 standard compilation settings.
 #
@@ -3669,7 +3683,7 @@ buildinfo:
 #	    -e "PARTICLES_POTENTIAL='$(PARTICLES_POTENTIAL)';" \
 #
 cparam.inc cparam_pencils.inc: Makefile.src Makefile.local cparam.local scripts/mkcparam $(preprocess)
-	scripts/mkcparam $(MKCPARAM_FLAGS) --num-special=$(SPECIAL_MULT) $(preprocess)
+	scripts/mkcparam $(MKCPARAM_FLAGS) --num-special=$(SPECIAL_MULT) --rkind-comm=$(REAL_PRECISION_COMM) $(preprocess)
 
 #
 cparam.o:  cparam.f90 cparam.local cparam.inc cparam_pencils.inc

@@ -30,7 +30,7 @@ contains
       type(ind_coeffs),         intent(IN) :: indcoeffs
       integer,                  intent(IN) :: ith, iph, i2buf, i3buf
       real, dimension(:,:,:,:), intent(IN) :: f
-      real, dimension(:,:,:,:), intent(OUT):: buffer
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(OUT):: buffer
 
       if (lroot) &
         print*, 'bilin_interp: not implemented in Fortran 95'
@@ -52,7 +52,7 @@ contains
       type(ind_coeffs),         intent(IN) :: indcoeffs
       integer,                  intent(IN) :: ith, iph, i2buf, i3buf
       real, dimension(:,:,:,:), intent(IN) :: f
-      real, dimension(:,:,:,:), intent(OUT):: buffer
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(OUT):: buffer
 
       if (lroot) &
         print*, 'bilin_interp: not implemented in Fortran 95'
@@ -71,7 +71,7 @@ contains
 !
 !  20-dec-15/MR: coded
 !
-      real, dimension(:,:,:),          intent(IN) :: thphprime
+      real(KIND=rkind_comm), dimension(:,:,:), intent(IN) :: thphprime
       type(ind_coeffs),                intent(OUT):: indcoeffs
       integer,                         intent(IN) :: itype
       integer,               optional, intent(IN) :: ngap
@@ -86,7 +86,7 @@ contains
 
       indcoeffs%inds=0
       indcoeffs%coeffs=0.
-      call keep_compiler_quiet(thphprime)
+      !!!call keep_compiler_quiet(thphprime)
       call keep_compiler_quiet(itype,ngap)
       call keep_compiler_quiet(th_range)
       call keep_compiler_quiet(indcoeffs%inds)

@@ -718,9 +718,9 @@ if (abs(sum-1.) > 1.e-5) print*, 'iproc_world, sum=', iproc_world, sum
       use General, only: find_index_range_hill, notanumber, itoa
       use Cdata,   only: m2,n2,ny, nz, y, z, dy, dz, lfirst_proc_y, lfirst_proc_z, nghost, &
                          llast_proc_y, llast_proc_z, lroot, iproc, lyang, lstart
-      use Cparam,  only: m1,n1,BILIN, BIQUAD, BICUB, QUADSPLINE, BIQUIN
+      use Cparam,  only: m1,n1,BILIN, BIQUAD, BICUB, QUADSPLINE, BIQUIN, rkind_comm
 
-      real, dimension(:,:,:),          intent(IN)   :: thphprime
+      real(KIND=rkind_comm), dimension(:,:,:),intent(IN) :: thphprime
       type(ind_coeffs),                intent(OUT)  :: indcoeffs
       integer,                         intent(IN)   :: itype
       integer, dimension(2), optional, intent(OUT)  :: th_range

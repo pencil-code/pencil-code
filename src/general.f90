@@ -54,7 +54,7 @@ module General
   public :: yy_transform_strip, yy_transform_strip_other, yin2yang_coors
   public :: transform_thph_yy, transform_thph_yy_other, merge_yin_yang
   public :: copy_kinked_strip_z, copy_kinked_strip_y, reset_triangle
-  public :: transpose_mn
+  public :: transpose_mn,transpose_mn_commbuf_def,transpose_mn_commbuf
   public :: invalid, notanumber
   public :: reduce_grad_dim
   public :: meshgrid
@@ -70,11 +70,13 @@ module General
   public :: point_and_get_size, allocate_using_dims
 !$ public :: signal_wait, signal_send, signal_init, get_cpu, set_cpu, omp_single
   public :: string_to_enum
+
   interface string_to_enum
     module procedure string_to_enum_scalar
     module procedure string_to_enum_1d
     module procedure string_to_enum_2d 
   endinterface
+
   public :: idiv
 !
 !  State and default generator of random numbers.
@@ -197,6 +199,14 @@ module General
     module procedure notanumber_5
   endinterface
 !
+  interface reset_triangle
+    module procedure reset_triangle_def
+  endinterface
+!
+  interface transpose_mn
+    module procedure transpose_mn_def
+  endinterface
+!
   interface meshgrid
     module procedure meshgrid_2d
     module procedure meshgrid_3d
@@ -231,6 +241,8 @@ module General
     module procedure allocate_using_dims_3d
     module procedure allocate_using_dims_4d
   end interface
+
+  include "general.local.inc"
 !
 !  TP: structures holding array dimensions
 !  used with pointers with size info
@@ -5157,7 +5169,7 @@ endfunction
       use Cdata, only: costh,sinth,cosph,sinph
 
       integer,               intent(IN) :: ith1,ith2,iph1,iph2
-      real, dimension(:,:,:),intent(OUT):: thphprime
+      real(KIND=rkind_comm), dimension(:,:,:),intent(OUT):: thphprime
       integer, optional,     intent(IN) :: iph_shift_, ith_shift_
 
       integer :: i,j,itp,jtp,iph_shift,ith_shift,ii,jj,ishift,jshift
@@ -5226,7 +5238,7 @@ endfunction
 ! 25-oct-18/PABourdin: entry yy_transform_strip_other removed and simplified code
 !
       real, dimension(:),    intent(IN) :: th,ph
-      real, dimension(:,:,:),intent(OUT):: thphprime
+      real(KIND=rkind_comm), dimension(:,:,:),intent(OUT):: thphprime
       integer, optional,     intent(IN) :: iph_shift_, ith_shift_
 
       integer :: i,j,itp,jtp,iph_shift,ith_shift,ii,jj,ishift,jshift
@@ -5288,7 +5300,7 @@ endfunction
 !
       use Cdata, only: iproc, iproc_world
 
-      real, dimension(:,:,:,:), intent(IN)   :: source
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(IN) :: source
       real, dimension(:,:,:,:), intent(INOUT):: dest
       integer,                  intent(IN)   :: len_cut,jstart_,j,shift
       logical,                  intent(IN)   :: leftright
@@ -5341,7 +5353,7 @@ if (notanumber(source(:,1:len_cut,1:nghost,j))) print*, 'source(:,1:len_cut,1:ng
 !
       use Cdata, only: iproc, iproc_world
 
-      real, dimension(:,:,:,:), intent(IN)   :: source
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(IN) :: source
       real, dimension(:,:,:,:), intent(INOUT):: dest
       integer,                  intent(IN)   :: len_cut,istart_,j,shift
       logical,                  intent(IN)   :: leftright
@@ -5393,7 +5405,7 @@ if (notanumber(source(:,1:nghost,1:len_cut,j))) print*, 'source(:,1:nghost,1:len
 !
       use Cdata, only: iproc, iproc_world
 
-      real, dimension(:,:,:), intent(IN)   :: source
+      real(KIND=rkind_comm), dimension(:,:,:), intent(IN) :: source
       real, dimension(:,:,:), intent(INOUT):: dest
       integer,                intent(INOUT):: i1, i2, j1, j2
       integer,                intent(IN)   :: ishift_, jshift_
@@ -5437,7 +5449,7 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
 !
     endsubroutine copy_with_shift
 !***********************************************************************
-    subroutine reset_triangle(i1,i2,j1,j2,f)
+    subroutine reset_triangle_def(i1,i2,j1,j2,f)
 !
 !  Sets triangular area of float array f, defined by i1,i2,j1,j2, to zero.
 !  "Right angle" of triangle is at (i1,j1).
@@ -5459,7 +5471,31 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
         enddo
       enddo
 
-    endsubroutine reset_triangle
+    endsubroutine reset_triangle_def
+!***********************************************************************
+    subroutine reset_triangle_commbuf(i1,i2,j1,j2,f)
+!
+!  Sets triangular area of float array f, defined by i1,i2,j1,j2, to zero.
+!  "Right angle" of triangle is at (i1,j1).
+!
+!  28-jan-2019/MR: coded
+!
+    integer,                intent(IN) :: i1,i2,j1,j2
+    real(KIND=rkind_comm), dimension(:,:,:), intent(OUT):: f
+
+    integer :: istep, jstep, i, j
+
+      istep = sign(1,i2-i1); jstep = sign(1,j2-j1)
+
+      do i=i1,i2,istep
+        do j=j1,j2,jstep
+          if ( jstep*(j-j2)+istep*(i-i1) <= 0 ) then
+            f(:,i,j)=0.
+          endif
+        enddo
+      enddo
+
+    endsubroutine reset_triangle_commbuf
 !***********************************************************************
     subroutine reset_triangle_inds(i1,i2,j1,j2,inds_arr)
 !
@@ -5581,7 +5617,7 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
 
     endsubroutine transform_thph_yy_other
 !***********************************************************************
-    subroutine transpose_mn(a,b,ladd)
+    subroutine transpose_mn_def(a,b,ladd)
 !
 !  Transpose mxn pencil array, b=transpose(a), on pencil arrays.
 !
@@ -5613,7 +5649,76 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
         enddo
       enddo
 !
-    endsubroutine transpose_mn
+    endsubroutine transpose_mn_def
+!***********************************************************************
+    subroutine transpose_mn_commbuf(a,b,ladd)
+!
+!  Transpose mxn pencil array, b=transpose(a), on pencil arrays.
+!
+!   7-aug-10/dhruba: coded
+!
+      use Cdata, only: lroot
+!
+      real(KIND=rkind_comm), dimension(:,:,:) :: a,b
+      logical, optional :: ladd
+!
+      intent(in) :: a
+      intent(out) :: b
+      integer :: i,j
+      logical :: ladd_
+!
+      if (size(a,2)/=size(b,3) .or. size(a,3)/=size(b,2)) then
+        if (lroot) print*, 'ERROR -- transpose_mn: inconsistent dimensions of a and b!'
+        stop
+      endif
+
+      ladd_=loptest(ladd)
+      do i=1,size(b,2)
+        do j=1,size(b,3)
+          if (ladd_) then
+            b(:,i,j)=b(:,i,j)+a(:,j,i)
+          else
+            b(:,i,j)=a(:,j,i)
+          endif
+        enddo
+      enddo
+!
+    endsubroutine transpose_mn_commbuf
+!***********************************************************************
+    subroutine transpose_mn_commbuf_def(a,b,ladd)
+!
+!  Transpose mxn pencil array, b=transpose(a), on pencil arrays.
+!
+!   7-aug-10/dhruba: coded
+!
+      use Cdata, only: lroot
+!
+      real(KIND=rkind_comm), dimension(:,:,:) :: a
+      real, dimension(:,:,:) :: b
+      logical, optional :: ladd
+!
+      intent(in) :: a
+      intent(out) :: b
+      integer :: i,j
+      logical :: ladd_
+!
+      if (size(a,2)/=size(b,3) .or. size(a,3)/=size(b,2)) then
+        if (lroot) print*, 'ERROR -- transpose_mn: inconsistent dimensions of a and b!'
+        stop
+      endif
+
+      ladd_=loptest(ladd)
+      do i=1,size(b,2)
+        do j=1,size(b,3)
+          if (ladd_) then
+            b(:,i,j)=b(:,i,j)+a(:,j,i)
+          else
+            b(:,i,j)=a(:,j,i)
+          endif
+        enddo
+      enddo
+!
+    endsubroutine transpose_mn_commbuf_def
 !***********************************************************************
     elemental logical function is_invalid(data)
 !
@@ -5715,6 +5820,18 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
 !
     endfunction isnan
 !***********************************************************************
+    elemental logical function isnan_comm(x)
+!
+!  Check if x is Inf or NaN.
+!
+!  07-oct-20/ccyang: coded
+!
+      real(KIND=rkind_comm), intent(in) :: x
+!
+      isnan_comm = x > huge_real .or. x /= x
+!
+    endfunction isnan_comm
+!***********************************************************************
     pure logical function notanumber_0(f)
 !
 !  Check for NaN or Inf values.
@@ -5792,6 +5909,84 @@ if (notanumber(source(:,is,js))) print*, 'source(:,is,js): iproc,j=', iproc, ipr
       notanumber_5 = any(isnan(f))
 !
     endfunction notanumber_5
+!***********************************************************************
+    pure logical function notanumber_0_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), intent(in) :: f
+!
+      notanumber_0_commbuf = isnan_comm(f)
+!
+    endfunction notanumber_0_commbuf
+!***********************************************************************
+    pure logical function notanumber_1_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), dimension(:), intent(in) :: f
+!
+      notanumber_1_commbuf = any(isnan_comm(f))
+!
+    endfunction notanumber_1_commbuf
+!***********************************************************************
+    pure logical function notanumber_2_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), dimension(:,:), intent(in) :: f
+!
+      notanumber_2_commbuf = any(isnan_comm(f))
+!
+    endfunction notanumber_2_commbuf
+!***********************************************************************
+    pure logical function notanumber_3_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), dimension(:,:,:), intent(in) :: f
+!
+      notanumber_3_commbuf = any(isnan_comm(f))
+!
+    endfunction notanumber_3_commbuf
+!***********************************************************************
+    pure logical function notanumber_4_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(in) :: f
+!
+      notanumber_4_commbuf = any(isnan_comm(f))
+!
+    endfunction notanumber_4_commbuf
+!***********************************************************************
+    pure logical function notanumber_5_commbuf(f)
+!
+!  Check for NaN or Inf values.
+!
+!  22-Jul-11/sven+philippe: coded
+!  07-oct-20/ccyang: revised
+!
+      real(KIND=rkind_comm), dimension(:,:,:,:,:), intent(in) :: f
+!
+      notanumber_5_commbuf = any(isnan_comm(f))
+!
+    endfunction notanumber_5_commbuf
 !***********************************************************************
     subroutine reduce_grad_dim(g)
 !

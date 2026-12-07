@@ -661,7 +661,6 @@ module Radiation
 !***********************************************************************
     subroutine calcQ(f)
 
-
       real, dimension(mx,my,mz,mfarray) :: f
 !
       integer :: i,j,ij,k
@@ -1198,12 +1197,12 @@ module Radiation
       use Mpicomm, only: radboundary_yz_send, radboundary_yz_recv
       use Mpicomm, only: radboundary_zx_send, radboundary_zx_recv
 !
-      real, dimension (my,mz) :: emtau_yz=0, Qrad_yz=0
-      real, dimension (mx,mz) :: emtau_zx=0, Qrad_zx=0
-      real, dimension (mx,my) :: emtau_xy=0, Qrad_xy=0
-      real, dimension (my,mz) :: Qrecv_yz=0, Qsend_yz=0
-      real, dimension (mx,mz) :: Qrecv_zx=0, Qsend_zx=0
-      real, dimension (mx,my) :: Qrecv_xy=0, Qsend_xy=0
+      real(KIND=rkind_comm), dimension (my,mz) :: emtau_yz=0, Qrad_yz=0
+      real(KIND=rkind_comm), dimension (mx,mz) :: emtau_zx=0, Qrad_zx=0
+      real(KIND=rkind_comm), dimension (mx,my) :: emtau_xy=0, Qrad_xy=0
+      real(KIND=rkind_comm), dimension (my,mz) :: Qrecv_yz=0, Qsend_yz=0
+      real(KIND=rkind_comm), dimension (mx,mz) :: Qrecv_zx=0, Qsend_zx=0
+      real(KIND=rkind_comm), dimension (mx,my) :: Qrecv_xy=0, Qsend_xy=0
       logical :: all_yz,all_zx
 !
 !  Initially no boundaries are set.
@@ -1393,27 +1392,26 @@ module Radiation
                          radboundary_diagxy_periodic_ray,radboundary_ybeam_shift
       use Debug_IO, only: output
 !
-      real, dimension(ny,nz) :: Qrad_yz,tau_yz
-      real, dimension(nx,nz) :: Qrad_zx,tau_zx
+      real(KIND=rkind_comm), dimension(ny,nz) :: Qrad_yz,tau_yz
+      real(KIND=rkind_comm), dimension(nx,nz) :: Qrad_zx,tau_zx
       real, dimension(ny,nz) :: Qrad_tot_yz,tau_tot_yz,emtau1_tot_yz
       real, dimension(nx,nz) :: Qrad_tot_zx,tau_tot_zx,emtau1_tot_zx
-      real, dimension(ny,nz,0:nprocx-1) :: Qrad_yz_all,tau_yz_all
-      real, dimension(nx,nz,0:nprocy-1) :: Qrad_zx_all,tau_zx_all
+      real(KIND=rkind_comm), dimension(ny,nz,0:nprocx-1) :: Qrad_yz_all,tau_yz_all
+      real(KIND=rkind_comm), dimension(nx,nz,0:nprocy-1) :: Qrad_zx_all,tau_zx_all
       integer :: ipxstart,ipxstop,ipl
       integer :: ipystart,ipystop,ipm
 !  Diagonal rays: X = intrinsic values at the downstream x face (one per row), Y = at the downstream
 !  y face (one per column); first index runs along the sweep. Q0eff,taueff = X with the Y piece
 !  of the same processor folded in (see below). Qbot = heating rate for the y boundary.
-      real, dimension(ny,nz) :: QX,tauX,Q0eff,taueff
-      real, dimension(nx,nz) :: QY,tauY,Qbot
+      real(KIND=rkind_comm), dimension(ny,nz) :: QX,tauX,Q0eff,taueff
+      real(KIND=rkind_comm), dimension(nx,nz) :: QY,tauY,Qbot
       integer :: ii,mi
 !  nprocy>1 (nprocx=nprocy=P), see PQ_scratch/plan.md: gathers over the diagonal beam, indexed by beam rank = ipx.
-      real, dimension(ny,nz,0:nprocx-1) :: QYall,tYall,QXall,tXall
-      real, dimension(ny,nz) :: QXa,tXa,Q0_left,Qbotb,QYb,tYb,Q0_left_below
+      real(KIND=rkind_comm), dimension(ny,nz,0:nprocx-1) :: QYall,tYall,QXall,tXall
+      real(KIND=rkind_comm), dimension(ny,nz) :: QXa,tXa,Q0_left,QYb,tYb,Q0_left_below
       real, dimension(nz) :: Q0_corner,vc,tc,emc
-      real, dimension(3*ny*nz) :: bval_send,bval_recv
+      real(KIND=rkind_comm), dimension(3*ny*nz) :: bval_send,bval_recv
       integer :: kk,ik,sx,nn
-!
 !
 !  x-direction (axis rays along x only; the diagonal rays are treated below).
 !
@@ -1733,7 +1731,7 @@ module Radiation
 !   6-jul-03/axel+tobi: coded
 !  26-may-06/axel: added S+F and S-F to model interior more accurately
 !
-      real, dimension(my,mz), intent(out) :: Qrad0_yz
+      real(KIND=rkind_comm), dimension(my,mz), intent(out) :: Qrad0_yz
 !
 !  No incoming intensity.
 !
@@ -1768,7 +1766,7 @@ module Radiation
 !  6-jul-03/axel+tobi: coded
 !  26-may-06/axel: added S+F and S-F to model interior more accurately
 !
-      real, dimension(mx,mz), intent(out) :: Qrad0_zx
+      real(KIND=rkind_comm), dimension(mx,mz), intent(out) :: Qrad0_zx
 !
 !  No incoming intensity.
 !
@@ -1803,7 +1801,7 @@ module Radiation
 !  6-jul-03/axel+tobi: coded
 !  26-may-06/axel: added S+F and S-F to model interior more accurately
 !
-      real, dimension(mx,my), intent(out) :: Qrad0_xy
+      real(KIND=rkind_comm), dimension(mx,my), intent(out) :: Qrad0_xy
       real :: Irad_xy, fact
 !
 !  No incoming intensity.
