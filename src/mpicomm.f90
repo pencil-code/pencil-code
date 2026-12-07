@@ -1023,7 +1023,7 @@ module Mpicomm
 !  12-dec-17/MR: adaptations for fixing the gap problem: ngap counts the points
 !                which lie either in a y or a z gap.
 !
-      use General, only: yy_transform_strip, transpose_mn, itoa, reset_triangle, notanumber, transpose_mn_commbuf
+      use General, only: yy_transform_strip, transpose_mn, itoa, reset_triangle, notanumber
 
       real(KIND=rkind_comm), dimension(:,:,:) :: gridbuf_midy, gridbuf_midz, gridbuf_left, gridbuf_right
       real(KIND=rkind_comm), dimension(:,:,:), allocatable :: thphprime_strip_y, thphprime_strip_z, tmp
@@ -1292,7 +1292,7 @@ endif
             tmp=thphprime_strip_y
             deallocate(thphprime_strip_y)
             allocate(thphprime_strip_y(2,lenbuf,nghost))
-            call transpose_mn_commbuf(tmp,thphprime_strip_y)
+            call transpose_mn(tmp,thphprime_strip_y)
             deallocate(tmp)
           endif
 !if (lcorner_yz) print*, 'proc ',iproc_world,', sends thphprime_strip to ', yuneigh, &
@@ -1381,7 +1381,7 @@ endif
             tmp=thphprime_strip_y
             deallocate(thphprime_strip_y)
             allocate(thphprime_strip_y(2,lenbuf,nghost))
-            call transpose_mn_commbuf(tmp,thphprime_strip_y)
+            call transpose_mn(tmp,thphprime_strip_y)
             deallocate(tmp)
           endif
 !print*, 'at IRECV: proc ,',iproc_world,',  from ', yuneigh, size(gridbuf_midz,1), size(gridbuf_midz,2), size(gridbuf_midz,3)
@@ -1991,7 +1991,7 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
 !  20-dec-15/MR: modified for Yin-Yang grid
 !
       use General, only: transpose_mn, notanumber, copy_kinked_strip_z, copy_kinked_strip_y, &
-                         reset_triangle, notanumber,transpose_mn_commbuf_def
+                         reset_triangle, notanumber
 
       real, contiguous, dimension(:,:,:,:), intent(inout):: f
       integer, optional,                 intent(in)   :: ivar1_opt, ivar2_opt
@@ -2028,14 +2028,14 @@ if (notanumber(lbufyi(:,:,mz+1:,j))) print*, 'lbufyi(mz+1:): iproc,j=', iproc, i
                     call copy_kinked_strip_y(nzcut,my-nycut+2,lbufyi,f,j,-1,.true.)
                     call reset_triangle(1,my-nycut-nghost,1,mz-nzcut-nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn_commbuf_def( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,:nghost,j))   ! fill lower horizontal ghost strip
+                  call transpose_mn( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,:nghost,j))   ! fill lower horizontal ghost strip
                 elseif (llast_proc_z) then
                   if (lcutoff_corners) then
                     call copy_kinked_strip_y(nzcut,1,lbufyi,f,j,1,.false.)
                     call reset_triangle(1,my-nycut-nghost,mz,nzcut+1+nghost,f(:,:,:,j))
                   endif
 if (notanumber(f(:,:,:,j))) print*, 'f nach lbufyi: iproc,j=', iproc, iproc_world, j
-                  call transpose_mn_commbuf_def( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,n2+1:,j))   ! fill upper horizontal ghost strip
+                  call transpose_mn( lbufyi(:,:,zcornstart:,j), f(:,my-len_cornstrip_y+1:,n2+1:,j))   ! fill upper horizontal ghost strip
                 endif
               else
                 f(:,:m1-1,:,j)=lbufyi(:,:,:mz,j)
@@ -2056,13 +2056,13 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                     call copy_kinked_strip_y(nzcut,nycut-nghost,ubufyi,f,j,1,.true.)
                     call reset_triangle(my,nycut+1+nghost,1,mz-nzcut-nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn_commbuf_def( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,:nghost,j)) ! fill lower horizontal ghost strip
+                  call transpose_mn( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,:nghost,j)) ! fill lower horizontal ghost strip
                 elseif (llast_proc_z) then
                   if (lcutoff_corners) then
                     call copy_kinked_strip_y(nzcut,m2+1,ubufyi,f,j,-1,.false.)
                     call reset_triangle(my,nycut+1+nghost,mz,nzcut+1+nghost,f(:,:,:,j))
                   endif
-                  call transpose_mn_commbuf_def( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,n2+1:,j)) ! fill upper horizontal ghost strip
+                  call transpose_mn( ubufyi(:,:,zcornstart:,j), f(:,1:len_cornstrip_y,n2+1:,j)) ! fill upper horizontal ghost strip
                 endif
               else
                 f(:,m2+1:,:,j)=ubufyi(:,:,:mz,j)
@@ -2110,11 +2110,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                 if (lfirst_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,mz-nzcut+2,lbufzi,f,j,-1,.true.,ladd_=.true.)
 ! fill left vertical ghost strip
-                  call transpose_mn_commbuf_def( lbufzi(:,ycornstart:,:,j), f(:,:nghost,mz-len_cornstrip_z+1:,j),ladd=.true.)
+                  call transpose_mn( lbufzi(:,ycornstart:,:,j), f(:,:nghost,mz-len_cornstrip_z+1:,j),ladd=.true.)
                 elseif (llast_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,1,lbufzi,f,j,1,.false.,ladd_=.true.)
 ! fill right vertical ghost strip
-                  call transpose_mn_commbuf_def( lbufzi(:,ycornstart:,:,j), f(:,m2+1:,mz-len_cornstrip_z+1:,j),ladd=.true.)
+                  call transpose_mn( lbufzi(:,ycornstart:,:,j), f(:,m2+1:,mz-len_cornstrip_z+1:,j),ladd=.true.)
                 endif
 !if (notanumber(f(:,:,:,j))) print*, 'lbufzi: iproc,j=', iproc, iproc_world, j
               else
@@ -2133,11 +2133,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
                 if (lfirst_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,nzcut-nghost,ubufzi,f,j,1,.true.,ladd_=.true.)
 ! fill left vertical ghost strip
-                  call transpose_mn_commbuf_def( ubufzi(:,ycornstart:,:,j), f(:,:nghost,:len_cornstrip_z,j),ladd=.true.)
+                  call transpose_mn( ubufzi(:,ycornstart:,:,j), f(:,:nghost,:len_cornstrip_z,j),ladd=.true.)
                 elseif (llast_proc_y) then
                   if (lcutoff_corners) call copy_kinked_strip_z(nycut,n2+1,ubufzi,f,j,-1,.false.,ladd_=.true.)
 ! fill right vertical ghost strip
-                  call transpose_mn_commbuf_def( ubufzi(:,ycornstart:,:,j), f(:,m2+1:,:len_cornstrip_z,j),ladd=.true.)
+                  call transpose_mn( ubufzi(:,ycornstart:,:,j), f(:,m2+1:,:len_cornstrip_z,j),ladd=.true.)
                 endif
               else
                 f(:,:,n2+1:,j)=ubufzi(:,:my,:,j)  ! fill upper horizontal ghost strip

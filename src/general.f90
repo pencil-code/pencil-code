@@ -54,7 +54,7 @@ module General
   public :: yy_transform_strip, yy_transform_strip_other, yin2yang_coors
   public :: transform_thph_yy, transform_thph_yy_other, merge_yin_yang
   public :: copy_kinked_strip_z, copy_kinked_strip_y, reset_triangle
-  public :: transpose_mn,transpose_mn_commbuf_def,transpose_mn_commbuf
+  public :: transpose_mn
   public :: invalid, notanumber
   public :: reduce_grad_dim
   public :: meshgrid

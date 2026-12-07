@@ -1,3 +1,10 @@
+! This adds functions to already existing interfaces (defined in general.f90)
+! in case that communication is single precision but computation is double.
+! general.f90 includes general.local.inc, which is then a copy of this file.
+!
+! If both precisions are equal, general.local.inc is empty.
+! The Makefile takes care of both cases.
+!
   interface notanumber
     module procedure notanumber_0_commbuf
     module procedure notanumber_1_commbuf
