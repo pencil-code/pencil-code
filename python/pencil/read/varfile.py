@@ -758,6 +758,25 @@ class DataCube(object):
 
         return grid
 
+    @staticmethod
+    def _detect_precision_iodist(file_name, nrec2, default):
+        """Returns 'f' or 'd' according to the byte length of the second record
+        (t, x, y, z, dx, dy, dz[, deltay]) of an io_dist snapshot, which has nrec2
+        elements. Falls back to default if the length does not match either.
+        """
+        try:
+            with open(file_name, "rb") as fh:
+                len1 = int(np.fromfile(fh, dtype=np.int32, count=1)[0])
+                fh.seek(len1 + 4, os.SEEK_CUR)
+                len2 = int(np.fromfile(fh, dtype=np.int32, count=1)[0])
+        except Exception:
+            return default
+        if len2 == 4 * nrec2:
+            return "f"
+        if len2 == 8 * nrec2:
+            return "d"
+        return default
+
     def _read_io_dist(self, grid, dim, param, proc, ivar, var_file, datadir, precision, quiet, lpersist):
         if param.lwrite_aux:
             total_vars = dim.mvar + dim.maux
@@ -835,6 +854,11 @@ class DataCube(object):
 
             # Read the data: f-array
             file_name = os.path.join(datadir, directory, var_file)
+            # VAR files may be written in single precision in a double-precision
+            # run (lsnap_single=T): detect the precision of this file.
+            read_precision = self._detect_precision_iodist(
+                file_name, mxloc + myloc + mzloc + 4 + (1 if param.lshear else 0),
+                read_precision)
             infile = FortranFileExt(file_name,header_dtype=np.int32)
             if not run2D:
                 f_loc = (infile.read_record(dtype=read_precision)).astype(precision)

@@ -1175,6 +1175,15 @@ endsubroutine helper_loop
     if (read_precision() /= numeric_precision()) &
       call fatal_error("run","trying to run with precision changed")
   endif
+  if (lsnap_single) then
+    if (IO_strategy/="dist") then
+      call warning('run','lsnap_single only implemented for IO=io_dist, ignored')
+      lsnap_single=.false.
+    elseif (rkind8/=kind(1.)) then
+      call warning('run','lsnap_single has no effect in single precision runs')
+      lsnap_single=.false.
+    endif
+  endif
   if (any(downsampl>1) .or. mvar_down>0 .or. maux_down>0) then
 !
 !  If downsampling, calculate local start indices and number of data in

@@ -62,6 +62,11 @@ module Io
 !
   integer :: persist_last_id=-max_int
 !
+! Set in output_snap, reset in output_snap_finalize: snapshot currently written
+! in single precision (lsnap_single=T and VAR* file).
+!
+  logical :: lsnap_sp=.false.
+!
   contains
 !***********************************************************************
     subroutine register_io
@@ -115,7 +120,7 @@ module Io
 !                  moved donwsampling stuff to snapshot
 !
       use Mpicomm, only: start_serialize, end_serialize
-      use General, only: get_range_no, ioptest, safe_character_assign, itoa 
+      use General, only: get_range_no, ioptest, safe_character_assign, itoa, string_has_prefix
       use Sub, only: get_astaroth_field_name
       use FArrayManager, only: farray_get_name
 !
@@ -142,13 +147,30 @@ module Io
       ne=ioptest(nv2,mvar_io)
       if (lroot .and. (ip <= 8)) print *, 'output_snap: nv1,nv2 =', na,ne
 !
+!  VAR<n> and VARd<n> snapshots in single precision if requested (var.dat untouched).
+!
+      lsnap_sp=.false.
+      if (lsnap_single .and. present(file)) lsnap_sp=string_has_prefix(file,'VAR')
+!
       if (lwrite_2d) then
         if (nx == 1) then
-          write (lun_output) a(l1,:,:,na:ne)
+          if (lsnap_sp) then
+            write (lun_output) real(a(l1,:,:,na:ne),kind=rkind4)
+          else
+            write (lun_output) a(l1,:,:,na:ne)
+          endif
         elseif (ny == 1) then
-          write (lun_output) a(:,m1,:,na:ne)
+          if (lsnap_sp) then
+            write (lun_output) real(a(:,m1,:,na:ne),kind=rkind4)
+          else
+            write (lun_output) a(:,m1,:,na:ne)
+          endif
         elseif (nz == 1) then
-          write (lun_output) a(:,:,n1,na:ne)
+          if (lsnap_sp) then
+            write (lun_output) real(a(:,:,n1,na:ne),kind=rkind4)
+          else
+            write (lun_output) a(:,:,n1,na:ne)
+          endif
         else
           call fatal_error ('output_snap', 'lwrite_2d used for 3D simulation!')
         endif
@@ -182,14 +204,29 @@ module Io
             enddo
           enddo
         endif
-        write (lun_output) a(:,:,:,na:ne)
+        if (lsnap_sp) then
+          call write_single(a(:,:,:,na:ne))
+        else
+          write (lun_output) a(:,:,:,na:ne)
+        endif
       endif
 !
 !  Write shear at the end of x,y,z,dx,dy,dz.
 !  At some good moment we may want to treat delta_y like with
 !  other modules and call a corresponding i/o parameter module.
 !
-      if (lshear) then
+      if (lsnap_sp) then
+        if (lshear) then
+          write (lun_output) real(t_sp,kind=rkind4), real(x(1:size(a,1)),kind=rkind4), &
+                             real(y(1:size(a,2)),kind=rkind4), real(z(1:size(a,3)),kind=rkind4), &
+                             real(dx,kind=rkind4), real(dy,kind=rkind4), real(dz,kind=rkind4), &
+                             real(delta_y,kind=rkind4)
+        else
+          write (lun_output) real(t_sp,kind=rkind4), real(x(1:size(a,1)),kind=rkind4), &
+                             real(y(1:size(a,2)),kind=rkind4), real(z(1:size(a,3)),kind=rkind4), &
+                             real(dx,kind=rkind4), real(dy,kind=rkind4), real(dz,kind=rkind4)
+        endif
+      elseif (lshear) then
         write (lun_output) t_sp, x(1:size(a,1)), y(1:size(a,2)), z(1:size(a,3)), dx, dy, dz, delta_y
       else
         write (lun_output) t_sp, x(1:size(a,1)), y(1:size(a,2)), z(1:size(a,3)), dx, dy, dz
@@ -200,6 +237,24 @@ module Io
       if (lode) call output_ode(file)
 !
     endsubroutine output_snap
+!***********************************************************************
+    subroutine write_single(a)
+!
+!  Writes a as one single-precision record, converting via an explicit
+!  buffer (avoids a compiler-generated temporary on the stack).
+!
+!  07-dec-26/TP: coded
+!
+      real, dimension (:,:,:,:), intent(IN) :: a
+!
+      real(KIND=rkind4), dimension(:,:,:,:), allocatable :: buf
+!
+      allocate(buf(size(a,1),size(a,2),size(a,3),size(a,4)))
+      buf=real(a,kind=rkind4)
+      write (lun_output) buf
+      deallocate(buf)
+!
+    endsubroutine write_single
 !***********************************************************************
     subroutine output_snap_finalize
 !
@@ -216,6 +271,7 @@ module Io
       endif
 !
       close (lun_output)
+      lsnap_sp = .false.
 !
       if (lserial_io) call end_serialize
 !
@@ -613,7 +669,11 @@ module Io
       if (write_persist_id (label, id)) return
 !print*, 'write_persist_real_0D, label, id, value=', label, id, value
 !
-      write (lun_output) value
+      if (lsnap_sp) then
+        write (lun_output) real(value,kind=rkind4)
+      else
+        write (lun_output) value
+      endif
       write_persist_real_0D = .false.
 !
     endfunction write_persist_real_0D
@@ -631,7 +691,11 @@ module Io
       write_persist_real_1D = .true.
       if (write_persist_id (label, id)) return
 !
-      write (lun_output) value
+      if (lsnap_sp) then
+        write (lun_output) real(value,kind=rkind4)
+      else
+        write (lun_output) value
+      endif
       write_persist_real_1D = .false.
 !
     endfunction write_persist_real_1D

@@ -884,6 +884,11 @@ module Cdata
   logical :: lwrite_2d=.false. !PAR_DOC: if set \code{T}, only 2D-snapshots are
                                !PAR_DOC: written into VAR files in the case of
                                !PAR_DOC: 2D-runs with $nygrid=1$ or $nzgrid=1$.
+  logical :: lsnap_single=.false. !PAR_DOC: if set \code{T} in a double-precision run,
+                                  !PAR_DOC: the VAR$n$ (and VARd$n$) snapshots are written
+                                  !PAR_DOC: in single precision (var.dat stays double).
+                                  !PAR_DOC: Only for \code{IO=io\_dist}. To restart from such
+                                  !PAR_DOC: a snapshot, set \code{lread\_from\_other\_prec=T}.
 !
 !  Bidiagonal second derivatives; default to true.
 !
