@@ -137,6 +137,7 @@ module Magnetic
   real, dimension(3,3) :: bij_0D_test=0.
   real :: B0_ext_z=0.0, B0_ext_z_H=0.0
   real :: sheet_position=1.,sheet_thickness=0.1,sheet_hyp=1.
+  real :: chi_coalesce_tubes=1.0
   real :: t_bext = 0.0, t0_bext = 0.0
   real :: radius=0.1 !PAR_DOC: used by some initial fields
   real :: epsilonaa=0.01 !PAR_DOC: used by some initial fields
@@ -311,6 +312,7 @@ module Magnetic
       lbx_ext_global,lby_ext_global,lbz_ext_global, dipole_moment, &
       lax_ext_global,lay_ext_global,laz_ext_global, bij_0D_test, &
       sheet_position,sheet_thickness,sheet_hyp,ll_sh,mm_sh, &
+      chi_coalesce_tubes, &
       source_zav,nzav,indzav,izav_start, k1hel, k2hel, lbb_sph_as_aux, &
       r_inner, r_outer, lpower_profile_file, eta_jump0, eta_jump1, eta_jump2, &
       lcoulomb, lcoulomb_apply, learly_set_el_pencil, &
@@ -2323,6 +2325,8 @@ module Magnetic
         case ('tanhxy'); call tanh_hyperbola(amplaa(j),f,iaa,sheet_position,sheet_thickness,sheet_hyp)
         case ('sech2x'); call sech2x(amplaa(j),f,iaa,sheet_thickness)
         case ('coalesce_tubes'); call coalesce_tubes(amplaa(j),f,iaa,sheet_thickness,cs20)
+        case ('coalesce_tubes_not_smooth'); call coalesce_tubes_not_smooth(amplaa(j),f,iaa,sheet_thickness,cs20)
+        case ('coalesce_tubes_chi'); call coalesce_tubes_chi(amplaa(j),f,iaa,sheet_thickness,cs20,chi_coalesce_tubes)
         case ('coalesce_tubes_pe'); call coalesce_tubes_pe(amplaa(j),f,iaa,sheet_thickness,cs20)
         case ('exponential'); call exponential(amplaa(j),f,iaa,kz_aa(j))
         case ('bsiny'); call acosy(amplaa(j),f,iaa,ky_aa(j))

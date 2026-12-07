@@ -8539,7 +8539,7 @@ module Initcond
                       amp/(2*pi) * tanh(xx/width_r) * cos(yy/2) * cos(xx)
         By0(l,m)= amp/(2*pi) * cos(xx) * cos(yy/2)
         f(l,m,:,ilnrho) = log(exp(f(l,m,:,ilnrho)) &
-                            +(2*pi/Lx)*(2*pi/Ly)*(1/cs20)*5/8*(amp/(2*pi)*cos(yy/2)*sin(xx))**2 &
+                            +((2*pi/Lx)**2+(2*pi/Ly)**2/4)/(2*cs20)*(amp/(2*pi)*cos(yy/2)*sin(xx))**2 &
                             +(2*pi/Lx)**2*(By0(l,m)**2 - By(l,m)**2)/(2.*cs20))
       enddo
     enddo
@@ -8577,7 +8577,7 @@ module Initcond
                       amp/(2*pi) * tanh(xx/width_r) * cos(yy/2) * cos(xx)
         By0(l,m)= amp/(2*pi) * cos(xx) * cos(yy/2)
         f(l,m,:,ilnrho) = log(exp(f(l,m,:,ilnrho)) &
-                          +(2*pi/Lx)*(2*pi/Ly)*(1/cs20)*5/8*(amp/(2*pi)*cos(yy/2)*sin(xx))**2)
+                          +((2*pi/Lx)**2+(2*pi/Ly)**2/4)/(2*cs20)*(amp/(2*pi)*cos(yy/2)*sin(xx))**2)
       enddo
     enddo
 
@@ -8600,7 +8600,7 @@ module Initcond
     real, intent(in) :: amp, width, cs20, chi
     integer, intent(in) :: ix
     real :: xx, yy, width_r, gamma, cp, cv, gamma_m1, TT0, tratio, TTlocal
-    real :: rholocal, pplocal
+    real :: rholocal, pplocal, rr_gas
 
     integer :: m,l
 
@@ -8612,6 +8612,10 @@ module Initcond
     call get_gamma_etc(gamma,cp=cp,cv=cv)
     gamma_m1=gamma-1.
     TT0=cs20/(gamma_m1*cp)
+!
+!  Gas constant of the ideal-gas EOS: p = (cp-cv)*rho*T.
+!
+    rr_gas=cp-cv
 
     do m = m1,m2
       do l = l1,l2
@@ -8628,12 +8632,12 @@ module Initcond
                       amp/(2*pi) * tanh(xx/width_r) * cos(yy/2) * cos(xx)
         By0(l,m)= amp/(2*pi) * cos(xx) * cos(yy/2)
 
-        pplocal = exp(f(l,m,1,ilnrho))*TT0                                  &
-                + (2*pi/Lx)*(2*pi/Ly)*5./8.                                 &
+        pplocal = exp(f(l,m,1,ilnrho))*rr_gas*TT0                           &
+                + ((2*pi/Lx)**2+(2*pi/Ly)**2/4)/2.                          &
                   *(amp/(2*pi)*cos(yy/2)*sin(xx))**2                        &
-                + 0.5*(By0(l,m)**2 - By(l,m)**2)
+                + 0.5*(2*pi/Lx)**2*(By0(l,m)**2 - By(l,m)**2)
 
-        rholocal = pplocal/TTlocal
+        rholocal = pplocal/(rr_gas*TTlocal)
 
         f(l,m,:,ilnrho) = log(rholocal)
 
@@ -8684,8 +8688,8 @@ module Initcond
                         amp/(2*pi) * tanh(xx/width_r) * cos(yy/2) * cos(xx)
         By0(l,m)= amp/(2*pi) * cos(xx) * cos(yy/2)
         !f(l,m,:,ilnrho) = log(exp(f(l,m,:,ilnrho)) &
-        !                  +(2*pi/Lx)*(2*pi/Ly)*(1/cs20)*5/8*(amp/(2*pi)*cos(yy/2)*sin(xx))**2 &
-        !                  +(By0(l,m)**2 - By(l,m)**2)/(2.*cs20))
+        !                  +((2*pi/Lx)**2+(2*pi/Ly)**2/4)/(2*cs20)*(amp/(2*pi)*cos(yy/2)*sin(xx))**2 &
+        !                  +(2*pi/Lx)**2*(By0(l,m)**2 - By(l,m)**2)/(2.*cs20))
 
 
         !    set pressure equilibrium in start.in
