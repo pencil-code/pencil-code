@@ -1424,7 +1424,7 @@ endif
       if (lfirst_proc_y) then
 
         call MPI_WAIT(irecv_rq_fromlowy,irecv_stat_fl,mpierr)
-        nok=prep_interp(gridbuf_midz,intcoeffs(MIDZ),iyinyang_intpol_type,ngap); noks=noks+nok
+        nok=prep_interp(real(gridbuf_midz),intcoeffs(MIDZ),iyinyang_intpol_type,ngap); noks=noks+nok
         call MPI_WAIT(isend_rq_tolowy,isend_stat_tl,mpierr)
 !if (lyang.and.iproc==15) print*, 'fromlowy: iproc, nok=', iproc, nok, ngap
 !if (lyang.and.iproc==18) print*, 'fromlowy: iproc, nok=', iproc, nok, ngap
@@ -1432,7 +1432,7 @@ endif
 !if (lyang.and.iproc==9) print*, 'fromlowy: iproc, nok=', iproc, nok, ngap
         if (llcorn>=0) then
           call MPI_WAIT(irecv_rq_FRll,irecv_stat_Fll,mpierr)
-          nok=prep_interp(gridbuf_left,intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_left),intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
 !if (lyang.and.iproc==12) print*, 'fromuppleft: iproc, nok=', iproc, nok, ngap
 !if (lyang.and.iproc==3) print*, 'fromuppleft: iproc, nok=', iproc, nok, ngap
 !if (iproc_world==6) print*,'ll:', iproc_world,nok
@@ -1442,7 +1442,7 @@ endif
 
         if (lucorn>=0) then
           call MPI_WAIT(irecv_rq_FRlu,irecv_stat_Flu,mpierr)
-          nok=prep_interp(gridbuf_right,intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_right),intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
 !if (lyang.and.iproc==21) print*, 'fromlowleft: iproc, nok=', iproc, nok, ngap
 !if (lyang.and.iproc==12) print*, 'fromlowleft: iproc, nok=', iproc, nok, ngap
 !maxval(abs(intcoeffs(RIGHT)%coeffs)),maxval(intcoeffs(RIGHT)%inds),minval(intcoeffs(RIGHT)%inds)
@@ -1454,7 +1454,7 @@ endif
       if (llast_proc_y) then
 !
         call MPI_WAIT(irecv_rq_fromuppy,irecv_stat_fu,mpierr)
-        nok=prep_interp(gridbuf_midz,intcoeffs(MIDZ),iyinyang_intpol_type,ngap); noks=noks+nok
+        nok=prep_interp(real(gridbuf_midz),intcoeffs(MIDZ),iyinyang_intpol_type,ngap); noks=noks+nok
 ! print*,'uppy:',iproc,iproc_world,nok,maxval(abs(intcoeffs(MIDZ)%coeffs)),maxval(intcoeffs(MIDZ)%inds), &
 ! minval(intcoeffs(MIDZ)%inds)
         call MPI_WAIT(isend_rq_touppy,isend_stat_tu,mpierr)
@@ -1465,7 +1465,7 @@ endif
 
         if (ulcorn>=0) then
           call MPI_WAIT(irecv_rq_FRul,irecv_stat_Ful,mpierr)
-          nok=prep_interp(gridbuf_right,intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_right),intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
 !if (lyang.and.iproc==23) print*, 'fromlowright: iproc, nok=', iproc, nok, ngap
 !if (lyang.and.iproc==14) print*, 'fromlowright: iproc, nok=', iproc, nok, ngap
 ! print*,'ul:',iproc,iproc_world,nok,maxval(abs(intcoeffs(RIGHT)%coeffs)),maxval(intcoeffs(RIGHT)%inds), &
@@ -1475,7 +1475,7 @@ endif
 
         if (uucorn>=0) then
           call MPI_WAIT(irecv_rq_FRuu,irecv_stat_Fuu,mpierr)
-          nok=prep_interp(gridbuf_left,intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_left),intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
 !if (lyang.and.iproc==14) print*, 'fromuppright: iproc, nok=', iproc, nok, ngap
 !if (lyang.and.iproc==5) print*, 'fromuppright: iproc, nok=', iproc, nok, ngap
 ! print*,'uu:',iproc,iproc_world,nok,maxval(abs(intcoeffs(LEFT)%coeffs)),maxval(intcoeffs(LEFT)%inds), &
@@ -1488,7 +1488,7 @@ endif
       if (lfirst_proc_z) then
 !
         call MPI_WAIT(irecv_rq_fromlowz,irecv_stat_fl,mpierr)
-        nok=prep_interp(gridbuf_midy,intcoeffs(MIDY),iyinyang_intpol_type,ngap); noks=noks+nok
+        nok=prep_interp(real(gridbuf_midy),intcoeffs(MIDY),iyinyang_intpol_type,ngap); noks=noks+nok
 ! print*,'lowz:',iproc,iproc_world,nok,maxval(abs(intcoeffs(MIDY)%coeffs)),maxval(intcoeffs(MIDY)%inds),&
 !  minval(intcoeffs(MIDY)%inds)
 if (.not.lyang.and.notanumber(intcoeffs(MIDY)%coeffs)) print*, 'iproc=', iproc
@@ -1497,7 +1497,7 @@ if (.not.lyang.and.notanumber(intcoeffs(MIDY)%coeffs)) print*, 'iproc=', iproc
 !
         if (llcorn>=0) then
           call MPI_WAIT(irecv_rq_FRll,irecv_stat_Fll,mpierr)
-          nok=prep_interp(gridbuf_right,intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_right),intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
 ! print*,'ll:',iproc,iproc_world,nok,maxval(abs(intcoeffs(RIGHT)%coeffs)),maxval(intcoeffs(RIGHT)%inds), &
 ! minval(intcoeffs(RIGHT)%inds)
 if (.not.lyang.and.notanumber(intcoeffs(RIGHT)%coeffs)) print*, 'iproc=', iproc
@@ -1506,7 +1506,7 @@ if (.not.lyang.and.notanumber(intcoeffs(RIGHT)%coeffs)) print*, 'iproc=', iproc
 
         if (ulcorn>=0) then
           call MPI_WAIT(irecv_rq_FRul,irecv_stat_Ful,mpierr)
-          nok=prep_interp(gridbuf_left,intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_left),intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
 ! print*,'ul:',iproc,iproc_world,nok,maxval(abs(intcoeffs(LEFT)%coeffs)),maxval(intcoeffs(LEFT)%inds), &
 ! minval(intcoeffs(LEFT)%inds)
 if (.not.lyang.and.notanumber(intcoeffs(LEFT)%coeffs)) print*, 'iproc=', iproc
@@ -1518,7 +1518,7 @@ if (.not.lyang.and.notanumber(intcoeffs(LEFT)%coeffs)) print*, 'iproc=', iproc
       if (llast_proc_z) then
 !
         call MPI_WAIT(irecv_rq_fromuppz,irecv_stat_fu,mpierr)
-        nok=prep_interp(gridbuf_midy,intcoeffs(MIDY),iyinyang_intpol_type,ngap); noks=noks+nok
+        nok=prep_interp(real(gridbuf_midy),intcoeffs(MIDY),iyinyang_intpol_type,ngap); noks=noks+nok
 !  print*, 'proc ,',iproc_world,',  from ', zuneigh, size(gridbuf_midy,1), &
 !  size(gridbuf_midy,2), size(gridbuf_midy,3), size(intcoeffs(MIDY)%inds,1), size(intcoeffs(MIDY)%inds,2)
 !  print'(22(f8.5,1x))', gridbuf_midy(1,:,:)
@@ -1530,7 +1530,7 @@ if (.not.lyang.and.notanumber(intcoeffs(MIDY)%coeffs)) print*, 'iproc=', iproc
 !
         if (lucorn>=0) then
           call MPI_WAIT(irecv_rq_FRlu,irecv_stat_Flu,mpierr)
-          nok=prep_interp(gridbuf_left,intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_left),intcoeffs(LEFT),iyinyang_intpol_type,ngap); noks=noks+nok
 !  print*,'lu:',iproc,iproc_world,nok,maxval(abs(intcoeffs(LEFT)%coeffs)),maxval(intcoeffs(LEFT)%inds), &
 !  minval(intcoeffs(LEFT)%inds)
 if (.not.lyang.and.notanumber(intcoeffs(LEFT)%coeffs)) print*, 'iproc=', iproc
@@ -1539,7 +1539,7 @@ if (.not.lyang.and.notanumber(intcoeffs(LEFT)%coeffs)) print*, 'iproc=', iproc
 
         if (uucorn>=0) then
           call MPI_WAIT(irecv_rq_FRuu,irecv_stat_Fuu,mpierr)
-          nok=prep_interp(gridbuf_right,intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
+          nok=prep_interp(real(gridbuf_right),intcoeffs(RIGHT),iyinyang_intpol_type,ngap); noks=noks+nok
 !  print*,'uu:',iproc,iproc_world,nok,maxval(abs(intcoeffs(RIGHT)%coeffs)),maxval(intcoeffs(RIGHT)%inds), &
 !  minval(intcoeffs(RIGHT)%inds)
 if (.not.lyang.and.notanumber(intcoeffs(RIGHT)%coeffs)) print*, 'iproc=', iproc

@@ -5238,7 +5238,7 @@ endfunction
 ! 25-oct-18/PABourdin: entry yy_transform_strip_other removed and simplified code
 !
       real, dimension(:),    intent(IN) :: th,ph
-      real(KIND=rkind_comm), dimension(:,:,:),intent(OUT):: thphprime
+      real, dimension(:,:,:),intent(OUT):: thphprime
       integer, optional,     intent(IN) :: iph_shift_, ith_shift_
 
       integer :: i,j,itp,jtp,iph_shift,ith_shift,ii,jj,ishift,jshift

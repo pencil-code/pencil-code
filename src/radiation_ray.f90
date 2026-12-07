@@ -1197,9 +1197,9 @@ module Radiation
       use Mpicomm, only: radboundary_yz_send, radboundary_yz_recv
       use Mpicomm, only: radboundary_zx_send, radboundary_zx_recv
 !
-      real(KIND=rkind_comm), dimension (my,mz) :: emtau_yz=0, Qrad_yz=0
-      real(KIND=rkind_comm), dimension (mx,mz) :: emtau_zx=0, Qrad_zx=0
-      real(KIND=rkind_comm), dimension (mx,my) :: emtau_xy=0, Qrad_xy=0
+      real, dimension (my,mz) :: emtau_yz=0, Qrad_yz=0
+      real, dimension (mx,mz) :: emtau_zx=0, Qrad_zx=0
+      real, dimension (mx,my) :: emtau_xy=0, Qrad_xy=0
       real(KIND=rkind_comm), dimension (my,mz) :: Qrecv_yz=0, Qsend_yz=0
       real(KIND=rkind_comm), dimension (mx,mz) :: Qrecv_zx=0, Qsend_zx=0
       real(KIND=rkind_comm), dimension (mx,my) :: Qrecv_xy=0, Qsend_xy=0
@@ -1403,12 +1403,15 @@ module Radiation
 !  Diagonal rays: X = intrinsic values at the downstream x face (one per row), Y = at the downstream
 !  y face (one per column); first index runs along the sweep. Q0eff,taueff = X with the Y piece
 !  of the same processor folded in (see below). Qbot = heating rate for the y boundary.
-      real(KIND=rkind_comm), dimension(ny,nz) :: QX,tauX,Q0eff,taueff
-      real(KIND=rkind_comm), dimension(nx,nz) :: QY,tauY,Qbot
+      real(KIND=rkind_comm), dimension(ny,nz) :: QX,tauX
+      real(KIND=rkind_comm), dimension(nx,nz) :: QY,tauY
+      real, dimension(ny,nz) :: Q0eff,taueff
+      real, dimension(nx,nz) :: Qbot
       integer :: ii,mi
 !  nprocy>1 (nprocx=nprocy=P), see PQ_scratch/plan.md: gathers over the diagonal beam, indexed by beam rank = ipx.
       real(KIND=rkind_comm), dimension(ny,nz,0:nprocx-1) :: QYall,tYall,QXall,tXall
-      real(KIND=rkind_comm), dimension(ny,nz) :: QXa,tXa,Q0_left,QYb,tYb,Q0_left_below
+      real(KIND=rkind_comm), dimension(ny,nz) :: QXa,tXa
+      real, dimension(ny,nz) :: Q0_left,QYb,tYb,Q0_left_below
       real, dimension(nz) :: Q0_corner,vc,tc,emc
       real(KIND=rkind_comm), dimension(3*ny*nz) :: bval_send,bval_recv
       integer :: kk,ik,sx,nn
