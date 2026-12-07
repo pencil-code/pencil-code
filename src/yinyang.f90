@@ -7,7 +7,7 @@
 !
 module Yinyang
 !
-  use Cparam, only: impossible, nygrid, nx, pi
+  use Cparam, only: impossible, nygrid, nx, pi, rkind_comm
   use Cdata, only: iproc_world, lroot, yy_biquad_weights, iproc, lyang
 
   implicit none
@@ -55,7 +55,7 @@ module Yinyang
       type(ind_coeffs),         intent(IN) :: indcoeffs
       integer,                  intent(IN) :: ith, iph, i2buf, i3buf
       real, dimension(:,:,:,:), intent(IN) :: f
-      real, dimension(:,:,:,:), intent(OUT):: buffer
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(OUT):: buffer
 
       integer :: indthl, indthu, indphl, indphu, igp, igt, nphrng, nthrng, outproc
       real, dimension(:,:,:,:), allocatable :: tmp
@@ -172,7 +172,7 @@ if (notanumber(buffer(:,i2buf,i3buf,:))) print*, 'indthl,indphl, i2buf,i3buf=', 
       type(ind_coeffs),         intent(IN) :: indcoeffs
       integer,                  intent(IN) :: ith, iph, i2buf, i3buf
       real, dimension(:,:,:,:), intent(IN) :: f
-      real, dimension(:,:,:,:), intent(OUT):: buffer
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(OUT):: buffer
 
       integer :: indth, indph, indx
       real, dimension(:,:,:,:), allocatable :: tmp
@@ -929,9 +929,9 @@ print*, 'DOUBLE GAP: iproc=', iproc
 !write(24,'(2(i2,1x),2(e13.6,1x))') ip, jp, thphprime(:,ip,jp)
 !endif
               if (itype==BIQUAD) then
-                call prep_biquad_interp(thphprime(:,ip,jp),indth,indph,indcoeffs,ip,jp,ma,me,na,ne)
+                call prep_biquad_interp(real(thphprime(:,ip,jp)),indth,indph,indcoeffs,ip,jp,ma,me,na,ne)
               else
-                call prep_bicub_interp(thphprime(:,ip,jp),indth,indph,indcoeffs,ip,jp,igapt,igapp)
+                call prep_bicub_interp(real(thphprime(:,ip,jp)),indth,indph,indcoeffs,ip,jp,igapt,igapp)
               endif
 
             elseif (itype==BIQUIN) then
@@ -940,7 +940,7 @@ print*, 'DOUBLE GAP: iproc=', iproc
                 allocate(indcoeffs%coeffs2(sz1,sz2,6,6))
                 indcoeffs%coeffs2=0.
               endif
-              call prep_biquint_interp(thphprime(:,ip,jp),indth,indph,indcoeffs,ip,jp,igapt,igapp)
+              call prep_biquint_interp(real(thphprime(:,ip,jp)),indth,indph,indcoeffs,ip,jp,igapt,igapp)
 
             elseif (itype==QUADSPLINE) then
 
@@ -949,7 +949,7 @@ print*, 'DOUBLE GAP: iproc=', iproc
                 indcoeffs%coeffs2=0.
               endif
 
-              call prep_quadspline_interp(thphprime(:,ip,jp),indth,indph,indcoeffs,ip,jp,ma,me,na,ne)
+              call prep_quadspline_interp(real(thphprime(:,ip,jp)),indth,indph,indcoeffs,ip,jp,ma,me,na,ne)
 
             else      ! bilinear interpolation
 

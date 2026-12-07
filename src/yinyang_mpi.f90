@@ -230,7 +230,7 @@ module Yinyang_mpi
       integer, intent(OUT)  :: nycap_
 
       type(ind_coeffs) :: intcoeffs
-      real, dimension(:,:,:), allocatable :: thphprime
+      real(KIND=rkind_comm), dimension(:,:,:), allocatable :: thphprime
       real, dimension(:), allocatable :: yloc, zloc
       integer, dimension(:), allocatable :: requests
       integer :: nok, noks, noks_all, nyl, nzgap, iprocy, iprocz, ifound, request, &

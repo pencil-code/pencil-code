@@ -11,7 +11,7 @@
     module procedure reset_triangle_commbuf
   endinterface
 
-  interface trasnpose_mn
+  interface transpose_mn
     module procedure transpose_mn_commbuf
     module procedure transpose_mn_commbuf_def
   endinterface

@@ -3131,10 +3131,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI calls
 !
-      call MPI_ALLGATHER(tau_yz,ny*nz,mpi_precision_comm,tau_yz_all,ny*nz,mpi_precision, &
+      call MPI_ALLGATHER(tau_yz,ny*nz,mpi_precision_comm,tau_yz_all,ny*nz,mpi_precision_comm, &
                          MPI_COMM_XBEAM,mpierr)
 !
-      call MPI_ALLGATHER(Qrad_yz,ny*nz,mpi_precision_comm,Qrad_yz_all,ny*nz,mpi_precision, &
+      call MPI_ALLGATHER(Qrad_yz,ny*nz,mpi_precision_comm,Qrad_yz_all,ny*nz,mpi_precision_comm, &
                          MPI_COMM_XBEAM,mpierr)
 !
     endsubroutine radboundary_yz_periodic_ray
@@ -3157,10 +3157,10 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  actual MPI calls
 !
-      call MPI_ALLGATHER(tau_zx,count,mpi_precision_comm,tau_zx_all,count,mpi_precision, &
+      call MPI_ALLGATHER(tau_zx,count,mpi_precision_comm,tau_zx_all,count,mpi_precision_comm, &
           MPI_COMM_YBEAM,mpierr)
 !
-      call MPI_ALLGATHER(Qrad_zx,count,mpi_precision_comm,Qrad_zx_all,count,mpi_precision, &
+      call MPI_ALLGATHER(Qrad_zx,count,mpi_precision_comm,Qrad_zx_all,count,mpi_precision_comm, &
           MPI_COMM_YBEAM,mpierr)
 !
     endsubroutine radboundary_zx_periodic_ray
@@ -3186,7 +3186,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       bval_send(2*n+1:3*n)=QXa(1:n); bval_send(3*n+1:4*n)=tauXa(1:n)
       comm=MPI_COMM_XYBEAM
       if (lanti) comm=MPI_COMM_XYBEAM_M
-      call MPI_ALLGATHER(bval_send,4*n,mpi_precision_comm,bval_recv,4*n,mpi_precision,comm,mpierr)
+      call MPI_ALLGATHER(bval_send,4*n,mpi_precision_comm,bval_recv,4*n,mpi_precision_comm,comm,mpierr)
       do k=0,nprocx-1
         QYall(k*n+1:(k+1)*n)  =bval_recv(1:n,k)
         tauYall(k*n+1:(k+1)*n)=bval_recv(n+1:2*n,k)
