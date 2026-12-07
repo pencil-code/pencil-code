@@ -64,8 +64,8 @@ module Timestep
           itorder=4
         endif
         if (lroot) call warning('initialize_timestep','itorder 1 timestep is not adapted for itorder <3')
-        alpha_ts=(/ 0.0, 0.0, 0.0, 0.0, 0.0 /)
-        beta_ts =(/ 1.0, 0.0, 0.0, 0.0, 0.0 /)
+        alpha_ts(1:5)=(/ 0.0, 0.0, 0.0, 0.0, 0.0 /)
+        beta_ts(1:5) =(/ 1.0, 0.0, 0.0, 0.0, 0.0 /)
         itter=1
       elseif (itorder==2) then
         if (lgpu) then
@@ -73,8 +73,8 @@ module Timestep
           itorder=4
         endif
         if (lroot) call warning('initialize_timestep','itorder 2 timestep is not adapted for itorder <3')
-        alpha_ts=(/   0.0, -1/2.0, 0.0, 0.0, 0.0 /)
-        beta_ts =(/ 1/2.0,    1.0, 0.0, 0.0, 0.0 /)
+        alpha_ts(1:5)=(/   0.0, -1/2.0, 0.0, 0.0, 0.0 /)
+        beta_ts(1:5) =(/ 1/2.0,    1.0, 0.0, 0.0, 0.0 /)
         itter=2
       elseif (itorder==3) then
         if (lgpu) then
@@ -84,7 +84,7 @@ module Timestep
         if (lroot) call warning("initialize_timestep","itorder 3 not recommended; 4 is optimal")
         ! Explicit Runge-Kutta 3rd vs 2nd order 2 Register 4-step scheme
         ! "C" indicate scheme compromises stability and accuracy criteria
-        beta_ts =  (/ 1017324711453./ 9774461848756.,&
+        beta_ts(1:5) =  (/ 1017324711453./ 9774461848756.,&
                       8237718856693./13685301971492.,&
                      57731312506979./19404895981398.,&
                    -101169746363290./37734290219643.,&
@@ -94,7 +94,7 @@ module Timestep
                       27030193851939./ 9429696342944.,&
                      -69544964788955./30262026368149.,&
                                   0.0 /)
-        alpha_ts  =  (/11847461282814./36547543011857.,&
+        alpha_ts(1:5)  =  (/11847461282814./36547543011857.,&
                         3943225443063./ 7078155732230.,&
                         -346793006927./ 4029903576067.,&
                                                 0.0,0.0 /)
@@ -102,7 +102,7 @@ module Timestep
      elseif (itorder==4) then
         ! Explicit Runge-Kutta 4th vs 3rd order 2 Register 4-step scheme
         ! "C" indicate scheme compromises stability and accuracy criteria
-        beta_ts=(/     1153189308089./22510343858157.,&
+        beta_ts(1:5)=(/     1153189308089./22510343858157.,&
                        1772645290293./4653164025191., &
                       -1672844663538./4480602732383., &
                        2114624349019./3568978502595., &
@@ -113,7 +113,7 @@ module Timestep
                       -1563879915014./6823010717585., &
                         606302364029./971179775848.,  &
                        1097981568119./3980877426909.  /)
-        alpha_ts=(/970286171893./4311952581923., &
+        alpha_ts(1:5)=(/970286171893./4311952581923., &
                        6584761158862./12103376702013.,&
                        2251764453980./15575788980749.,&
                       26877169314380./34165994151039., 0.0 /)

@@ -314,7 +314,8 @@ module Cdata
   real, target, dimension (nx) :: dt1_max
   real, dimension (nx) :: reac_chem, reac_dust
   real    :: trelax_poly, reac_pchem
-  real, dimension (5) :: alpha_ts=0.0,beta_ts=0.0,dt_beta_ts=1.0,bhat_ts=0.0,dt_bhat_ts=1.0
+!  Runge-Kutta (2N) coefficients for up to 13 stages (itorder=13: YRK135)
+  real, dimension (13) :: alpha_ts=0.0,beta_ts=0.0,dt_beta_ts=1.0,bhat_ts=0.0,dt_bhat_ts=1.0
   logical :: lfractional_tstep_advance=.false.
   logical :: lfractional_tstep_negative=.true.
   logical :: lmaxadvec_sum=.false.,old_cdtv=.false.,leps_fixed=.true.

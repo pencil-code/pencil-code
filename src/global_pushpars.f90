@@ -158,7 +158,7 @@ contains
     call copy_addr(lequidist,p_par(137)) ! bool3
     call copy_addr(xyz0,p_par(138)) ! real3
     call copy_addr(xyz1,p_par(139)) ! real3
-    call copy_addr(beta_ts,p_par(141)) ! (5)
+    call copy_addr(beta_ts,p_par(141)) ! (13)
     call copy_addr(iglobal_jext,p_par(149)) ! int3
     call copy_addr(iglobal_eext,p_par(150)) ! int3
     call copy_addr(lpencil,p_par(151)) ! bool (npencils)
@@ -439,7 +439,7 @@ contains
     call copy_addr(iww1,p_par(1373)) ! int
     call copy_addr(iww2,p_par(1374)) ! int
     call copy_addr(iww3,p_par(1375)) ! int
-    call copy_addr(dt_beta_ts,p_par(1376)) ! (5) dconst
+    call copy_addr(dt_beta_ts,p_par(1376)) ! (13) dconst
     call copy_addr(iox,p_par(1384)) ! int
     call copy_addr(iuut,p_par(1385)) ! int
     call copy_addr(iuxt,p_par(1386)) ! int

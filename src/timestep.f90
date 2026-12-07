@@ -1,7 +1,8 @@
 ! $Id$
 !
 ! MODULE_DOC: Runge-Kutta time advance, accurate to order itorder.
-! MODULE_DOC: At the moment, itorder can be 1, 2, or 3.
+! MODULE_DOC: itorder can be 1, 2, 3, 5 (4th-order 2N scheme of Carpenter & Kennedy 1994),
+! MODULE_DOC: or 13 (YRK135, Yan 2017: 5th order in general, 8th order for linear autonomous problems).
 !
 !** AUTOMATIC CPARAM.INC GENERATION ****************************
 ! CPARAM logical, parameter :: lcourant_dt = .true.
@@ -31,26 +32,26 @@ module Timestep
       use General, only: itoa
 !
       if (itorder==1) then
-        alpha_ts=(/ 0.0, 0.0, 0.0, 0.0, 0.0 /)
-        beta_ts =(/ 1.0, 0.0, 0.0, 0.0, 0.0 /)
+        alpha_ts(1:5)=(/ 0.0, 0.0, 0.0, 0.0, 0.0 /)
+        beta_ts(1:5) =(/ 1.0, 0.0, 0.0, 0.0, 0.0 /)
       elseif (itorder==2) then
-        alpha_ts=(/   0.0, -1/2.0, 0.0, 0.0, 0.0 /)
-        beta_ts =(/ 1/2.0,    1.0, 0.0, 0.0, 0.0 /)
+        alpha_ts(1:5)=(/   0.0, -1/2.0, 0.0, 0.0, 0.0 /)
+        beta_ts(1:5) =(/ 1/2.0,    1.0, 0.0, 0.0, 0.0 /)
       elseif (itorder==3) then
         !alpha_ts=(/   0.0, -2/3.0, -1.0  , 0.0, 0.0 /)
         !beta_ts =(/ 1/3.0,    1.0,  1/2.0, 0.0, 0.0 /)
         !  use coefficients of Williamson (1980)
-        alpha_ts=(/   0.0, -5/9.0 , -153/128.0, 0.0, 0.0 /)
-        beta_ts =(/ 1/3.0, 15/16.0,    8/15.0 , 0.0, 0.0 /)
+        alpha_ts(1:5)=(/   0.0, -5/9.0 , -153/128.0, 0.0, 0.0 /)
+        beta_ts(1:5) =(/ 1/3.0, 15/16.0,    8/15.0 , 0.0, 0.0 /)
      elseif (itorder==5) then
         ! coefficients of Carpenter & Kennedy (1994)
         ! https://ntrs.nasa.gov/api/citations/19940028444/downloads/19940028444.pdf
 !
-        alpha_ts=(/0.0,-567301805773./1357537059087.,&
+        alpha_ts(1:5)=(/0.0,-567301805773./1357537059087.,&
              -2404267990393./2016746695238.,&
              -3550918686646./2091501179385.,&
              -1275806237668./842570457699./)
-        beta_ts=(/1432997174477./9575080441755.,&
+        beta_ts(1:5)=(/1432997174477./9575080441755.,&
              5161836677717./13612068292357.,&
              1720146321549./2090206949498.,&
              3134564353537./4481467310338.,&
@@ -58,6 +59,21 @@ module Timestep
 !
         !alpha_ts=(/0.0,-0.4812317431372,-1.049562606709,-1.602529574275,-1.778267193916/)
         !beta_ts =(/9.7618354692056e-2,0.4122532929155,0.4402169639311,1.426311463224,0.1978760537318/)
+      elseif (itorder==13) then
+!
+!  YRK135: 13-stage 2N low-storage scheme of Yan (2017, Chin. J. Chem. Phys. 30, 277, Table II),
+!  5th order in general, 8th order for linear autonomous problems; coefficients as in
+!  diffrax-lowstorage (yrk135.py), checked against the order conditions (up to order 5,
+!  linear up to order 8) and the stage times c.
+!
+        alpha_ts=(/ 0.0, &
+          -0.33672143119427413, -1.2018205782908164, -2.6261919625495068, -1.5418507843260567, &
+          -0.2845614242371758, -0.1700096844304301, -1.0839412680446804, -11.61787957751822, &
+          -4.5205208057464192, -35.86177355832474, -0.000021340899996007288, -0.066311516687861348 /)
+        beta_ts =(/ 0.069632640247059393, 0.088918462778092020, 1.0461490123426779, 0.42761794305080487, &
+          0.20975844551667144, -0.11457151862012136, -0.01392019988507068, 4.0330655626956709, &
+          0.35106846752457162, -0.16066651367556576, -0.0058633163225038929, 0.077296133865151863, &
+          0.054301254676908338 /)
       else
         call not_implemented('initialize_timestep','itorder= '//trim(itoa(itorder)))
       endif
