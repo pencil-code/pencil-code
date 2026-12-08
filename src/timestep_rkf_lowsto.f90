@@ -240,9 +240,9 @@ module Timestep
 !    Done here since with GPU dt is set at the first substep of pde
 !
         if (lfirst) then
-          dt_beta_ts=dt*beta_ts
-          dt_beta_hat=dt*(beta_ts-beta_hat)
-          dt_alpha_ts=dt*alpha_ts
+          dt_beta_ts=dt*beta_ts(1:itter)
+          dt_beta_hat=dt*(beta_ts(1:5)-beta_hat)
+          dt_alpha_ts=dt*alpha_ts(1:5)
         endif
 !
         if (lode.and..not.lgpu) call ode
