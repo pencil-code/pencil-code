@@ -1,7 +1,7 @@
 ! $Id$
 !
 ! MODULE_DOC: Runge-Kutta time advance, accurate to order itorder.
-! MODULE_DOC: itorder can be 1, 2, 3, 5 (4th-order 2N scheme of Carpenter & Kennedy 1994),
+! MODULE_DOC: itorder can be 1, 2, 3, 5 (4th-order 2N scheme of Carpenter and Kennedy 1994),
 ! MODULE_DOC: or 13 (YRK135, Yan 2017: 5th order in general, 8th order for linear autonomous problems).
 !
 !** AUTOMATIC CPARAM.INC GENERATION ****************************
