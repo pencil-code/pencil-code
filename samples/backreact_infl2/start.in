@@ -31,5 +31,5 @@
   lscale_tobox=F
 /
 &gravitational_waves_hTXk_init_pars
-  lXcorrect=T
+  lXcorrect=F
 /
