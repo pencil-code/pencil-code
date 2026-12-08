@@ -119,7 +119,7 @@ module Special
   logical :: linflation=.false., lreheating_GW=.false., lmatter_GW=.false., ldark_energy_GW=.false.
   logical :: lonly_mag=.false.!, lread_scl_factor_file=.false.
   logical :: lstress=.true., lstress_ramp=.false., lstress_upscale=.false.
-  logical :: lturnoff=.false., ldelkt=.false., lnew_switch_om2_min=.false.
+  logical :: lturnoff=.false., ldelkt=.false., lnew_switch_om2_min=.false., lXcorrect=.true.
   logical :: lnonlinear_source=.false., lnonlinear_Tpq_trans=.true.
   logical :: reinitialize_GW=.false., lboost=.false., lhorndeski=.false., lhorndeski_xi=.false.
   logical :: lscale_tobox=.false., lskip_projection_GW=.false., lvectorpotential=.false.
@@ -173,7 +173,7 @@ module Special
     initGW, amplGW, amplGW2, amplGWX, kpeak_GW, initpower_gw, initpower2_gw, cutoff_GW, &
     lStress_as_aux, lgamma_factor, &
     lreal_space_hTX_as_aux, lreal_space_gTX_as_aux, lreal_space_hij_as_aux, &
-    lscalar, lscalar_phi, lnew_switch_om2_min, om2_min_factor, &
+    lscalar, lscalar_phi, lnew_switch_om2_min, lXcorrect, om2_min_factor, &
     lmagstress, lelectmag, lggTX_as_aux, lhhTX_as_aux, linflation, lreheating_GW, lmatter_GW, ldark_energy_GW, &
     lonly_mag, lread_scl_factor_file, t_ini, &
     lno_noise_GW, lrandom_ampl_GW, &
@@ -188,7 +188,7 @@ module Special
     ldebug_print, lswitch_sign_e_X, lswitch_symmetric, lStress_as_aux, &
     lswitch_sign_e_X_boost, &
     nscale_factor_conformal, tshift, cc_light, lgamma_factor, &
-    t_equality, t_acceleration, lnew_switch_om2_min, om2_min_factor, &
+    t_equality, t_acceleration, lnew_switch_om2_min, lXcorrect, om2_min_factor, &
     lStress_as_aux, lkinGW, aux_stress, tau_stress_comp, exp_stress_comp, lscalar, lscalar_phi, &
     lmagstress, lelectmag, tau_stress_kick, fac_stress_kick, delk, tdelk, ldelkt, idelkt, tau_delk, &
     lreal_space_hTX_as_aux, lreal_space_gTX_as_aux, lreal_space_hij_as_aux, &
@@ -3042,18 +3042,25 @@ if (ip < 25 .and. abs(k1) <nx .and. abs(k2) <ny .and. abs(k3) <nz) print*,k1,k2,
                 if (itorder_GW==2) then
                   dS_X_re=S_X_re(ikx,iky,ikz)-f(nghost+ikx,nghost+iky,nghost+ikz,iStressX  )
                   dS_X_im=S_X_im(ikx,iky,ikz)-f(nghost+ikx,nghost+iky,nghost+ikz,iStressXim)
-                  f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  )=f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  ) &
-!                   +dS_X_re*om12*(dt-om1*sinot)
-                    +dS_X_re*om12*(1.-om1*dt1*sinot)
-                  f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim)=f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim) &
-!                   +dS_X_im*om12*(dt-om1*sinot)
-                    +dS_X_im*om12*(1.-om1*dt1*sinot)
-                  f(nghost+ikx,nghost+iky,nghost+ikz,iggX  )=f(nghost+ikx,nghost+iky,nghost+ikz,iggX  ) &
-!                   +dS_X_re*om12*(1.-cosot)
-                    +dS_X_re*om12*dt1*(1.-cosot)
-                  f(nghost+ikx,nghost+iky,nghost+ikz,iggXim)=f(nghost+ikx,nghost+iky,nghost+ikz,iggXim) &
-!                   +dS_X_im*om12*(1.-cosot)
-                    +dS_X_im*om12*dt1*(1.-cosot)
+                  if (lXcorrect) then
+                    f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  )=f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  ) &
+                      +dS_X_re*om12*(1.-om1*dt1*sinot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim)=f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim) &
+                      +dS_X_im*om12*(1.-om1*dt1*sinot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,iggX  )=f(nghost+ikx,nghost+iky,nghost+ikz,iggX  ) &
+                      +dS_X_re*om12*dt1*(1.-cosot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,iggXim)=f(nghost+ikx,nghost+iky,nghost+ikz,iggXim) &
+                      +dS_X_im*om12*dt1*(1.-cosot)
+                  else
+                    f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  )=f(nghost+ikx,nghost+iky,nghost+ikz,ihhX  ) &
+                      +dS_X_re*om12*(dt-om1*sinot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim)=f(nghost+ikx,nghost+iky,nghost+ikz,ihhXim) &
+                      +dS_X_im*om12*(dt-om1*sinot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,iggX  )=f(nghost+ikx,nghost+iky,nghost+ikz,iggX  ) &
+                      +dS_X_re*om12*(1.-cosot)
+                    f(nghost+ikx,nghost+iky,nghost+ikz,iggXim)=f(nghost+ikx,nghost+iky,nghost+ikz,iggXim) &
+                      +dS_X_im*om12*(1.-cosot)
+                  endif
                 endif
 !
               endif
