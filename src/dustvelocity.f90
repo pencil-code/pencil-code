@@ -980,22 +980,14 @@ module Dustvelocity
       logical, dimension(npencils) :: lpencil_in
 !
       if (lpencil_in(i_ud2)) lpencil_in(i_uud)=.true.
-      if (lpencil_in(i_divud)) lpencil_in(i_udij)=.true.
-      if (lpencil_in(i_udgud)) then
-        lpencil_in(i_uud)=.true.
-        lpencil_in(i_udij)=.true.
-      endif
-      if (lpencil_in(i_ood)) lpencil_in(i_udij)=.true.
+      if (lpencil_in(i_udgud)) lpencil_in(i_uud)=.true.
       if (lpencil_in(i_od2)) lpencil_in(i_ood)=.true.
       if (lpencil_in(i_oud)) then
         lpencil_in(i_uud)=.true.
         lpencil_in(i_ood)=.true.
       endif
       if (lpencil_in(i_sdij)) then
-        if (lviscd_nud_const) then
-          lpencil_in(i_udij)=.true.
-          lpencil_in(i_divud)=.true.
-        endif
+        if (lviscd_nud_const) lpencil_in(i_divud)=.true.
       endif
 !
     endsubroutine pencil_interdep_dustvelocity
@@ -1014,10 +1006,18 @@ module Dustvelocity
       type (pencil_case) :: p
 !
       real, dimension (nx,3,3) :: tmp_pencil_3x3
+!  Per-species local instead of the udij(3,3,ndustspec) pencil, so divud, udgud,
+!  ood and sdij do not require udij: avoids an ndustspec-sized matrix temporary
+!  in the GPU kernel.
+      real, dimension (nx,3,3) :: udij_k
+      logical :: lneed_udij
       integer :: i,j,k,ju
 !
       intent(in) :: f
       intent(inout) :: p
+!
+      lneed_udij = lpencil(i_udij) .or. lpencil(i_divud) .or. lpencil(i_udgud) .or. &
+                   lpencil(i_ood) .or. (lpencil(i_sdij) .and. lviscd_nud_const)
 !
       do k=1,ndustspec
 ! uud
@@ -1027,22 +1027,25 @@ module Dustvelocity
           call dot2_mn(p%uud(:,:,k),p%ud2(:,k))
         endif
 ! udij
-        if (lpencil(i_udij)) call gij(f,iuud(k),p%udij(:,:,:,k),1)
+        if (lneed_udij) then
+          call gij(f,iuud(k),udij_k,1)
+          if (lpencil(i_udij)) p%udij(:,:,:,k)=udij_k
+        endif
 ! divud
-        if (lpencil(i_divud)) p%divud(:,k) = p%udij(:,1,1,k) + p%udij(:,2,2,k) + p%udij(:,3,3,k)
+        if (lpencil(i_divud)) p%divud(:,k) = udij_k(:,1,1) + udij_k(:,2,2) + udij_k(:,3,3)
 ! udgud
         if (lpencil(i_udgud)) then
           if (lspherical_coords.or.lcylindrical_coords) then
-            call u_dot_grad(f,iuud(k),p%udij(:,:,:,k),p%uud(:,:,k),p%udgud(:,:,k))
+            call u_dot_grad(f,iuud(k),udij_k,p%uud(:,:,k),p%udgud(:,:,k))
           else
-            call multmv_mn(p%udij(:,:,:,k),p%uud(:,:,k),p%udgud(:,:,k))
+            call multmv_mn(udij_k,p%uud(:,:,k),p%udgud(:,:,k))
           endif
         endif
 ! ood
         if (lpencil(i_ood)) then
-          p%ood(:,1,k)=p%udij(:,3,2,k)-p%udij(:,2,3,k)
-          p%ood(:,2,k)=p%udij(:,1,3,k)-p%udij(:,3,1,k)
-          p%ood(:,3,k)=p%udij(:,2,1,k)-p%udij(:,1,2,k)
+          p%ood(:,1,k)=udij_k(:,3,2)-udij_k(:,2,3)
+          p%ood(:,2,k)=udij_k(:,1,3)-udij_k(:,3,1)
+          p%ood(:,3,k)=udij_k(:,2,1)-udij_k(:,1,2)
         endif
 ! od2
         if (lpencil(i_od2)) call dot2_mn(p%ood(:,:,k),p%od2(:,k))
@@ -1052,9 +1055,9 @@ module Dustvelocity
         if (lpencil(i_sdij)) then
           if (lviscd_nud_const) then
             do j=1,3
-              p%sdij(:,j,j,k)=p%udij(:,j,j,k)
+              p%sdij(:,j,j,k)=udij_k(:,j,j)
               do i=j+1,3
-                p%sdij(:,i,j,k)=0.5*(p%udij(:,i,j,k)+p%udij(:,j,i,k))
+                p%sdij(:,i,j,k)=0.5*(udij_k(:,i,j)+udij_k(:,j,i))
                 p%sdij(:,j,i,k)=p%sdij(:,i,j,k)
               enddo
               p%sdij(:,j,j,k)=p%sdij(:,j,j,k)-(1/3.0)*p%divud(:,k)

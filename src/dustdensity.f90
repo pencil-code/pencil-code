@@ -1334,7 +1334,10 @@ module Dustdensity
            lpencil_in(i_glnnd2)=.true.
       if (lpencil_in(i_rhodsum))  lpencil_in(i_rhod)=.true.
       if (lpencil_in(i_rhodsum1)) lpencil_in(i_rhodsum)=.true.
-      if (lpencil_in(i_grhodsum)) lpencil_in(i_grhod)=.true.
+      if (lpencil_in(i_grhodsum)) then
+        lpencil_in(i_nd)=.true.
+        lpencil_in(i_md)=.true.
+      endif
       if (lpencil_in(i_glnrhodsum)) then
         if (ndustspec==1) then
           lpencil_in(i_glnrhod)=.true.
@@ -1464,6 +1467,10 @@ module Dustdensity
 !
       real, dimension (nx) :: tmp, T_tmp
       real, dimension (nx,3) :: tmp_pencil_3
+!  Per-species local instead of the gnd(3,ndustspec) pencil, and rhodsum/grhodsum
+!  summed inside the species loop, so grhodsum needs neither the gnd nor the grhod
+!  pencil: avoids ndustspec-sized temporaries in the GPU kernel.
+      real, dimension (nx,3) :: gnd_k
       real, dimension (ndustspec) :: ttt
       real, dimension (nx,ndustspec) :: Nd_rho, CoagS
       real, parameter :: aa0= 6.107799961, aa1= 4.436518521e-1
@@ -1472,6 +1479,9 @@ module Dustdensity
       integer :: i,k
 !
       intent(inout) :: f,p
+!
+      if (lpencil(i_rhodsum)) p%rhodsum=0.
+      if (lpencil(i_grhodsum)) p%grhodsum=0.
 ! nd
       do k=1,ndustspec
 
@@ -1483,15 +1493,16 @@ module Dustdensity
           endif
         endif
 ! gnd
-        if (lpencil(i_gnd)) then
+        if (lpencil(i_gnd) .or. lpencil(i_grhod) .or. lpencil(i_grhodsum)) then
           if (ldustdensity_log) then
             call grad(f,ilnnd(k),tmp_pencil_3)
             do i=1,3
-              p%gnd(:,i,k)=p%nd(:,k)*tmp_pencil_3(:,i)
+              gnd_k(:,i)=p%nd(:,k)*tmp_pencil_3(:,i)
             enddo
           else
-            call grad(f,ind(k),p%gnd(:,:,k))
+            call grad(f,ind(k),gnd_k)
           endif
+          if (lpencil(i_gnd)) p%gnd(:,:,k)=gnd_k
         endif
 ! glnnd
         if (lpencil(i_glnnd)) then
@@ -1535,6 +1546,8 @@ module Dustdensity
         endif
 ! rhod
         if (lpencil(i_rhod)) p%rhod(:,k)=p%nd(:,k)*p%md(:,k)
+! rhodsum
+        if (lpencil(i_rhodsum)) p%rhodsum=p%rhodsum+p%rhod(:,k)
 ! rhod1
         !if (lpencil(i_rhod1)) p%rhod1(:,k)=1/p%rhod(:,k)
 ! epsd=rhod/rho
@@ -1542,7 +1555,13 @@ module Dustdensity
 ! grhod
         if (lpencil(i_grhod)) then
           do i=1,3
-            p%grhod(:,i,k)=p%gnd(:,i,k)*p%md(:,k)
+            p%grhod(:,i,k)=gnd_k(:,i)*p%md(:,k)
+          enddo
+        endif
+! grhodsum
+        if (lpencil(i_grhodsum)) then
+          do i=1,3
+            p%grhodsum(:,i)=p%grhodsum(:,i)+gnd_k(:,i)*p%md(:,k)
           enddo
         endif
 ! glnrhod
@@ -1787,12 +1806,8 @@ module Dustdensity
 !            p%udropav(:,1)=p%uu(:,1)-1e6*p%cc**2
 !          endif
 !        endif
-! rhodsum
-      if (lpencil(i_rhodsum)) p%rhodsum=sum(p%rhod,2)
 ! rhodsum1
       if (lpencil(i_rhodsum1)) p%rhodsum1=1./(p%rhodsum+tini)
-! grhodsum
-      if (lpencil(i_grhodsum)) p%grhodsum=sum(p%grhod,3)
 ! glnrhodsum
       if (lpencil(i_glnrhodsum)) then
         if (ndustspec==1) then
