@@ -26,8 +26,6 @@
 ! PENCILS PROVIDED ppsf(ndustspec); mu1; udropav(3)
 ! PENCILS PROVIDED glnrhod(3,ndustspec);
 ! PENCILS PROVIDED rhodsum; rhodsum1; grhodsum(3); glnrhodsum(3)
-! TP: this is a hack, sorry
-! PENCILS PROVIDED old_uud(3,ndustspec)
 !
 !***************************************************************
 module Dustdensity
@@ -3235,6 +3233,7 @@ module Dustdensity
       real, dimension(ndustspec) :: updated_nd,updated_rho
       real, dimension(ndustspec) :: new_rhod,new_nd
       real :: deltav(ndustspec,ndustspec)
+      real, dimension(nx,3,ndustspec) :: old_uud
 
       if (llast) then
         do l=1,nx
@@ -3242,7 +3241,7 @@ module Dustdensity
           do i=1,ndustspec
             updated_nd(i) = p%nd(l,i) + dt_beta_ts(itsub)*df(lgh,m,n,ind(i))
             updated_rho(i) = updated_nd(i)*md(i)
-            p%old_uud(l,:,i) = p%uud(l,:,i)
+            old_uud(l,:,i) = p%uud(l,:,i)
             p%uud(l,:,i) = p%uud(l,:,i) + dt_beta_ts(itsub)*df(lgh,m,n,iudx(i):iudz(i))
           enddo
           do i=1,ndustspec
@@ -3255,7 +3254,7 @@ module Dustdensity
           do i=1,ndustspec
             new_nd(i) = new_rhod(i)/md(i)
             df(lgh,m,n,ind(i)) = 1/dt_beta_ts(itsub)*(new_nd(i)-p%nd(l,i))
-            p%uud(l,:,i) = p%old_uud(l,:,i)
+            p%uud(l,:,i) = old_uud(l,:,i)
           enddo
         enddo
       endif
