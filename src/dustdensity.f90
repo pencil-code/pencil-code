@@ -1492,6 +1492,7 @@ module Dustdensity
           else
             nd_k=f(l1:l2,m,n,ind(k))
           endif
+          p%nd(:,k) = nd_k
         endif
 ! gnd
         if (lpencil(i_gnd) .or. lpencil(i_grhod) .or. lpencil(i_grhodsum)) then
@@ -1544,6 +1545,7 @@ module Dustdensity
             md_k=md(k)
             p%ad(:,k)=ad(k)
           endif
+          p%md(:,k) = md_k
         endif
 ! rhod
         if (lpencil(i_rhod)) p%rhod(:,k)=nd_k*md_k
@@ -1672,14 +1674,6 @@ module Dustdensity
 ! udropgnd
         if (lpencil(i_udropgnd)) call dot_mn(p%udrop(:,:,k),p%gnd(:,:,k),p%udropgnd(:,k))
 
-!md
-        if (lpencil(i_md)) then
-          p%md(:,k) = md_k
-        endif
-!nd
-        if (lpencil(i_nd)) then
-          p%nd(:,k) = nd_k
-        endif
 !
       enddo   ! do k=1,ndustspec
 !

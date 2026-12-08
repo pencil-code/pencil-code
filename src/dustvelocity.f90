@@ -12,10 +12,10 @@
 ! MAUX CONTRIBUTION 0
 !
 ! PENCILS PROVIDED divud(ndustspec); ood(3,ndustspec); od2(ndustspec)
-! PENCILS PROVIDED oud(ndustspec); ud2(ndustspec); udij(3,3,ndustspec)
+! PENCILS PROVIDED oud(ndustspec); ud2(ndustspec)
 ! PENCILS PROVIDED sdij(3,3,ndustspec); udgud(3,ndustspec); uud(3,ndustspec)
 ! PENCILS PROVIDED del2ud(3,ndustspec); del6ud(3,ndustspec)
-! PENCILS PROVIDED graddivud(3,ndustspec); advec_uud(ndustspec)
+! PENCILS PROVIDED graddivud(3,ndustspec) 
 !
 !** AUTOMATIC REFERENCE-LINK.TEX GENERATION ********************
 ! Declare relevant citations from pencil-code/doc/citations/ref.bib for this module.
@@ -1005,7 +1005,7 @@ module Dustvelocity
       intent(in) :: f
       intent(inout) :: p
 !
-      lneed_udij = lpencil(i_udij) .or. lpencil(i_udgud) .or. &
+      lneed_udij = lpencil(i_udgud) .or. &
                    lpencil(i_ood) .or. (lpencil(i_sdij) .and. lviscd_nud_const)
 !
       do k=1,ndustspec
@@ -1018,7 +1018,6 @@ module Dustvelocity
 ! udij
         if (lneed_udij) then
           call gij(f,iuud(k),udij_k,1)
-          if (lpencil(i_udij)) p%udij(:,:,:,k)=udij_k
         endif
 ! divud
         if (lpencil(i_divud)) then
@@ -1070,14 +1069,6 @@ module Dustvelocity
         if (lpencil(i_del6ud)) call del6v(f,iuud(k),p%del6ud(:,:,k))
 ! graddivud
         if (lpencil(i_graddivud)) call del2v_etc(f,iuud(k),GRADDIV=p%graddivud(:,:,k))
-!
-!  ``uud/dx'' for timestep
-!
-        if (lupdate_courant_dt .and. (ldustdensity.or.ladvection_dust)) then
-          p%advec_uud(:,k)=sum(abs(p%uud(:,:,k))*dline_1,2)
-          if ((headtt.or.ldebug) .and. ip<6) &
-            print*,'calc_pencils_dustvelocity: max(advec_uud(:,',k,') =',maxval(p%advec_uud(:,k))
-        endif
 
         if (lviscd_hyper3_polar .or. lviscd_hyper3_mesh) then
           do j=1,3
@@ -1377,6 +1368,7 @@ module Dustvelocity
       real, dimension (nx,3,3) :: udij_k
       integer :: k,iix
       real, dimension(nx) :: tausd1
+      real, dimension(nx) :: advec_uud,maxadvec_uud
 !
       intent(in) :: f
       intent(inout) :: p
@@ -1390,10 +1382,22 @@ module Dustvelocity
         call identify_bcs('udy',iudy(1))
         call identify_bcs('udz',iudz(1))
       endif
+      if (lupdate_courant_dt .and. (ldustdensity.or.ladvection_dust)) then
+        maxadvec_uud = 0.0
+      endif
 !
 !  Loop over dust species.
 !
       do k=1,ndustspec
+!
+!  ``uud/dx'' for timestep
+!
+        if (lupdate_courant_dt .and. (ldustdensity.or.ladvection_dust)) then
+          advec_uud = sum(abs(p%uud(:,:,k))*dline_1,2)
+          maxadvec_uud = max(maxadvec_uud,advec_uud)
+          if ((headtt.or.ldebug) .and. ip<6) &
+            print*,'duud_dt: max(advec_uud(:,',k,') =',maxval(advec_uud)
+        endif
 !
 !  Inverse friction time pencil tausp1 is set in separate subroutine.
 !
@@ -1421,8 +1425,8 @@ module Dustvelocity
             else
               call direct_integration_of_motion(df,p,k,iix,udgud_k(iix,:),del2ud_k(iix,:),del6ud_k(iix,:),tausd1(iix))
             endif
-            !p%advec_uud(iix,k)=0.   !MR: this should be done, as there is no advection where this appr. is applied
-          else                       !    changes results, though
+            !advec_uud(iix)=0.   !MR: this should be done, as there is no advection where this appr. is applied
+          else                   !    changes results, though
             call direct_integration_of_motion(df,p,k,iix,udgud_k(iix,:),del2ud_k(iix,:),del6ud_k(iix,:),tausd1(iix))
           endif
         enddo
@@ -1438,7 +1442,7 @@ module Dustvelocity
 !  Advective timestep contribution (condition could be narrower as even with dustdensity,
 !                                   there is not always advection).
 !
-      if (lupdate_courant_dt.and.(ldustdensity.or.ladvection_dust)) maxadvec=maxadvec+maxval(p%advec_uud,2)  !MR: sum problematic
+      if (lupdate_courant_dt.and.(ldustdensity.or.ladvection_dust)) maxadvec=maxadvec+maxadvec_uud  !MR: sum problematic
 
       call calc_diagnostics_dustvelocity(p)
 !
@@ -1449,6 +1453,7 @@ module Dustvelocity
       use Diagnostics
 !
       type (pencil_case) :: p
+      real, dimension(nx) :: advec_uud
 !
       integer :: k
 !
@@ -1480,8 +1485,10 @@ module Dustvelocity
           call sum_mn_name(p%od2(:,k),idiag_od2m(k))
           call sum_mn_name(p%oud(:,k),idiag_oudm(k))
           if (ldt) then
-            if ((ldustdensity.or.ladvection_dust).and.idiag_dtud(k)/=0) &
-              call max_mn_name(p%advec_uud/cdt,idiag_dtud(k),l_dt=.true.)
+            if ((ldustdensity.or.ladvection_dust).and.idiag_dtud(k)/=0) then
+              advec_uud = sum(abs(p%uud(:,:,k))*dline_1,2)
+              call max_mn_name(advec_uud/cdt,idiag_dtud(k),l_dt=.true.)
+            endif
             if (idiag_dtnud(k)/=0) call max_mn_name(diffus_nud/cdtv,idiag_dtnud(k),l_dt=.true.)
           endif
         enddo
