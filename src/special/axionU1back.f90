@@ -1192,9 +1192,9 @@ module Special
     call copy_addr(const_sigma,p_par(38))
     call copy_addr(lbackreact,p_par(39)) ! bool
     call copy_addr(lquant_filter,p_par(40)) ! bool
-    call copy_addr(horizon_factor,p_par(41)) ! bool
+    call copy_addr(horizon_factor,p_par(41))
     call copy_addr(lschwinger,p_par(42)) ! bool
-    call copy_addr(overdamp_factor,p_par(43)) ! bool
+    call copy_addr(overdamp_factor,p_par(43))
 
     endsubroutine pushpars2c
 !***********************************************************************
