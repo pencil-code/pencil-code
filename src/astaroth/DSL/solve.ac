@@ -286,6 +286,18 @@ fixed_boundary Kernel twopass_solve_final(PC_SUB_STEP_NUMBER step_num, real AC_t
 #if LELECTROWEAKSU2
 		if(AC_igammaw__mod__electroweaksu2 != 0) write(F_GAMMAW, rk_final(F_GAMMAW,step_num,dt))
 #endif
+#if LAXIONU1BACK
+		if(AC_iaxi_jr__mod__axionu1back != 0) write(F_AXI_JR, rk_final(F_AXI_JR,step_num,dt))
+#endif
+#if LAXIONU1BACK
+		if(AC_iaxi_imjr__mod__axionu1back != 0) write(F_AXI_IMJR, rk_final(F_AXI_IMJR,step_num,dt))
+#endif
+#if LAXIONU1BACK
+		if(AC_iaxi_jl__mod__axionu1back != 0) write(F_AXI_JL, rk_final(F_AXI_JL,step_num,dt))
+#endif
+#if LAXIONU1BACK
+		if(AC_iaxi_imjl__mod__axionu1back != 0) write(F_AXI_IMJL, rk_final(F_AXI_IMJL,step_num,dt))
+#endif
 // @auto-field-declarations: fortran-parser adds missing fields above this line
 	}
 }

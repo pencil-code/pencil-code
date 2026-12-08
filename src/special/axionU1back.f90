@@ -1196,6 +1196,28 @@ module Special
     call copy_addr(lschwinger,p_par(42)) ! bool
     call copy_addr(overdamp_factor,p_par(43))
 
+    call copy_addr(ascale_ini,p_par(44))
+    call copy_addr(mass_e,p_par(45))
+    call copy_addr(alpha_em,p_par(46))
+    call copy_addr(ne,p_par(47))
+    call copy_addr(nu_eff,p_par(48))
+    call copy_addr(supp_factor,p_par(49))
+    call copy_addr(n_fsqr,p_par(50))
+    call copy_addr(sigma_zero,p_par(51))
+    call copy_addr(nend,p_par(52))
+    call copy_addr(a_term,p_par(53))
+    call copy_addr(lrad_dom,p_par(54)) ! bool
+    call copy_addr(lcurrent,p_par(55)) ! bool
+    call copy_addr(llorentz_for_dom,p_par(56)) ! bool
+    call copy_addr(lcoll_dom,p_par(57)) ! bool
+    call copy_addr(lpre_recomb,p_par(58)) ! bool
+    call copy_addr(loverdamp,p_par(59)) ! bool
+    call copy_addr(lf2ff,p_par(60)) ! bool
+    call copy_addr(lf_evolve,p_par(61)) ! bool
+    call copy_addr(ardoteff,p_par(62)) ! (nx)
+    call copy_addr(imardoteff,p_par(63)) ! (nx)
+    call copy_addr(aldoteff,p_par(64)) ! (nx)
+    call copy_addr(imaldoteff,p_par(65)) ! (nx)
     endsubroutine pushpars2c
 !***********************************************************************
 !***********************************************************************

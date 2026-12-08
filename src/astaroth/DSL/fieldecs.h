@@ -544,6 +544,18 @@ const Field3 F_BDIVUVEC = {F_BDIVUX, F_BDIVUY, F_BDIVUZ}
 #if Lchemistry_simple_MODULE
 field_order(AC_ireac_co__mod__chemistry-1) Field F_REAC_CO
 #endif
+#if LAXIONU1BACK
+field_order(AC_iaxi_jr__mod__axionu1back-1) Field F_AXI_JR
+#endif
+#if LAXIONU1BACK
+field_order(AC_iaxi_imjr__mod__axionu1back-1) Field F_AXI_IMJR
+#endif
+#if LAXIONU1BACK
+field_order(AC_iaxi_jl__mod__axionu1back-1) Field F_AXI_JL
+#endif
+#if LAXIONU1BACK
+field_order(AC_iaxi_imjl__mod__axionu1back-1) Field F_AXI_IMJL
+#endif
 // @auto-field-declarations: fortran-parser adds missing fields above this line
 #if LDEBUG_OUTPUT_TIMES
 field_order(AC_ispecial__mod__debug_output_times != 0 ? AC_ispecial__mod__debug_output_times-1 : -1) Field F_SPECIAL

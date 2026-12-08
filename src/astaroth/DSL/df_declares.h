@@ -370,6 +370,18 @@ real3 DF_BDIVU = value(F_BDIVU)
 #if Lchemistry_simple_MODULE
 real DF_REAC_CO = value(F_REAC_CO)
 #endif
+#if LAXIONU1BACK
+real DF_AXI_JR = rk_intermediate_split_first(F_AXI_JR,step_num)
+#endif
+#if LAXIONU1BACK
+real DF_AXI_IMJR = rk_intermediate_split_first(F_AXI_IMJR,step_num)
+#endif
+#if LAXIONU1BACK
+real DF_AXI_JL = rk_intermediate_split_first(F_AXI_JL,step_num)
+#endif
+#if LAXIONU1BACK
+real DF_AXI_IMJL = rk_intermediate_split_first(F_AXI_IMJL,step_num)
+#endif
 // @auto-field-declarations: fortran-parser adds missing fields above this line
 #if LDEBUG_OUTPUT_TIMES
 real DF_SPECIAL = rk_intermediate_split_first(F_SPECIAL,step_num)

@@ -309,6 +309,18 @@ DF_UU.z += AC_par_dep[2][vertexIdx.x][vertexIdx.y][vertexIdx.z]
 #if LELECTROWEAKSU2
           if(AC_igammaw__mod__electroweaksu2 != 0) write(F_GAMMAW, rk_intermediate(F_GAMMAW,DF_GAMMAW,step_num,AC_dt__mod__cdata))
 #endif
+#if LAXIONU1BACK
+          if(AC_iaxi_jr__mod__axionu1back != 0) write(F_AXI_JR, rk_intermediate(F_AXI_JR,DF_AXI_JR,step_num,AC_dt__mod__cdata))
+#endif
+#if LAXIONU1BACK
+          if(AC_iaxi_imjr__mod__axionu1back != 0) write(F_AXI_IMJR, rk_intermediate(F_AXI_IMJR,DF_AXI_IMJR,step_num,AC_dt__mod__cdata))
+#endif
+#if LAXIONU1BACK
+          if(AC_iaxi_jl__mod__axionu1back != 0) write(F_AXI_JL, rk_intermediate(F_AXI_JL,DF_AXI_JL,step_num,AC_dt__mod__cdata))
+#endif
+#if LAXIONU1BACK
+          if(AC_iaxi_imjl__mod__axionu1back != 0) write(F_AXI_IMJL, rk_intermediate(F_AXI_IMJL,DF_AXI_IMJL,step_num,AC_dt__mod__cdata))
+#endif
 // @auto-field-declarations: fortran-parser adds missing fields above this line
    }
    else
