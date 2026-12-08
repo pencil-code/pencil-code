@@ -39,13 +39,12 @@ module Dustvelocity
 !ajwm but are used consistently with the Dustdensity module
 !ajwm - not good but for reasons of dust density / velocity interaction
   public :: rhods, surfd, mdplus, mdminus, adminus,adplus
-  public :: ad, scolld, ustcst, tausd1, tausd
+  public :: ad, scolld, ustcst, tausd
   public :: unit_md, dust_chemistry, mumon, mmon, md
 !
   integer, parameter :: nvisc_max=4
   complex, dimension (7) :: coeff=0.
   real, dimension(ndustspec,ndustspec) :: scolld
-  real, dimension(nx,ndustspec) :: tausd1
   real, dimension(ndustspec) :: md=1.0, mdplus, mdminus, ad=0.,adminus,adplus
   real, dimension(ndustspec) :: surfd, rhodsad1
   real, dimension(ndustspec) :: tausd=1.0, betad=0.0
@@ -429,11 +428,6 @@ module Dustvelocity
 
         case ('epstein_var')
           rhodsad1 = 1./(rhods*ad)
-
-        case ('epstein_cst')
-          do k=1,ndustspec
-            tausd1(:,k) = 1.0/tausd(k)
-          enddo
 !
         case default
           if (lroot) print*, 'initialize_dustvelocity: doing nothing for draglaw='//trim(draglaw)
@@ -607,6 +601,7 @@ module Dustvelocity
       logical :: lnothing
       real, dimension(:,:), pointer :: reference_state
       real, dimension(:), pointer :: beta_glnrho_global,beta_glnrho_scaled
+      real, dimension(nx) :: tausd1
 !
       call get_shared_variable('beta_glnrho_global',beta_glnrho_global,caller='init_uud')
       call get_shared_variable('beta_glnrho_scaled',beta_glnrho_scaled)
@@ -706,8 +701,8 @@ module Dustvelocity
                   rhod = f(l1:l2,m,n,ind(k))*md(k)
                 endif
                 call pressure_gradient(f,cs2)
-                call get_stoppingtime(f(l1:l2,m,n,iudx(k):iudz(k)),f(l1:l2,m,n,iux:iuz),rho,cs2,rhod,k)
-                f(l1:l2,m,n,iudz(k)) = f(l1:l2,m,n,iudz(k)) - tausd1(:,k)**(-1)*nu_epicycle**2*z(n)
+                call get_stoppingtime(f(l1:l2,m,n,iudx(k):iudz(k)),f(l1:l2,m,n,iux:iuz),rho,cs2,rhod,k,tausd1)
+                f(l1:l2,m,n,iudz(k)) = f(l1:l2,m,n,iudz(k)) - tausd1**(-1)*nu_epicycle**2*z(n)
               enddo
             enddo
           enddo
@@ -900,8 +895,6 @@ module Dustvelocity
 !AB: Nils and I agree with Matthias and commented this out.
 !
         lpenc_requested(i_uud)=.true.
-        if (ladvection_dust.and..not.ldustvelocity_shorttausd) &
-            lpenc_requested(i_udgud)=.true.
         if (ldustvelocity_shorttausd) then
           if (lgrav) lpenc_requested(i_gg)=.true.
           lpenc_requested(i_cs2)=.true.
@@ -927,8 +920,6 @@ module Dustvelocity
           lpenc_requested(i_sdij)=.true.
           lpenc_requested(i_glnnd)=.true.
         endif
-        if (lviscd_simplified .or. lviscd_nud_const) &
-            lpenc_requested(i_del2ud)=.true.
         if (lviscd_shock) then
           lpenc_requested(i_divud)=.true.
           lpenc_requested(i_glnrhod)=.true.
@@ -942,9 +933,6 @@ module Dustvelocity
           lpenc_requested(i_shock)=.true.
           lpenc_requested(i_gshock)=.true.
         endif
-        if (lviscd_hyper3_simplified .or. lviscd_hyper3_nud_const .or. &
-            lviscd_hyper3_rhod_nud_const) &
-            lpenc_requested(i_del6ud)=.true.
         if (lviscd_nud_const .or. lviscd_hyper3_nud_const) &
             lpenc_requested(i_sdglnnd)=.true.
         if (lviscd_nud_const) lpenc_requested(i_graddivud)=.true.
@@ -1000,7 +988,7 @@ module Dustvelocity
 !  13-nov-04/anders: coded
 !
       use Sub
-      use Deriv, only: der6
+      use Deriv, only: der, der6
 !
       real, contiguous,dimension(:,:,:,:) :: f
       type (pencil_case) :: p
@@ -1010,13 +998,14 @@ module Dustvelocity
 !  ood and sdij do not require udij: avoids an ndustspec-sized matrix temporary
 !  in the GPU kernel.
       real, dimension (nx,3,3) :: udij_k
+      real, dimension (nx) :: tmp
       logical :: lneed_udij
       integer :: i,j,k,ju
 !
       intent(in) :: f
       intent(inout) :: p
 !
-      lneed_udij = lpencil(i_udij) .or. lpencil(i_divud) .or. lpencil(i_udgud) .or. &
+      lneed_udij = lpencil(i_udij) .or. lpencil(i_udgud) .or. &
                    lpencil(i_ood) .or. (lpencil(i_sdij) .and. lviscd_nud_const)
 !
       do k=1,ndustspec
@@ -1032,15 +1021,19 @@ module Dustvelocity
           if (lpencil(i_udij)) p%udij(:,:,:,k)=udij_k
         endif
 ! divud
-        if (lpencil(i_divud)) p%divud(:,k) = udij_k(:,1,1) + udij_k(:,2,2) + udij_k(:,3,3)
-! udgud
-        if (lpencil(i_udgud)) then
-          if (lspherical_coords.or.lcylindrical_coords) then
-            call u_dot_grad(f,iuud(k),udij_k,p%uud(:,:,k),p%udgud(:,:,k))
+        if (lpencil(i_divud)) then
+          if (lneed_udij) then
+            p%divud(:,k) = udij_k(:,1,1) + udij_k(:,2,2) + udij_k(:,3,3)
           else
-            call multmv_mn(udij_k,p%uud(:,:,k),p%udgud(:,:,k))
+            call der(f,iudx(k),p%divud(:,k),1)
+            do i=2,3
+              call der(f,iuud(k)+i-1,tmp,i)
+              p%divud(:,k) = p%divud(:,k) + tmp
+            enddo
           endif
         endif
+! udgud
+        if (lpencil(i_udgud)) call get_udgud(f,k,p%uud(:,:,k),udij_k,p%udgud(:,:,k))
 ! ood
         if (lpencil(i_ood)) then
           p%ood(:,1,k)=udij_k(:,3,2)-udij_k(:,2,3)
@@ -1099,12 +1092,35 @@ module Dustvelocity
 !
     endsubroutine calc_pencils_dustvelocity
 !***********************************************************************
-    subroutine short_stopping_time_approximation(f,df,p,k,i)
+    subroutine get_udgud(f,k,uud,udij,udgud)
+!
+!  Advection term uud.grad(uud) of species k from its velocity gradient udij.
+!
+      use Sub, only: u_dot_grad, multmv_mn
+!
+      real, contiguous,dimension(:,:,:,:) :: f
+      integer :: k
+      real, dimension (nx,3) :: uud, udgud
+      real, dimension (nx,3,3) :: udij
+!
+      intent(in) :: f,k,uud,udij
+      intent(out) :: udgud
+!
+      if (lspherical_coords.or.lcylindrical_coords) then
+        call u_dot_grad(f,iuud(k),udij,uud,udgud)
+      else
+        call multmv_mn(udij,uud,udgud)
+      endif
+!
+    endsubroutine get_udgud
+!***********************************************************************
+    subroutine short_stopping_time_approximation(f,df,p,k,i,tausd1)
 !
       real, contiguous,dimension(:,:,:,:), intent(IN) :: f
       real, contiguous,dimension(:,:,:,:), intent(OUT) :: df
       type (pencil_case), intent(IN) :: p
       integer, intent(IN) :: k,i
+      real, dimension(nx),  intent(IN) :: tausd1
 
       real, dimension (3) :: AA_sfta
 !
@@ -1128,7 +1144,7 @@ module Dustvelocity
       if (ldensity) AA_sfta=AA_sfta+p%cs2(i)*p%glnrho(i,:)
       if (lmagnetic) AA_sfta=AA_sfta-p%JxBr(i,:)
 
-      df(i+nghost,m,n,iudx(k):iudz(k)) = 1/dt_beta_ts(itsub)*(f(i+nghost,m,n,iux:iuz)-p%uud(i,:,k)+AA_sfta/tausd1(i,k))
+      df(i+nghost,m,n,iudx(k):iudz(k)) = 1/dt_beta_ts(itsub)*(f(i+nghost,m,n,iux:iuz)-p%uud(i,:,k)+AA_sfta/tausd1(i))
 
     endsubroutine short_stopping_time_approximation
 !***********************************************************************
@@ -1149,7 +1165,7 @@ module Dustvelocity
 !
     endsubroutine add_pseudo_coriolis_force
 !***********************************************************************
-    subroutine direct_integration_of_motion(df,p,k,ix)
+    subroutine direct_integration_of_motion(df,p,k,ix,udgud,del2ud,del6ud,tausd1)
 !
 !  Direct integration of the equations of dust motion.
 !
@@ -1160,6 +1176,8 @@ module Dustvelocity
       real, contiguous,dimension(:,:,:,:) :: df
       type (pencil_case) :: p
       integer, intent(IN) :: k,ix
+      real, dimension (3), intent(IN) :: udgud, del2ud, del6ud
+      real, intent(IN) :: tausd1
 
       real, dimension (3) :: fviscd, tmp, tmp2
       real :: tausg1, mudrhod1
@@ -1167,7 +1185,7 @@ module Dustvelocity
       integer :: j
 
       if (ladvection_dust) df(ix+nghost,m,n,iudx(k):iudz(k)) = &
-                           df(ix+nghost,m,n,iudx(k):iudz(k)) - p%udgud(ix,:,k)
+                           df(ix+nghost,m,n,iudx(k):iudz(k)) - udgud
 !
 !  Coriolis force, -2*Omega x ud
 !  Omega=(-sin_theta, 0, cos_theta)
@@ -1192,17 +1210,17 @@ module Dustvelocity
 !  Add drag force on dust
 !
       if (ldragforce_dust) then
-        df(ix+nghost,m,n,iudx(k):iudz(k))=df(ix+nghost,m,n,iudx(k):iudz(k)) - tausd1(ix,k)*(p%uud(ix,:,k)-p%uu(ix,:))
+        df(ix+nghost,m,n,iudx(k):iudz(k))=df(ix+nghost,m,n,iudx(k):iudz(k)) - tausd1*(p%uud(ix,:,k)-p%uu(ix,:))
 !
 !  Add drag force on gas (back-reaction from dust)
 !
         if (ldragforce_gas) then
-          tausg1 = p%rhod(ix,k)*tausd1(ix,k)*p%rho1(ix)
+          tausg1 = p%rhod(ix,k)*tausd1*p%rho1(ix)
           if (tausgmin/=0.0) tausg1=min(tausg1,tausg1max)
           df(ix+nghost,m,n,iux:iuz) = df(ix+nghost,m,n,iux:iuz) - tausg1*(p%uu(ix,:)-p%uud(ix,:,k))
-          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),(tausg1+tausd1(ix,k))/cdtd)
+          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),(tausg1+tausd1)/cdtd)
         else
-          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),tausd1(ix,k)/cdtd)
+          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),tausd1/cdtd)
         endif
       endif
 !
@@ -1239,7 +1257,7 @@ module Dustvelocity
 !     -- not physically correct (no momentum conservation)
 !
       if (lviscd_simplified) then
-        fviscd = fviscd + nud(k)*p%del2ud(ix,:,k)
+        fviscd = fviscd + nud(k)*del2ud
         if (lupdate_courant_dt) diffus_nud=diffus_nud+nud(k)*dxyz_2
       endif
 !
@@ -1249,9 +1267,9 @@ module Dustvelocity
       if (lviscd_nud_const) then
         if (ldustdensity) then
           fviscd = fviscd + 2*nud(k)*p%sdglnnd(ix,:,k) + &
-                   nud(k)*(p%del2ud(ix,:,k)+1/3.0*p%graddivud(ix,:,k))
+                   nud(k)*(del2ud+1/3.0*p%graddivud(ix,:,k))
         else
-          fviscd = fviscd + nud(k)*(p%del2ud(ix,:,k)+1/3.*p%graddivud(ix,:,k))
+          fviscd = fviscd + nud(k)*(del2ud+1/3.*p%graddivud(ix,:,k))
         endif
         if (lupdate_courant_dt) diffus_nud=diffus_nud+nud(k)*dxyz_2
       endif
@@ -1284,7 +1302,7 @@ module Dustvelocity
 !  Viscous force: nud*del6ud (not momentum-conserving)
 !
       if (lviscd_hyper3_simplified) then
-        fviscd = fviscd + nud_hyper3(k)*p%del6ud(ix,:,k)
+        fviscd = fviscd + nud_hyper3(k)*del6ud
         if (lupdate_courant_dt) diffus_nud3=diffus_nud3+nud_hyper3(k)*dxyz_6
       endif
 !
@@ -1313,14 +1331,14 @@ module Dustvelocity
 !
       if (lviscd_hyper3_rhod_nud_const) then
         mudrhod1=(nud_hyper3(k)*nd0*md0)/p%rhod(ix,k)   ! = mud/rhod
-        fviscd = fviscd + mudrhod1*p%del6ud(ix,:,k)
+        fviscd = fviscd + mudrhod1*del6ud
         if (lupdate_courant_dt) diffus_nud3=diffus_nud3+nud_hyper3(k)*dxyz_6
       endif
 !
 !  Viscous force: nud*(del6ud+S.glnnd), where S_ij=d^5 ud_i/dx_j^5
 !
       if (lviscd_hyper3_nud_const) then
-        fviscd = fviscd + nud_hyper3(k)*(p%del6ud(ix,:,k)+p%sdglnnd(ix,:,k))
+        fviscd = fviscd + nud_hyper3(k)*(del6ud+p%sdglnnd(ix,:,k))
         if (lupdate_courant_dt) diffus_nud3=diffus_nud3+nud_hyper3(k)*dxyz_6
       endif
 !
@@ -1345,14 +1363,20 @@ module Dustvelocity
 !
       use Debug_IO
       use General
-      use Sub, only: identify_bcs
+      use Sub, only: identify_bcs, gij, del2v, del6v
       use Diagnostics, only: max_mn_name
 !
       real, contiguous,dimension(:,:,:,:) :: f
       real, contiguous,dimension(:,:,:,:) :: df
       type (pencil_case) :: p
 !
+!  udgud, del2ud and del6ud of species k are computed here as locals instead of
+!  using (ndustspec)-sized pencils: avoids ndustspec-sized temporaries (registers)
+!  in the GPU kernel.
+      real, dimension (nx,3) :: udgud_k, del2ud_k, del6ud_k
+      real, dimension (nx,3,3) :: udij_k
       integer :: k,iix
+      real, dimension(nx) :: tausd1
 !
       intent(in) :: f
       intent(inout) :: p
@@ -1373,25 +1397,33 @@ module Dustvelocity
 !
 !  Inverse friction time pencil tausp1 is set in separate subroutine.
 !
-        call get_stoppingtime(p%uud(:,:,k),p%uu,p%rho,p%cs2,p%rhod(:,k),k)
+        call get_stoppingtime(p%uud(:,:,k),p%uu,p%rho,p%cs2,p%rhod(:,k),k,tausd1)
+!
+        if (ladvection_dust) then
+          call gij(f,iuud(k),udij_k,1)
+          call get_udgud(f,k,p%uud(:,:,k),udij_k,udgud_k)
+        endif
+        if (lviscd_simplified .or. lviscd_nud_const) call del2v(f,iuud(k),del2ud_k)
+        if (lviscd_hyper3_simplified .or. lviscd_hyper3_nud_const .or. &
+            lviscd_hyper3_rhod_nud_const) call del6v(f,iuud(k),del6ud_k)
 !
 !  Loop over all x is needed as condition for short stopping time approximation depends on position.
 !
         do iix=1,nx
           !TP: rewrote the two conditions separately to eliminate more GPU code
           if (ldustvelocity_shorttausd) then
-            if (tausd1(iix,k)>=shorttaus1limit) then
+            if (tausd1(iix)>=shorttaus1limit) then
 !
 !  Short stopping time approximation.
 !  Calculated from master equation d(wx-ux)/dt = A + B*(wx-ux) = 0.
 !
-              call short_stopping_time_approximation(f,df,p,k,iix)
+              call short_stopping_time_approximation(f,df,p,k,iix,tausd1)
             else
-              call direct_integration_of_motion(df,p,k,iix)
+              call direct_integration_of_motion(df,p,k,iix,udgud_k(iix,:),del2ud_k(iix,:),del6ud_k(iix,:),tausd1(iix))
             endif
             !p%advec_uud(iix,k)=0.   !MR: this should be done, as there is no advection where this appr. is applied
           else                       !    changes results, though
-            call direct_integration_of_motion(df,p,k,iix)
+            call direct_integration_of_motion(df,p,k,iix,udgud_k(iix,:),del2ud_k(iix,:),del6ud_k(iix,:),tausd1(iix))
           endif
         enddo
 !
@@ -1656,7 +1688,7 @@ module Dustvelocity
 !
     endsubroutine get_dustcrosssection
 !***********************************************************************
-    subroutine get_stoppingtime(uud,uu,rho,cs2,rhod,k)
+    subroutine get_stoppingtime(uud,uu,rho,cs2,rhod,k,tausd1)
 !
 !  Calculate stopping time depending on choice of drag law.
 !
@@ -1664,6 +1696,7 @@ module Dustvelocity
 
       real, dimension (nx,3), intent(IN) :: uu, uud
       real, dimension (nx),   intent(IN) :: rho,rhod,cs2
+      real, dimension (nx),   intent(OUT) :: tausd1
 
       real, dimension (nx) :: deltaud2, Rep, csrho
       real :: pifactor1, pifactor2
@@ -1672,16 +1705,13 @@ module Dustvelocity
       select case (draglaw)
 
       case ('epstein_cst')
-        ! Do nothing, initialized in initialize_dustvelocity
-        ! If on the GPU, have to read it in since having variables sometimes computed.
-        ! and sometimes not is difficult
-        if (lgpu) tausd1(:,k) = 1.0/tausd(k)
+        tausd1 = 1.0/tausd(k)
       case ('epstein_cst_b')
-        tausd1(:,k) = betad(k)/rhod
+        tausd1 = betad(k)/rhod
       case ('stokes_cst_tausd')
-        tausd1(:,k) = betad(k)
+        tausd1 = betad(k)
       case ('stokes_varmass')
-        tausd1(:,k) = betad(k)
+        tausd1 = betad(k)
 !
 !  Correction term that account also for larger particle Reynolds
 !  numbers (see e.g. Haugen and Kragset 2010)
@@ -1689,7 +1719,7 @@ module Dustvelocity
         if (lstokes_highspeed_corr) then
           call dot2(uud-uu,deltaud2)
           Rep=2*ad(k)*rho*sqrt(deltaud2)/mu_ext
-          tausd1(:,k) = tausd1(:,k)*(1+0.15*Rep**0.687)
+          tausd1 = tausd1*(1+0.15*Rep**0.687)
         endif
 !
 !  Allow for a sqrt(8/pi) factor (=pifactor1) and a
@@ -1708,10 +1738,10 @@ module Dustvelocity
           pifactor2=1.
         endif
         csrho=pifactor1*sqrt(cs2+pifactor2*deltaud2)*rho
-        tausd1(:,k) = csrho*rhodsad1(k)
+        tausd1 = csrho*rhodsad1(k)
       case ('epstein_gaussian_z')
-        tausd1(:,k) = (1/tausd(k))*exp(-z(n)**2/(2*scaleHtaus**2))
-        if (z0taus/=0.0) tausd1(:,k)=tausd1(:,k)/( &
+        tausd1 = (1/tausd(k))*exp(-z(n)**2/(2*scaleHtaus**2))
+        if (z0taus/=0.0) tausd1=tausd1/( &
             0.5*(tanh((z(n)+z0taus)/widthtaus)+tanh((-z(n)+z0taus)/widthtaus)))
       case default
         call fatal_error("get_stoppingtime","no such drag law: "//trim(draglaw))

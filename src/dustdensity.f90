@@ -33,7 +33,7 @@ module Dustdensity
   use Cdata
   use Dustvelocity, only: nd0,rhod0,ldustcoagulation,ldustcondensation,dust_binning,&
                           rhods, surfd, mdplus, mdminus,&
-                          ad, adminus,adplus, scolld, ustcst, tausd1, tausd,&
+                          ad, adminus,adplus, scolld, ustcst, tausd,&
                           unit_md, dust_chemistry, mumon, mmon, md
 
   use Quiet
@@ -1185,7 +1185,7 @@ module Dustdensity
       if (ldustcontinuity) then
         lpenc_requested(i_divud)=.true.
         if (ldustdensity_log) then
-          lpenc_requested(i_udglnnd)=.true.
+          lpenc_requested(i_uud)=.true.
         else
           lpenc_requested(i_udgnd)=.true.
         endif
@@ -1223,7 +1223,6 @@ module Dustdensity
       if (ldiffd_hyper3) lpenc_requested(i_del6nd)=.true.
       if (ldiffd_dusttogasratio .and. .not. ldustdensity_log) lpenc_requested(i_gndglnrho)=.true.
       if (ldiffd_dusttogasratio .and. ldustdensity_log) lpenc_requested(i_glnndglnrho)=.true.
-      if (ldiffd_hyper3lnnd) lpenc_requested(i_del6lnnd)=.true.
       if (ldiffd_shock) then
         lpenc_requested(i_shock)=.true.
         lpenc_requested(i_gshock)=.true.
@@ -1474,20 +1473,24 @@ module Dustdensity
       real, parameter :: aa0= 6.107799961, aa1= 4.436518521e-1
       real, parameter :: aa2= 1.428945805e-2, aa3= 2.650648471e-4
       real, parameter :: aa4= 3.031240396e-6, aa5= 2.034080948e-8, aa6= 6.136820929e-11
+      !Species local md and nd.
+      !Exists so we get rid of p%md and p%nd on the GPU,
+      !in cases where they are only needed to compute later pencils.
+      real, dimension(nx) :: md_k,nd_k
       integer :: i,k
 !
       intent(inout) :: f,p
 !
       if (lpencil(i_rhodsum)) p%rhodsum=0.
       if (lpencil(i_grhodsum)) p%grhodsum=0.
-! nd
+!
       do k=1,ndustspec
-
+! nd
         if (lpencil(i_nd)) then
           if (ldustdensity_log) then
-            p%nd(:,k)=exp(f(l1:l2,m,n,ilnnd(k)))
+            nd_k=exp(f(l1:l2,m,n,ilnnd(k)))
           else
-            p%nd(:,k)=f(l1:l2,m,n,ind(k))
+            nd_k=f(l1:l2,m,n,ind(k))
           endif
         endif
 ! gnd
@@ -1495,7 +1498,7 @@ module Dustdensity
           if (ldustdensity_log) then
             call grad(f,ilnnd(k),tmp_pencil_3)
             do i=1,3
-              gnd_k(:,i)=p%nd(:,k)*tmp_pencil_3(:,i)
+              gnd_k(:,i)=nd_k*tmp_pencil_3(:,i)
             enddo
           else
             call grad(f,ind(k),gnd_k)
@@ -1509,9 +1512,9 @@ module Dustdensity
           else
             call grad(f,ind(k),tmp_pencil_3)
             do i=1,3
-              where (p%nd(:,k)/=0.0)
+              where (nd_k/=0.0)
                 !NILS: Could the value of 1e-2 be too large here....
-                p%glnnd(:,i,k)=tmp_pencil_3(:,i)/(p%nd(:,k)+1e-2)
+                p%glnnd(:,i,k)=tmp_pencil_3(:,i)/(nd_k+1e-2)
               endwhere
             enddo
           endif
@@ -1535,15 +1538,15 @@ module Dustdensity
 ! md
         if (lpencil(i_md)) then
           if (lmdvar)  then
-            p%md(:,k)=f(l1:l2,m,n,imd(k))
+            md_k=f(l1:l2,m,n,imd(k))
             p%ad(:,k)=impossible
           else
-            p%md(:,k)=md(k)
+            md_k=md(k)
             p%ad(:,k)=ad(k)
           endif
         endif
 ! rhod
-        if (lpencil(i_rhod)) p%rhod(:,k)=p%nd(:,k)*p%md(:,k)
+        if (lpencil(i_rhod)) p%rhod(:,k)=nd_k*md_k
 ! rhodsum
         if (lpencil(i_rhodsum)) p%rhodsum=p%rhodsum+p%rhod(:,k)
 ! rhod1
@@ -1553,13 +1556,13 @@ module Dustdensity
 ! grhod
         if (lpencil(i_grhod)) then
           do i=1,3
-            p%grhod(:,i,k)=gnd_k(:,i)*p%md(:,k)
+            p%grhod(:,i,k)=gnd_k(:,i)*md_k
           enddo
         endif
 ! grhodsum
         if (lpencil(i_grhodsum)) then
           do i=1,3
-            p%grhodsum(:,i)=p%grhodsum(:,i)+gnd_k(:,i)*p%md(:,k)
+            p%grhodsum(:,i)=p%grhodsum(:,i)+gnd_k(:,i)*md_k
           enddo
         endif
 ! glnrhod
@@ -1633,8 +1636,8 @@ module Dustdensity
         endif
 ! del2rhod
         if (lpencil(i_del2rhod)) then
-          p%del2rhod(:,k)=p%md(:,k)*p%del2nd(:,k)
-          if (ldustdensity_log) p%del2rhod(:,k)=p%del2rhod(:,k)*p%nd(:,k)
+          p%del2rhod(:,k)=md_k*p%del2nd(:,k)
+          if (ldustdensity_log) p%del2rhod(:,k)=p%del2rhod(:,k)*nd_k
         endif
 ! del2md
         if (lpencil(i_del2md)) then
@@ -1668,6 +1671,15 @@ module Dustdensity
 !
 ! udropgnd
         if (lpencil(i_udropgnd)) call dot_mn(p%udrop(:,:,k),p%gnd(:,:,k),p%udropgnd(:,k))
+
+!md
+        if (lpencil(i_md)) then
+          p%md(:,k) = md_k
+        endif
+!nd
+        if (lpencil(i_nd)) then
+          p%nd(:,k) = nd_k
+        endif
 !
       enddo   ! do k=1,ndustspec
 !
@@ -1851,7 +1863,7 @@ module Dustdensity
 !
 !   7-jun-02/axel: incoporated from subroutine pde
 !
-      use Sub, only: identify_bcs, dot_mn, del2fj, dot2fj
+      use Sub, only: identify_bcs, dot_mn, del2fj, dot2fj, del6, u_dot_grad_alt
       use Special, only: special_calc_dustdensity
       use General, only: spline_integral
       use Deriv, only: der6
@@ -1862,6 +1874,10 @@ module Dustdensity
       type (pencil_case) :: p
 !
       real, dimension (nx) :: mfluxcond,fdiffd,gshockgnd, Imr, tmp1, tmp2
+!  udglnnd, glnnd and del6lnnd of species k are computed here as locals instead of
+!  using (ndustspec)-sized pencils: avoids ndustspec-sized temporaries (registers)
+!  in the GPU kernel.
+      real, dimension (nx,3) :: glnnd_k
       real, dimension (nx) :: diffus_diffnd,diffus_diffnd3,advec_hypermesh_nd
       integer, dimension(nx) :: kk_vec
       real, dimension (nx,ndustspec) :: dndr_tmp=0.,  dndr
@@ -1885,7 +1901,11 @@ module Dustdensity
       if (ldustcontinuity .and. (.not. latm_chemistry)) then
 !
         if (ldustdensity_log) then
-          df(l1:l2,m,n,ilnnd) = df(l1:l2,m,n,ilnnd) - p%udglnnd - p%divud
+          do k=1,ndustspec
+            call get_glnnd_log(f,p,k,glnnd_k)
+            call u_dot_grad_alt(f,ind(k),glnnd_k,p%uud(:,:,k),tmp1,iadvec_ddensity)
+            df(l1:l2,m,n,ilnnd(k)) = df(l1:l2,m,n,ilnnd(k)) - tmp1 - p%divud(:,k)
+          enddo
         else
           df(l1:l2,m,n,ind) = df(l1:l2,m,n,ind) - p%udgnd - p%nd*p%divud
         endif
@@ -2085,7 +2105,8 @@ module Dustdensity
           if (ldiffd_simpl_anisotropic) then
             if (ldustdensity_log) then
               call del2fj(f,diffnd_anisotropic,ind(k),tmp1)
-              call dot2fj(p%glnnd(:,:,k),diffnd_anisotropic,tmp2)
+              call get_glnnd_log(f,p,k,glnnd_k)
+              call dot2fj(glnnd_k,diffnd_anisotropic,tmp2)
               fdiffd = fdiffd + tmp1 + tmp2
             else
               call del2fj(f,diffnd_anisotropic,ind(k),tmp1)
@@ -2137,7 +2158,12 @@ module Dustdensity
           endif
 !
           if (ldiffd_hyper3lnnd) then
-            if (ldustdensity_log) fdiffd = fdiffd + diffnd_hyper3*p%del6lnnd(:,k)
+            if (ldustdensity_log) then
+              call del6(f,ind(k),tmp1)
+              fdiffd = fdiffd + diffnd_hyper3*tmp1
+            elseif (headtt) then
+              call warning('dndmd_dt','del6lnnd not available for non-logarithmic dust density')
+            endif
             if (lupdate_courant_dt) diffus_diffnd3=diffus_diffnd3+diffnd_hyper3*dxyz_6
           endif
 !
@@ -2202,6 +2228,29 @@ module Dustdensity
       call calc_diagnostics_dustdensity(f,p)
 
     endsubroutine dndmd_dt
+!***********************************************************************
+    subroutine get_glnnd_log(f,p,k,glnnd_k)
+!
+!  grad(ln nd) of species k for logarithmic dust density; reuses the glnnd
+!  pencil if it has been calculated anyway.
+!
+      use Sub, only: grad
+!
+      real, contiguous,dimension(:,:,:,:) :: f
+      type (pencil_case) :: p
+      integer :: k
+      real, dimension (nx,3) :: glnnd_k
+!
+      intent(in) :: f,p,k
+      intent(out) :: glnnd_k
+!
+      if (lpencil(i_glnnd)) then
+        glnnd_k=p%glnnd(:,:,k)
+      else
+        call grad(f,ilnnd(k),glnnd_k)
+      endif
+!
+    endsubroutine get_glnnd_log
 !***********************************************************************
     subroutine calc_diagnostics_dustdensity(f,p)
 !
@@ -2767,21 +2816,24 @@ module Dustdensity
       real, intent(OUT) :: deltavd_turbu
       integer, intent(IN) :: l,i,j
 
+      !
+      !TP: this seems to be deprecated so put on comment to remove the dependency on tausd1 for now. Yell at me if you needed this.
+      !
       !tl01=1/tl0
       !teta1=1/teta
-      if ( (tausd1(l,i) > tl01 .and. tausd1(l,j) > tl01) .and. &
-           (tausd1(l,i) < teta1 .and. tausd1(l,j) < teta1)) then
-        deltavd_turbu = ul0*3/(tausd1(l,j)/tausd1(l,i)+1.)*(1/(tl0*tausd1(l,j)))**0.5
-      elseif (tausd1(l,i) < tl01 .and. tausd1(1,j) > tl01 .or. &
-          tausd1(l,i) > tl01 .and. tausd1(l,j) < tl01) then
-        deltavd_turbu = ul0
-      elseif (tausd1(l,i) < tl01 .and. tausd1(l,j) < tl01) then
-        deltavd_turbu = ul0*tl0*0.5*(tausd1(l,j) + tausd1(l,i))
-      elseif (tausd1(l,i) > teta1 .and. tausd1(l,j) > teta1) then
-        deltavd_turbu = ueta/(teta+tini)*(tausd1(l,i)/tausd1(l,j)-1.)
-      else
-        call fatal_error('get_deltavd_turbu','this should never happen')
-      endif
+      !if ( (tausd1(l,i) > tl01 .and. tausd1(l,j) > tl01) .and. &
+      !     (tausd1(l,i) < teta1 .and. tausd1(l,j) < teta1)) then
+      !  deltavd_turbu = ul0*3/(tausd1(l,j)/tausd1(l,i)+1.)*(1/(tl0*tausd1(l,j)))**0.5
+      !elseif (tausd1(l,i) < tl01 .and. tausd1(1,j) > tl01 .or. &
+      !    tausd1(l,i) > tl01 .and. tausd1(l,j) < tl01) then
+      !  deltavd_turbu = ul0
+      !elseif (tausd1(l,i) < tl01 .and. tausd1(l,j) < tl01) then
+      !  deltavd_turbu = ul0*tl0*0.5*(tausd1(l,j) + tausd1(l,i))
+      !elseif (tausd1(l,i) > teta1 .and. tausd1(l,j) > teta1) then
+      !  deltavd_turbu = ueta/(teta+tini)*(tausd1(l,i)/tausd1(l,j)-1.)
+      !else
+      !  call fatal_error('get_deltavd_turbu','this should never happen')
+      !endif
 !
     endsubroutine get_deltavd_turbu
 !***********************************************************************
