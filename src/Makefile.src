@@ -3284,7 +3284,6 @@ $(LIBGPU): $(CUDA_INCDIR)/PC_moduleflags.h $(CUDA_MAKEDIR)/Makefile.vendor FORCE
 	@echo "Building Astaroth and interface libraries - see src/astaroth/ac_build.log!"
 	cd astaroth && make MPICOMM=$(MPICOMM) RUNTIME_COMPILATION=$(RUNTIME_COMPILATION) TRAINING=$(TRAINING) PRECISION=$(REAL_PRECISION) READ_OVERRIDES=$(READ_OVERRIDES) TRANSPILATION=$(TRANSPILATION) GENERATE_DSL_CODE=$(GENERATE_DSL_CODE) CPU_BUILD=$(ASTAROTH_CPU_BUILD) >& ac_build.log
 #
-
 #
 #  Only modify the Fortran sources with the transpiler (used by astaroth/update_fortran.py),
 #  without compiling the code or the Astaroth library. The prerequisites are the files
@@ -3304,21 +3303,25 @@ transpile_modify_source: $(TRANSPILER_INPUTS)
 	cd $(CUDA_MAKEDIR) && rm -f PC_modulesources_old.h && python3 transpile.py --modify_source_code
 #
 #We need the symlink for the transpiler to find the source files.
+#
 ifeq ($(COALA),coala)
-$(COALA_OBJ) $(LIBGPU): | Coala
+  ifneq ($(REAL_PRECISION),double)
+    $(error Can't build: Coala use needs double precision!)
+  endif
+  $(COALA_OBJ) $(LIBGPU): | Coala
 endif
 Coala:
 	[ -e Coala ] || [ -L Coala ] || ln -s "$(PENCIL_HOME)/src/Coala" Coala
 
 $(PENCIL_HOME)/lib/Coala/build/obj/solver_DG.o:
 	cd "$(PENCIL_HOME)/lib/Coala" && \
-	    $(MAKE) -C "$(PENCIL_HOME)/lib/Coala"
+	    $(MAKE) -C "$(PENCIL_HOME)/lib/Coala" FFLAGS_DOUBLE=$(FFLAGS_DOUBLE)
 	    #cmake -S . -B build && \
 	    #cmake --build build
 
 special.so: $(CPARAM_OBJ) $(CDATA_OBJ) $(SPECIAL_OBJ) special_dummies.inc $(SPECIAL_MODULES:=.o)  $(LIBGPU)
 	$(LD) $(SPECIAL_MODULES:=.o) $(LIBFLAGS) $(DLL_LDFLAGS) -o special.so
-
+#
 #  comment out the 3 lines ifneq, @, endif below if one gets an error message
 #  about io_dist cannot copy.
 #
