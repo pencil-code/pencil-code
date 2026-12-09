@@ -1041,7 +1041,7 @@ module EquationOfState
             if (lpenc_loc(i_ss)) p%ss=f(l1:l2,m,n,iss)
             if (lpenc_loc(i_rho)) p%rho=f(l1:l2,m,n,irho)
             !if (lpenc_loc(i_rho)) p%rho=rho0*(gamma*p%pp/(rho0*cs20*exp(cv1*p%ss)))**gamma1
-            if (lpenc_loc(i_lnrho)) p%lnrho=alog(p%rho)
+            if (lpenc_loc(i_lnrho)) p%lnrho=log(p%rho)
             if (lpenc_loc(i_cs2)) p%cs2=gamma*p%pp/p%rho
             if (lpenc_loc(i_lnTT)) p%lnTT=lnTT0+cv1*p%ss+gamma_m1*(p%lnrho-lnrho0)
             if (lpenc_loc(i_ee)) p%ee=cv*exp(p%lnTT)
@@ -1128,7 +1128,7 @@ module EquationOfState
         if (lpenc_loc(i_pp)) p%pp=gamma_m1*p%eth
         if (lpenc_loc(i_ee)) p%ee=p%rho1*p%eth
         if (lpenc_loc(i_TT)) p%TT=p%cv1*p%rho1*p%eth
-        if (lpenc_loc(i_lnTT)) p%lnTT=alog(p%TT)
+        if (lpenc_loc(i_lnTT)) p%lnTT=log(p%TT)
         if (lpenc_loc(i_TT1)) p%TT1=1/p%TT
         if (lpenc_loc(i_gTT).or.lpenc_loc(i_glnTT)) then
           do i=1,3

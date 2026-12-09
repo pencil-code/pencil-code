@@ -2486,7 +2486,7 @@ module Magnetic
           do n=n1,n2; do m=m1,m2
              f(l1:l2,m,n,iax)=0.
              f(l1:l2,m,n,iay)=0.
-             f(l1:l2,m,n,iaz)=-amplaa(j)*alog(cosh(x(l1:l2)/widthaa(1)))/widthaa(1)
+             f(l1:l2,m,n,iaz)=-amplaa(j)*log(cosh(x(l1:l2)/widthaa(1)))/widthaa(1)
           enddo; enddo
         case ('crazy', '5'); call crazy(amplaa(j),f,iaa)
         case ('strange'); call strange(amplaa(j),f,iaa)
@@ -2915,7 +2915,7 @@ module Magnetic
                 !f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+fact/gamma_m1
                 beq2_pencil=2.*rho0*cs20*exp(gamma*(f(l1:l2,m,n,ilnrho)-lnrho0))
                 fact=max(1.0e-6,1.0-b2/beq2_pencil)
-                f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+alog(fact)/gamma
+                f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+log(fact)/gamma
               endif
             endif
           endif
@@ -4308,7 +4308,7 @@ module Magnetic
         case ('standard2')
           eta_tdep=eta*(1.+max(real(t-eta_tdep_toffset)/eta_tdep_t0,0.))**eta_tdep_exponent
         case ('log-switch-on')
-          eta_tdep=eta*exp((alog(eta_max)-alog(eta)) &
+          eta_tdep=eta*exp((log(eta_max)-log(eta)) &
                    *max(min((1.-real(t-eta_tdep_toffset)/eta_tdep_t0),1.),0.))
         case ('linear-sigma')
           eta_tdep=1./(1./eta_max+(1./eta-1./eta_max) &

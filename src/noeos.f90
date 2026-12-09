@@ -544,7 +544,7 @@ module EquationOfState
 !  ss_offset = ln(T0)/gamma as an additive offset of ss
 !
       ss_offset=0.
-      if (T0/=1.) ss_offset=alog(T0)/gamma
+      if (T0/=1.) ss_offset=log(T0)/gamma
 !
       ss=-gamma_m1*(lnrho-lnrho0)/gamma+ss_offset
           !+ other terms for sound speed not equal to cs_0
@@ -965,7 +965,7 @@ module EquationOfState
       case(BOT)
         if (ldebug) print*, 'bc_ss_temp_x: set x bottom temperature: cs2bot=',cs2bot
         if (cs2bot<=0.) print*, 'bc_ss_temp_x: cannot have cs2bot<=0'
-        tmp = 2*gamma1*alog(cs2bot/cs20)
+        tmp = 2*gamma1*log(cs2bot/cs20)
 !
         if (ldensity_nolog) then
           f(l1,:,:,iss) = 0.5*tmp - gamma_m1/gamma*log(f(l1,:,:,irho)/rho0)
@@ -988,7 +988,7 @@ module EquationOfState
       case(TOP)
         if (ldebug) print*, 'bc_ss_temp_x: set x top temperature: cs2top=',cs2top
         if (cs2top<=0.) print*, 'bc_ss_temp_x: cannot have cs2top<=0'
-        tmp = 2*gamma1*alog(cs2top/cs20)
+        tmp = 2*gamma1*log(cs2top/cs20)
 !
         if (ldensity_nolog) then
           f(l2,:,:,iss) = 0.5*tmp - gamma_m1/gamma*log(f(l2,:,:,irho)/rho0)
@@ -1040,7 +1040,7 @@ module EquationOfState
       case(BOT)
         if (ldebug) print*, 'bc_ss_temp_y: set y bottom temperature - cs2bot=',cs2bot
         if (cs2bot<=0.) print*, 'bc_ss_temp_y: cannot have cs2bot<=0'
-        tmp = 2*gamma1*alog(cs2bot/cs20)
+        tmp = 2*gamma1*log(cs2bot/cs20)
         if (ldensity_nolog) then
           f(:,m1,:,iss) = 0.5*tmp - gamma_m1/gamma*log(f(:,m1,:,irho)/rho0)
         else
@@ -1061,7 +1061,7 @@ module EquationOfState
       case(TOP)
         if (ldebug) print*, 'bc_ss_temp_y: set y top temperature - cs2top=',cs2top
         if (cs2top<=0.) print*, 'bc_ss_temp_y: cannot have cs2top<=0'
-        tmp = 2*gamma1*alog(cs2top/cs20)
+        tmp = 2*gamma1*log(cs2top/cs20)
         if (ldensity_nolog) then
           f(:,m2,:,iss) = 0.5*tmp - gamma_m1/gamma*log(f(:,m2,:,irho)/rho0)
         else
@@ -1114,7 +1114,7 @@ module EquationOfState
       case(BOT)
         if (ldebug) print*, 'bc_ss_temp_z: set z bottom temperature: cs2bot=',cs2bot
         if (cs2bot<=0.) print*, 'bc_ss_temp_z: cannot have cs2bot<=0'
-        tmp = 2*gamma1*alog(cs2bot/cs20)
+        tmp = 2*gamma1*log(cs2bot/cs20)
         if (ldensity_nolog) then
           f(:,:,n1,iss) = 0.5*tmp - gamma_m1/gamma*log(f(:,:,n1,irho)/rho0)
         else
@@ -1135,7 +1135,7 @@ module EquationOfState
       case(TOP)
         if (ldebug) print*, 'bc_ss_temp_z: set z top temperature: cs2top=',cs2top
         if (cs2top<=0.) print*,'bc_ss_temp_z: cannot have cs2top<=0'
-        tmp = 2*gamma1*alog(cs2top/cs20)
+        tmp = 2*gamma1*log(cs2top/cs20)
         if (ldensity_nolog) then
           f(:,:,n2,iss) = 0.5*tmp - gamma_m1/gamma*log(f(:,:,n2,irho)/rho0)
         else
@@ -1359,7 +1359,7 @@ module EquationOfState
       case(BOT)
         if (ldebug) print*, 'bc_ss_temp2_z: set z bottom temperature: cs2bot=',cs2bot
         if (cs2bot<=0.) print*, 'bc_ss_temp2_z: cannot have cs2bot<=0'
-        tmp = gamma1*alog(cs2bot/cs20)
+        tmp = gamma1*log(cs2bot/cs20)
         do i=0,nghost
           if (ldensity_nolog) then
             f(:,:,n1-i,iss) = tmp &
@@ -1375,7 +1375,7 @@ module EquationOfState
       case(TOP)
         if (ldebug) print*, 'bc_ss_temp2_z: set z top temperature: cs2top=',cs2top
         if (cs2top<=0.) print*,'bc_ss_temp2_z: cannot have cs2top<=0'
-        tmp = gamma1*alog(cs2top/cs20)
+        tmp = gamma1*log(cs2top/cs20)
         do i=0,nghost
           if (ldensity_nolog) then
             f(:,:,n2+i,iss) = tmp - gamma_m1/gamma*log(f(:,:,n2+i,irho)/rho0)

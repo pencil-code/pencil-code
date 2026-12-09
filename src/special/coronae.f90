@@ -224,7 +224,7 @@ module Special
         if (density_floor > 0. .and. density_floor /= density_min_code) &
             call fatal_error('initialize_special','density_floor and ldensity_floor set with different values')
         density_floor = density_min_code
-        density_floor_log = alog(density_min_code)
+        density_floor_log = log(density_min_code)
       endif
 !
 !  Limit for the Alfven speed by a density floor: the smaller one of cdt*c^2 and maxvA^2.
@@ -239,7 +239,7 @@ module Special
         endif
       endif
 !
-      ln_unit_TT = alog(real(unit_temperature))
+      ln_unit_TT = log(real(unit_temperature))
       if (maxval(filter_strength) > 0.02) then
         call fatal_error('initialize_special', &
             'filter_strength has to be smaller than 0.02. A good value is 0.01')
@@ -802,7 +802,7 @@ module Special
           if (ldensity_nolog) then
             where (f(l1:l2,m,n,irho) < b2/mu0/vA2_limit) f(l1:l2,m,n,irho) = b2/mu0/vA2_limit
           else
-            where (f(l1:l2,m,n,ilnrho) < alog(b2/mu0/vA2_limit)) f(l1:l2,m,n,ilnrho) = alog(b2/mu0/vA2_limit)
+            where (f(l1:l2,m,n,ilnrho) < log(b2/mu0/vA2_limit)) f(l1:l2,m,n,ilnrho) = log(b2/mu0/vA2_limit)
           endif
         enddo
       enddo
@@ -886,8 +886,8 @@ module Special
 !
                   one_m_alpha = (1-alpha_rad(j))
 !
-                  ln_coeff = f(l,m,n,ilnrho) + alog(real(1.5**2./8.7*(gamma-1.)/0.6/m_p/k_B))+ lnchi_rad(j)
-                  ln_coeff = ln_coeff + alog(real(unit_temperature/unit_velocity**2./unit_density/unit_length**6.))
+                  ln_coeff = f(l,m,n,ilnrho) + log(real(1.5**2./8.7*(gamma-1.)/0.6/m_p/k_B))+ lnchi_rad(j)
+                  ln_coeff = ln_coeff + log(real(unit_temperature/unit_velocity**2./unit_density/unit_length**6.))
 !
 ! compute resulting temperature in SI units
 !
@@ -895,7 +895,7 @@ module Special
                   if (-one_m_alpha*dt_rad*exp(ln_coeff)+exp(one_m_alpha*lnTT_SI) < 0) then
                     lnTT_res = intlnT(j)*0.9
                   else
-                    lnTT_res =1./one_m_alpha*alog(  &
+                    lnTT_res =1./one_m_alpha*log(  &
                         -one_m_alpha*dt_rad*exp(ln_coeff) &
                         +exp(one_m_alpha*lnTT_SI))
                   endif

@@ -181,11 +181,11 @@ module Dustvelocity
         dustbin_width=ad1
 !
       case ('log_radius')
-        dustbin_width=alog(deltamd)/3.
+        dustbin_width=log(deltamd)/3.
 
       case ('log_mass')
         llog_massbins=.true.
-        dustbin_width=alog(deltamd)
+        dustbin_width=log(deltamd)
 
       case ('radius_range')
         llog_massbins=.true.
@@ -324,7 +324,7 @@ module Dustvelocity
 !
       case ('log_radius')
         do k=1,ndustspec
-          lnad=alog(ad0)+dustbin_width*(k-1)
+          lnad=log(ad0)+dustbin_width*(k-1)
           ad(k)=exp(lnad)
    !--    adminus(k) = md0*deltard**(k-1)
    !--    adplus(k)  = md0*deltard**k

@@ -1335,10 +1335,10 @@ module Particles
               call random_number_wrapper(r)
               call random_number_wrapper(p)
               if (nprocz==2) then
-                if (lfirst_proc_z) fp(k,izp)=-abs(zp0*sqrt(-2*alog(r))*cos(2*pi*p))
-                if (llast_proc_z) fp(k,izp)=abs(zp0*sqrt(-2*alog(r))*cos(2*pi*  p))
+                if (lfirst_proc_z) fp(k,izp)=-abs(zp0*sqrt(-2*log(r))*cos(2*pi*p))
+                if (llast_proc_z) fp(k,izp)=abs(zp0*sqrt(-2*log(r))*cos(2*pi*  p))
               else
-                fp(k,izp)= zp0*sqrt(-2*alog(r))*cos(2*pi*p)
+                fp(k,izp)= zp0*sqrt(-2*log(r))*cos(2*pi*p)
               endif
               if ((fp(k,izp)>=xyz0(3)) .and. (fp(k,izp)<=xyz1(3))) exit
             enddo
@@ -1360,7 +1360,7 @@ module Particles
               endif
               call random_number_wrapper(r)
               call random_number_wrapper(p)
-              fp(k,ixp)= xp0*sqrt(-2*alog(r))*cos(2*pi*p)
+              fp(k,ixp)= xp0*sqrt(-2*log(r))*cos(2*pi*p)
               if ((fp(k,ixp)>=xyz0(1)).and.(fp(k,ixp)<=xyz1(1))) exit
             enddo
           enddo
@@ -1373,10 +1373,10 @@ module Particles
             call random_number_wrapper(r)
             call random_number_wrapper(p)
             if (nprocz==2) then
-              if (lfirst_proc_z) fp(k,izp)=-abs(zp0*sqrt(-2*alog(r))*cos(2*pi*p))
-              if (llast_proc_z) fp(k,izp)=abs(zp0*sqrt(-2*alog(r))*cos(2*pi*p))
+              if (lfirst_proc_z) fp(k,izp)=-abs(zp0*sqrt(-2*log(r))*cos(2*pi*p))
+              if (llast_proc_z) fp(k,izp)=abs(zp0*sqrt(-2*log(r))*cos(2*pi*p))
             else
-              fp(k,izp)= zp0*sqrt(-2*alog(r))*cos(2*pi*p)   ! generates a random gaussion number*zp0
+              fp(k,izp)= zp0*sqrt(-2*log(r))*cos(2*pi*p)   ! generates a random gaussion number*zp0
             endif
           enddo
 !
@@ -1386,8 +1386,8 @@ module Particles
             call random_number_wrapper(r)
             call random_number_wrapper(p)
             call random_number_wrapper(q)
-            fp(k,ixp)= xp0*sqrt(-2*alog(r))*cos(2*pi*p)*cos(2*pi*q)
-            fp(k,iyp)= yp0*sqrt(-2*alog(r))*cos(2*pi*p)*sin(2*pi*q)
+            fp(k,ixp)= xp0*sqrt(-2*log(r))*cos(2*pi*p)*cos(2*pi*q)
+            fp(k,iyp)= yp0*sqrt(-2*log(r))*cos(2*pi*p)*sin(2*pi*q)
           enddo
 !
         case ('hole')

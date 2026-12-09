@@ -195,8 +195,8 @@ module Special
         endif
       endif
 
-      lna=alog(a)
-      lnH=alog(H)
+      lna=log(a)
+      lnH=log(H)
       if (lstart) then
         lnkmin0=nmin0+lnH+lna
         lnkmax0=nmax0+lnH+lna
@@ -261,7 +261,7 @@ module Special
         case ('standard')
           a=ascale_ini
           if (lhubble) then
-            f_ode(iaxi_lna)=alog(ascale_ini)
+            f_ode(iaxi_lna)=log(ascale_ini)
             f_ode(iaxi_phi)=phi_ini
             f_ode(iaxi_phidot)=dphi_ini
             if (lrad_dom) then

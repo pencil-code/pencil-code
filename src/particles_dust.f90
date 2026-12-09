@@ -1722,10 +1722,10 @@ module Particles
               call random_number_wrapper(r)
               call random_number_wrapper(p)
               if (nprocz == 2) then
-                if (lfirst_proc_z) fp(k,izp) = -abs(zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*alog(r))*cos(2*pi*p))
-                if (llast_proc_z) fp(k,izp) = abs(zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*alog(r))*cos(2*pi*p))
+                if (lfirst_proc_z) fp(k,izp) = -abs(zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*log(r))*cos(2*pi*p))
+                if (llast_proc_z) fp(k,izp) = abs(zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*log(r))*cos(2*pi*p))
               else
-                fp(k,izp) = zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*alog(r))*cos(2*pi*p)
+                fp(k,izp) = zp0*(fp(k,ixp)/r0gaussz)**qgaussz*sqrt(-2*log(r))*cos(2*pi*p)
               endif
               if ((fp(k,izp) >= xyz0(3)) .and. (fp(k,izp) <= xyz1(3))) exit
             enddo
@@ -1745,7 +1745,7 @@ module Particles
               endif
               call random_number_wrapper(r)
               call random_number_wrapper(p)
-              fp(k,ixp) = xp0*sqrt(-2*alog(r))*cos(2*pi*p)
+              fp(k,ixp) = xp0*sqrt(-2*log(r))*cos(2*pi*p)
               if ((fp(k,ixp) >= xyz0(1)).and.(fp(k,ixp) <= xyz1(1))) exit
             enddo
           enddo
@@ -1768,7 +1768,7 @@ module Particles
             do while (.true.)
               call random_number_wrapper(r)
               call random_number_wrapper(p)
-              fp(k,ixp) = xp0*sqrt(-2*alog(r))*cos(2*pi*p)
+              fp(k,ixp) = xp0*sqrt(-2*log(r))*cos(2*pi*p)
               if ((fp(k,ixp) >= xyz0(1)).and.(fp(k,ixp) <= xyz1(1))) exit
             enddo
           enddo
@@ -1785,10 +1785,10 @@ module Particles
             call random_number_wrapper(r)
             call random_number_wrapper(p)
             if (nprocz == 2) then
-              if (lfirst_proc_z) fp(k,izp) = -abs(zp0*sqrt(-2*alog(r))*cos(2*pi*p))
-              if (llast_proc_z) fp(k,izp) = abs(zp0*sqrt(-2*alog(r))*cos(2*pi*p))
+              if (lfirst_proc_z) fp(k,izp) = -abs(zp0*sqrt(-2*log(r))*cos(2*pi*p))
+              if (llast_proc_z) fp(k,izp) = abs(zp0*sqrt(-2*log(r))*cos(2*pi*p))
             else
-              fp(k,izp) = zp0*sqrt(-2*alog(r))*cos(2*pi*p)   ! generates a random gaussion number*zp0
+              fp(k,izp) = zp0*sqrt(-2*log(r))*cos(2*pi*p)   ! generates a random gaussion number*zp0
             endif
           enddo
 !
@@ -1798,8 +1798,8 @@ module Particles
             call random_number_wrapper(r)
             call random_number_wrapper(p)
             call random_number_wrapper(q)
-            fp(k,ixp) = xp0*sqrt(-2*alog(r))*cos(2*pi*p)*cos(2*pi*q)
-            fp(k,iyp) = yp0*sqrt(-2*alog(r))*cos(2*pi*p)*sin(2*pi*q)
+            fp(k,ixp) = xp0*sqrt(-2*log(r))*cos(2*pi*p)*cos(2*pi*q)
+            fp(k,iyp) = yp0*sqrt(-2*log(r))*cos(2*pi*p)*sin(2*pi*q)
           enddo
 !
         case ('hole')
@@ -3085,10 +3085,10 @@ module Particles
 !  Need to find eps1 that results in given dust column density.
 !
       Xi = sqrt(eps1*(2+eps1))/(1+eps1)
-      fXi = -2*Xi + alog((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
+      fXi = -2*Xi + log((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
       i = 0
 !
-!  Newton-Raphson on equation Sigmad/(Hd*rho1)=-2*Xi + alog((1+Xi)/(1-Xi)).
+!  Newton-Raphson on equation Sigmad/(Hd*rho1)=-2*Xi + log((1+Xi)/(1-Xi)).
 !  Here Xi = sqrt(eps1*(2+eps1))/(1+eps1).
 !
       do while (abs(fXi) >= 0.00001)
@@ -3096,7 +3096,7 @@ module Particles
         dfdXi = 2*Xi**2/(1-Xi**2)
         Xi = Xi-0.1*fXi/dfdXi
 !
-        fXi = -2*Xi + alog((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
+        fXi = -2*Xi + log((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
 !
         i = i+1
         if (i >= 1000) call fatal_error('constant_richardson','1000 Newton-Raphson iterations reached')

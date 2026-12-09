@@ -1779,7 +1779,7 @@ module Hydro
         fac=-ampl_kinflow*((zinfty_kinflow-z(n))/Lz)**(-1.5)
 ! uu
         if (lpenc_loc(i_uu)) then
-          ll=int(alog(2.*Lxyz(3)/(xyz1(3)-min(z(n),zmax)))/alog(2.))
+          ll=int(log(2.*Lxyz(3)/(xyz1(3)-min(z(n),zmax)))/log(2.))
           nn=2**ll
           zl1 =(xyz1(3)-xyz0(3))*(1.-1./nn)  !(=z_l)
           zlm1=(xyz1(3)-xyz0(3))*(1.-2./nn)  !(=z_{l-1})
@@ -1812,7 +1812,7 @@ module Hydro
         fac=-ampl_kinflow*((zinfty_kinflow-z(n))/Lz)**(-1.5)
 ! uu
         if (lpenc_loc(i_uu)) then
-          ll=int(alog(2.*Lxyz(3)/(xyz1(3)-min(z(n),zmax)))/alog(2.))
+          ll=int(log(2.*Lxyz(3)/(xyz1(3)-min(z(n),zmax)))/log(2.))
           nn=2**ll
           zl1 =(xyz1(3)-xyz0(3))*(1.-1./nn)  !(=z_l)
           zlm1=(xyz1(3)-xyz0(3))*(1.-2./nn)  !(=z_{l-1})

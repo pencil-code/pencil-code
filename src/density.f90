@@ -655,7 +655,7 @@ module Density
                 f(:,:,n,ilnrho)=f(:,:,n,ilnrho)+log(rescale_rho*tmpz(n-nghost+nz*ipz))
               enddo
             case ('particle_profile')
-              if (iapn(1)/=0) f(:,:,:,ilnrho)=alog(f(:,:,:,iapn(1)))
+              if (iapn(1)/=0) f(:,:,:,ilnrho)=log(f(:,:,:,iapn(1)))
             endselect
           endif
         enddo
@@ -1156,8 +1156,8 @@ module Density
          call fatal_error('initialize_density','Need to set lrho_flucz_as_aux=T'// &
                           ' in density_run_pars for some density fluctuation diagnostics')
 !
-      if (density_floor>0.) density_floor_log=alog(density_floor)
-      if (density_ceiling>0.) density_ceiling_log=alog(density_ceiling)
+      if (density_floor>0.) density_floor_log=log(density_floor)
+      if (density_ceiling>0.) density_ceiling_log=log(density_ceiling)
 
       if (lconservative) then
         if (.not. ldensity_nolog) call fatal_error('initialize_density', 'must use ldensity_nolog=T for lconservative=T')
@@ -1298,7 +1298,7 @@ module Density
           do l=1,mx
           do m=1,my
           do n=1,mz
-            f(l,m,n,ilnrho)=alog(rho_left(j))-(z(n)-zbot)/Hrho
+            f(l,m,n,ilnrho)=log(rho_left(j))-(z(n)-zbot)/Hrho
           enddo
           enddo
           enddo
@@ -1381,7 +1381,7 @@ module Density
           call sinwave_phase(f,ilnrho,ampllnrho(j),kx_lnrho(j),ky_lnrho(j),kz_lnrho(j),phase_lnrho(j))
         case ('sinwave-phase-nolog')
           do m=m1,m2; do n=n1,n2
-            f(l1:l2,m,n,ilnrho) = f(l1:l2,m,n,ilnrho) + alog(1+amplrho(j)*sin(kx_lnrho(j)*x(l1:l2)+ &
+            f(l1:l2,m,n,ilnrho) = f(l1:l2,m,n,ilnrho) + log(1+amplrho(j)*sin(kx_lnrho(j)*x(l1:l2)+ &
                                   ky_lnrho(j)*y(m)+kz_lnrho(j)*z(n)+phase_lnrho(j)))
           enddo; enddo
         case ('coswave-phase')
@@ -1420,7 +1420,7 @@ module Density
           enddo; enddo
         case ('gauss-z-offset')
           do n=n1,n2
-             f(:,:,n,ilnrho) = f(:,:,n,ilnrho) + alog(exp(f(:,:,n,ilnrho))+ &
+             f(:,:,n,ilnrho) = f(:,:,n,ilnrho) + log(exp(f(:,:,n,ilnrho))+ &
                 ampllnrho(j)*(exp(-(z(n)+lnrho_z_shift)**2/(2*radius_lnrho(j)**2))))
           enddo
         case ('gaussian-noise')
@@ -1441,7 +1441,7 @@ module Density
           do l=1,mx
           do m=1,my
           do n=1,mz
-            f(l,m,n,ilnrho)=max(lnrho_const,alog(1./cosh(kz_lnrho(j)*z(n)/sqrt2)**2))
+            f(l,m,n,ilnrho)=max(lnrho_const,log(1./cosh(kz_lnrho(j)*z(n)/sqrt2)**2))
           enddo
           enddo
           enddo
@@ -2017,7 +2017,7 @@ module Density
         !$omp do
         do n_loc=n1,n2
           if (ldensity_nolog) then
-            lnrhomz(n_loc)=lnrhomz(n_loc)+sum(alog(f(l1:l2,m1:m2,n_loc,irho)))
+            lnrhomz(n_loc)=lnrhomz(n_loc)+sum(log(f(l1:l2,m1:m2,n_loc,irho)))
           else
             lnrhomz(n_loc)=lnrhomz(n_loc)+sum(f(l1:l2,m1:m2,n_loc,ilnrho))
           endif
@@ -2096,7 +2096,7 @@ module Density
               f(l1:l2,m1:m2,n1:n2,irho) = f(l1:l2,m1:m2,n1:n2,irho)*fact
             endif
           else
-            f(l1:l2,m1:m2,n1:n2,ilnrho) = f(l1:l2,m1:m2,n1:n2,ilnrho)+alog(fact)
+            f(l1:l2,m1:m2,n1:n2,ilnrho) = f(l1:l2,m1:m2,n1:n2,ilnrho)+log(fact)
           endif
 !
 !  Conserve the momentum.
@@ -3841,7 +3841,7 @@ use Sub, only: dot2_mn
           if (gamma==1.) then
             tmp=lnrho0-pot/cs20
           else
-            tmp=lnrho0+alog(1.+(gamma-1.)*(-pot/cs20))/(gamma-1.)
+            tmp=lnrho0+log(1.+(gamma-1.)*(-pot/cs20))/(gamma-1.)
           endif
           f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+tmp
 !
@@ -3868,11 +3868,11 @@ use Sub, only: dot2_mn
         cs2top=cs20
       else
         call potential(z=xyz0(3),pot=pot1)
-        tmp1=lnrho0+alog(1.+(gamma-1.)*(-pot1/cs20))/(gamma-1.)
+        tmp1=lnrho0+log(1.+(gamma-1.)*(-pot1/cs20))/(gamma-1.)
         cs2bot=cs20*exp(gamma_m1*tmp1)
 !
         call potential(z=xyz1(3),pot=pot1)
-        tmp1=lnrho0+alog(1.+(gamma-1.)*(-pot1/cs20))/(gamma-1.)
+        tmp1=lnrho0+log(1.+(gamma-1.)*(-pot1/cs20))/(gamma-1.)
         cs2top=cs20*exp(gamma_m1*tmp1)
       endif
 !

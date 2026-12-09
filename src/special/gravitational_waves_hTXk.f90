@@ -544,10 +544,10 @@ module Special
             read(9,*) t_file(it_file), scl_factor(it_file), Hp_file(it_file), appa_file(it_file), dummy
           enddo
           close(9)
-          lgt_file=alog10(t_file)
-          lgff=alog10(scl_factor)
-          lgff2=alog10(Hp_file)
-          lgff3=alog10(appa_file)
+          lgt_file=log10(t_file)
+          lgff=log10(scl_factor)
+          lgff2=log10(Hp_file)
+          lgff3=log10(appa_file)
 !
 !  Calculate and set tmax, i.e., the end time of the simulation, so as
 !  to have a regular exit. Note that tmax=max(t_file)/t_ini.
@@ -562,7 +562,7 @@ module Special
 !  First, we need to find a_ini from t_ini (given as initial parameter)
 !  Go through each time and interpolate logarithmically the value of a_ini from t_ini.
 !
-          lgt_ini=alog10(t_ini)
+          lgt_ini=log10(t_ini)
           it_file=int((lgt_ini-lgt0)/dlgt)+1
           if (it_file<1.or.it_file>nt_file) then
             print*,'=',it_file, t_file(it_file), t_ini, t_file(it_file)+1
@@ -582,7 +582,7 @@ module Special
 !  t is given as t/t_ini by default, so to compare it with the stored values in the file, we
 !  need to use t*t_ini.
 !
-          lgt_current=alog10(real(t))+lgt_ini
+          lgt_current=log10(real(t))+lgt_ini
           it_file=int((lgt_current-lgt0)/dlgt)+1
           if (it_file<1.or.it_file>nt_file) then
             print*,'=',it_file, t_file(it_file), t, t_file(it_file)+1, t_ini
@@ -1095,7 +1095,7 @@ module Special
       integer, save :: appa_index_on_gpu=-1
 
 
-      lgt_current=alog10(real(t))+lgt_ini
+      lgt_current=log10(real(t))+lgt_ini
       it_file=int((lgt_current-lgt0)/dlgt)+1
       if (it_file<1.or.it_file>nt_file) then
         print*,'=',it_file, t_file(it_file), t, t_file(it_file+1), t_ini
@@ -1134,7 +1134,7 @@ module Special
 !
 !   25-jun-2025/TP: carved from dspecial_dt
 ! 
-        lgt_current=alog10(real(t))+lgt_ini
+        lgt_current=log10(real(t))+lgt_ini
         it_file=int((lgt_current-lgt0)/dlgt)+1
         if (it_file<1.or.it_file>nt_file) then
           print*,'=',it_file, t_file(it_file), t, t_file(it_file+1), t_ini

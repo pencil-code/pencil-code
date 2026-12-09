@@ -2908,18 +2908,18 @@ module Hydro
           elsewhere
             ur=2.
           endwhere
-          phi0=-1.5+alog(4.)
+          phi0=-1.5+log(4.)
 !
 !  iterate
 !
           do iter=1,niter
             where (x(l1:l2) < .5)
-              ur=exp(.5*ur**2-2.*alog(x(l1:l2))-1./x(l1:l2)-phi0)
+              ur=exp(.5*ur**2-2.*log(x(l1:l2))-1./x(l1:l2)-phi0)
             elsewhere
-              ur=sqrt(2.*(alog(ur*x(l1:l2)**2)+1./x(l1:l2)+phi0))
+              ur=sqrt(2.*(log(ur*x(l1:l2)**2)+1./x(l1:l2)+phi0))
             endwhere
           enddo
-          lnrhor=-alog(4.*ur*x(l1:l2)**2)
+          lnrhor=-log(4.*ur*x(l1:l2)**2)
 !
           do n=n1,n2
             do m=m1,m2

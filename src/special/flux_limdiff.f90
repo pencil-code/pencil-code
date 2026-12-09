@@ -319,7 +319,7 @@ module Special
         k=0.02 ; a=0 ; b= 0.8  ; kk = k * TT**b
       else if ((TT > T7) .and. (TT <= T8)) then
         logk=81.3010 ; a=1. ; b=-24.
-        logkk = logk + a*alog10(rho) + b*alog10(TT)
+        logkk = logk + a*log10(rho) + b*log10(TT)
         kk=10**(logkk)
         k=1d33 ! why this?
       else if ((TT > T8) .and. (TT <= T9)) then

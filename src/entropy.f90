@@ -1134,7 +1134,7 @@ module Energy
         call mpibcast_real(prof_lnT, prof_nz)
         call mpibcast_real(prof_z, prof_nz)
 !
-        prof_lnT = prof_lnT - alog(real(unit_temperature))
+        prof_lnT = prof_lnT - log(real(unit_temperature))
         if (unit_system == 'SI') then
           prof_z = real(prof_z * 1.e6 / unit_length)
         elseif (unit_system == 'cgs') then
@@ -1679,7 +1679,7 @@ module Energy
     subroutine rescale_TT_in_ss(f)
 !
 ! rescales implicitly temperature according to
-! S := c_P*alog(rescale_TTmeanxy)/gamma + <S>_z + (S-<S>_z)/rescale_TTmeanxy
+! S := c_P*log(rescale_TTmeanxy)/gamma + <S>_z + (S-<S>_z)/rescale_TTmeanxy
 !
 !  26-feb-13/MR: coded following Axel's recipe
 !
@@ -1699,7 +1699,7 @@ module Energy
 !
       call calc_ssmeanxy(f,ssmxy)
 !
-      fac = alog(rescale_TTmeanxy)*cv
+      fac = log(rescale_TTmeanxy)*cv
 !
       do n=n1,n2
         f(:,:,n,iss) = (f(:,:,n,iss)-ssmxy)/rescale_TTmeanxy + ssmxy + fac
@@ -1726,7 +1726,7 @@ module Energy
       if (rescale_TT==1.) return
       if (rescale_TT<=0.) call fatal_error('rescale_TT_ideal_ss','rescale_TT<=0')
 !
-      fac = alog(rescale_TT)*cv/cp
+      fac = log(rescale_TT)*cv/cp
 !
       f(:,:,:,iss) = f(:,:,:,iss) + fac
 !
@@ -1828,7 +1828,7 @@ module Energy
           case ('const_ss'); f(:,:,:,iss)=f(:,:,:,iss)+ss_const
           case ('const_TT')
             call get_gamma_etc(gamma,cv=cv); gamma_m1=gamma-1.
-            ss_const=cv*(alog(TT_const)-lnTT0-gamma_m1*(alog(mean_density(f))-lnrho0))
+            ss_const=cv*(log(TT_const)-lnTT0-gamma_m1*(log(mean_density(f))-lnrho0))
             f(:,:,:,iss)=f(:,:,:,iss)+ss_const
           case ('gaussian-noise'); call gaunoise(ampl_ss(j),f,iss,iss)
           case ('blob')
@@ -1924,10 +1924,10 @@ module Energy
               if (ldensity_nolog) then
                 if (lreference_state) then
                   do n=n1,n2; do m=m1,m2
-                    f(:,m,n,iss) = -(alog(f(:,m,n,irho)+reference_state(:,iref_rho))-lnrho0)
+                    f(:,m,n,iss) = -(log(f(:,m,n,irho)+reference_state(:,iref_rho))-lnrho0)
                   enddo; enddo
                 else
-                  f(:,:,:,iss) = -(alog(f(:,:,:,irho))-lnrho0)
+                  f(:,:,:,iss) = -(log(f(:,:,:,irho))-lnrho0)
                 endif
               else
                 f(:,:,:,iss) = -(f(:,:,:,ilnrho)-lnrho0)
@@ -4479,7 +4479,7 @@ module Energy
         do n=1,mz
         do m=1,my
           if (ldensity_nolog) then
-            cs2 = cs20*exp(gamma_m1*(alog(f(:,m,n,irho))-lnrho0)+cv1*f(:,m,n,iss))
+            cs2 = cs20*exp(gamma_m1*(log(f(:,m,n,irho))-lnrho0)+cv1*f(:,m,n,iss))
 !
 !  apply density correction, to enhance sld_char in regions of low density
 !
@@ -4536,13 +4536,13 @@ module Energy
       if (ldensity_nolog) then
         if (lreference_state) then
           do n=1,mz
-            cs2mz(n)= fact*sum(cs20*exp(gamma_m1*(alog(f(l1:l2,m1:m2,n,irho) &
+            cs2mz(n)= fact*sum(cs20*exp(gamma_m1*(log(f(l1:l2,m1:m2,n,irho) &
                      +spread(reference_state(:,iref_rho),2,ny)) &
                      -lnrho0)+cv1*(f(l1:l2,m1:m2,n,iss)+reference_state(l-l1+1,iref_s))))
           enddo
         else
           do n=1,mz
-            cs2mz(n)= fact*sum(cs20*exp(gamma_m1*(alog(f(l1:l2,m1:m2,n,irho)) &
+            cs2mz(n)= fact*sum(cs20*exp(gamma_m1*(log(f(l1:l2,m1:m2,n,irho)) &
                      -lnrho0)+cv1*f(l1:l2,m1:m2,n,iss)))
           enddo
         endif
@@ -4702,10 +4702,10 @@ module Energy
             lf=l+nghost
             if (ldensity_nolog) then
               if (lreference_state) then
-                cs2mx(l)= fact*sum(cs20*exp(gamma_m1*(alog(f(lf,m1:m2,n1:n2,irho)+reference_state(l,iref_rho)) &
+                cs2mx(l)= fact*sum(cs20*exp(gamma_m1*(log(f(lf,m1:m2,n1:n2,irho)+reference_state(l,iref_rho)) &
                          -lnrho0)+cv1*(f(lf,m1:m2,n1:n2,iss)+reference_state(l,iref_s))))
               else
-                cs2mx(l)= fact*sum(cs20*exp(gamma_m1*(alog(f(lf,m1:m2,n1:n2,irho)) &
+                cs2mx(l)= fact*sum(cs20*exp(gamma_m1*(log(f(lf,m1:m2,n1:n2,irho)) &
                          -lnrho0)+cv1*f(lf,m1:m2,n1:n2,iss)))
               endif
             else
@@ -4721,10 +4721,10 @@ module Energy
             do n=n1,n2
               if (ldensity_nolog) then
                 if (lreference_state) then
-                  tmp1= tmp1+sum(cs20*exp(gamma_m1*(alog(f(lf,m1:m2,n,irho)+reference_state(l,iref_rho)) &
+                  tmp1= tmp1+sum(cs20*exp(gamma_m1*(log(f(lf,m1:m2,n,irho)+reference_state(l,iref_rho)) &
                        -lnrho0)+cv1*(f(lf,m1:m2,n,iss)+reference_state(l,iref_s)))*dVol_y(m1:m2))*dVol_z(n)
                 else
-                  tmp1= tmp1+sum(cs20*exp(gamma_m1*(alog(f(lf,m1:m2,n,irho)) &
+                  tmp1= tmp1+sum(cs20*exp(gamma_m1*(log(f(lf,m1:m2,n,irho)) &
                        -lnrho0)+cv1*f(lf,m1:m2,n,iss))*dVol_y(m1:m2))*dVol_z(n)
                 endif
               else
@@ -4750,10 +4750,10 @@ module Energy
           do m=1,my
             if (ldensity_nolog) then
               if (lreference_state) then
-                cs2mxy(l,m)= fact*sum(cs20*exp(gamma_m1*(alog(f(lf,m,n1:n2,irho)+reference_state(l,iref_rho)) &
+                cs2mxy(l,m)= fact*sum(cs20*exp(gamma_m1*(log(f(lf,m,n1:n2,irho)+reference_state(l,iref_rho)) &
                             -lnrho0)+cv1*(f(lf,m,n1:n2,iss)+reference_state(l,iref_s))))
               else
-                cs2mxy(l,m)= fact*sum(cs20*exp(gamma_m1*(alog(f(lf,m,n1:n2,irho)) &
+                cs2mxy(l,m)= fact*sum(cs20*exp(gamma_m1*(log(f(lf,m,n1:n2,irho)) &
                             -lnrho0)+cv1*f(lf,m,n1:n2,iss)))
               endif
             else
@@ -7218,14 +7218,14 @@ module Energy
 !
 !     All is in SI units and has to be rescaled to PENCIL units.
 !
-      unit_lnQ=3*alog(real(unit_velocity))+5*alog(real(unit_length))+alog(real(unit_density))
-      if (unit_system == 'cgs') unit_lnQ = unit_lnQ+alog(1.e13)
+      unit_lnQ=3*log(real(unit_velocity))+5*log(real(unit_length))+log(real(unit_density))
+      if (unit_system == 'cgs') unit_lnQ = unit_lnQ+log(1.e13)
 !
-      lnTT_SI = p%lnTT + alog(real(unit_temperature))
+      lnTT_SI = p%lnTT + log(real(unit_temperature))
 !
 !  Calculate ln(ne*ni) : ln(ne*ni) = ln( 1.2*rho^2/(1.4*mp)^2)
 !
-      lnneni = 2*p%lnrho + alog(1.2) - 2*alog(1.4*real(m_p))
+      lnneni = 2*p%lnrho + log(1.2) - 2*log(1.4*real(m_p))
 !
 !  First set of parameters.
 !
@@ -8364,7 +8364,7 @@ module Energy
 !
 !  Initial values at the top.
 !
-      lnrhom(1)=alog(rhotop)
+      lnrhom(1)=log(rhotop)
       tempm(1)=cs2top/gamma_m1
       ztop=xyz0(3)+Lxyz(3)
       zz(1)=ztop

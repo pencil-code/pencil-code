@@ -166,7 +166,7 @@ module Special
       ascale=1.
 !---  Hubble=Hubble0*sqrt(Omega_mat/ascale**3+Omega_Lam+Omega_rad/ascale**4)
 !
-!--   f_ode(iLCDM_lna)=alog(ascale)
+!--   f_ode(iLCDM_lna)=log(ascale)
 !--   f_ode(iLCDM_tph)=twothird*ascale**1.5/Hubble0
       f_ode(iLCDM_tph)=0.
 !
@@ -352,7 +352,7 @@ module Special
 !  Compute terms routinely used during this time substep.
 !
       ascale=1./(1.+.25*(k_ascale_collapse*t)**2)
-      lna=alog(ascale)
+      lna=log(ascale)
       sqrt_ascale=sqrt(ascale)
 !
     endsubroutine special_after_boundary

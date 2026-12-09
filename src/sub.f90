@@ -9595,9 +9595,9 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
                 Hp_file(it_file), appa_file(it_file), wweos_file(it_file)
             enddo
             close(9)
-            lgt_file=alog10(t_file)
-            lgff=alog10(scl_factor)
-            lgff2=alog10(Hp_file)
+            lgt_file=log10(t_file)
+            lgff=log10(scl_factor)
+            lgff2=log10(Hp_file)
 !
 !  Calculate and set tmax, i.e., the end time of the simulation, so as
 !  to have a regular exit. Note that tmax=max(t_file)/t_ini.
@@ -9612,7 +9612,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
 !  First, we need to find a_ini from t_ini (given as initial parameter)
 !  Go through each time and interpolate logarithmically the value of a_ini from t_ini.
 !
-            lgt_ini=alog10(t_ini)
+            lgt_ini=log10(t_ini)
             it_file=int((lgt_ini-lgt0)/dlgt)+1
             if (it_file<1.or.it_file>nt_file) then
               print*,'=',it_file, t_file(it_file), t_ini, t_file(it_file)+1
@@ -9629,7 +9629,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
             lgf=lgf1+(lgt_ini-lgt1)*(lgf2-lgf1)/(lgt2-lgt1)
             Hp_ini=10**lgf
 !
-            lgt_current=alog10(real(t))+lgt_ini
+            lgt_current=log10(real(t))+lgt_ini
             it_file=int((lgt_current-lgt0)/dlgt)+1
             if (it_file<1.or.it_file>nt_file) then
               if (lroot) print*,'t_ini, it_file, nt_file=',t_ini, it_file, nt_file
@@ -9676,7 +9676,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
 !  So, lgt_current is not the log10 of the current time t, but of t/t_ini.
 !  At the end of the run, t=1.5e18, but t/t_ini=3.11900E+13 or so.
 !
-        lgt_current=alog10(real(t))+lgt_ini
+        lgt_current=log10(real(t))+lgt_ini
         it_file=int((lgt_current-lgt0)/dlgt)+1
         if (it_file<1.or.it_file>nt_file-1) then
           print*,'=',it_file, t_file(it_file), t, t_file(it_file+1), t_ini
@@ -9775,7 +9775,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
 !  Compute current redshift and check whether it is in the table range.
 !  Check whether the requested values are in the range of the table.
 !
-      lna=alog(ascale)
+      lna=log(ascale)
       iline=1+int((lna-lna_table_min)/dlna)
       if (.not. lgpu .and. (iline-ioffset_table1<1 .or. iline-ioffset_table2>nline)) then
         call fatal_error('read_ell_from_table','iline='//trim(itoa(iline))//' is out of range')

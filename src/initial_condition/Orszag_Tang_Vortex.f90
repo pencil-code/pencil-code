@@ -80,7 +80,7 @@ module InitialCondition
 !  http://www.astro.princeton.edu/~jstone/Athena/tests/orszag-tang/pagesource.html
 !
       if (lroot) print*,'initial_condition_lnrho: OT-vortex'
-      f(:,:,:,ilnrho)=alog(25./(36.*pi))
+      f(:,:,:,ilnrho)=log(25./(36.*pi))
 !
     endsubroutine initial_condition_lnrho
 !***********************************************************************

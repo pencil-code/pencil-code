@@ -410,14 +410,14 @@ module Special
         k=0.02 ; a=0 ; b= 0.8  ; kk = k * TT**b
       else if ((TT > T7) .and. (TT <= T8)) then
         logk=81.3010 ; a=1. ; b=-24.
-        logkk = logk + a*alog10(rho) + b*alog10(TT)
+        logkk = logk + a*log10(rho) + b*log10(TT)
         kk=10**(logkk)
       else if ((TT > T8) .and. (TT <= T9)) then
         k=1d-8 ; a=2./3 ; b=3.
         kk = k * rho**a * TT**b
       else if ((TT > T9) .and. (TT <= T10)) then
         logk=-36. ; a=1./3 ; b=10.
-        logkk = logk + a*alog10(rho) + b*alog10(TT)
+        logkk = logk + a*log10(rho) + b*log10(TT)
         kk=10**(logkk)
       else if ((TT > T10) .and. (TT <= T11)) then
         k=1.5d20 ; a=1. ; b=-2.5

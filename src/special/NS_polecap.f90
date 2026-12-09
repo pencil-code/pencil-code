@@ -71,7 +71,7 @@ module Special
 !print*, 'rhoprof=', rho_prof(1:20), rho_prof(mz-20:mz)
       rho1_prof = 1./rho_prof
 
-      call der_z(alog(rho_prof),glnrho_prof)
+      call der_z(log(rho_prof),glnrho_prof)
 
       unit_cond = unit_density*unit_length**5/unit_time/unit_temperature
 

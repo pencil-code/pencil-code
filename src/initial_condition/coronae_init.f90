@@ -880,7 +880,7 @@ contains
 !
         call dot2_mn(bb,b2)
 !
-        f(l1:l2,m,n,ilnrho) = alog(b2/(mu0*const_alfven**2.))
+        f(l1:l2,m,n,ilnrho) = log(b2/(mu0*const_alfven**2.))
 !
       enddo
     enddo

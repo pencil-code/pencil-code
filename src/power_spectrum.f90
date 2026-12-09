@@ -3643,7 +3643,7 @@ outer:do ikz=1,nz
     elseif (sp=='lr') then
       if (ldensity_nolog) then
         !$omp workshare
-        a_re=alog(f(l1:l2,m1:m2,n1:n2,irho))
+        a_re=log(f(l1:l2,m1:m2,n1:n2,irho))
         !$omp end workshare
       else
         !$omp workshare
@@ -4219,7 +4219,7 @@ outer:do ikz=1,nz
       elseif (variabl=='special') then
         pdf_var=f(l1:l2,m,n,ispecial)
       elseif (variabl=='lnspecial') then
-        pdf_var=alog(f(l1:l2,m,n,ispecial))
+        pdf_var=log(f(l1:l2,m,n,ispecial))
       elseif (variabl=='lnrho') then
         if (ldensity_nolog) then
           pdf_var = log(f(l1:l2,m,n,irho)) - pdf_mean
@@ -6914,14 +6914,14 @@ outer:do ikz=1,nz
     if (specflux_dp>0.) then
       nlk_p = floor((specflux_pmax-specflux_pmin)/specflux_dp)+1
     elseif (specflux_dp<0.) then
-      nlk_p = floor(alog(1.*specflux_pmax)/alog(-specflux_dp))+1
+      nlk_p = floor(log(1.*specflux_pmax)/log(-specflux_dp))+1
     else
       call fatal_error('power_transfer_mag','specflux_dp must be non-zero')
     endif
     if (specflux_dq>0.) then
       nlk_q = floor((nk-1.)/specflux_dq)+1
     elseif (specflux_dq<0.) then
-      nlk_q = floor(alog(max(nk-1.,1.))/alog(-specflux_dq))+1
+      nlk_q = floor(log(max(nk-1.,1.))/log(-specflux_dq))+1
     else
       call fatal_error('power_transfer_mag','specflux_dq must be non-zero')
     endif

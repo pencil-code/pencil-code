@@ -426,7 +426,7 @@ module Special
 !              dt1=(m-(m2-sz_y))/sz_y/(8.*dt)
 !              df(l1:l2,m,n,iuy)=df(l1:l2,m,n,iuy)-(f(l1:l2,m,n,iuy)-UY_ref)*dt1
 !              df(l1:l2,m,n,iux)=df(l1:l2,m,n,iux)-(f(l1:l2,m,n,iux)-UY_ref)*dt1
-!              df(l1:l2,m,n,ilnTT)=df(l1:l2,m,n,ilnTT)-(f(l1:l2,m,n,ilnTT)-alog(lnTT2))*dt1
+!              df(l1:l2,m,n,ilnTT)=df(l1:l2,m,n,ilnTT)-(f(l1:l2,m,n,ilnTT)-log(lnTT2))*dt1
             endif
           else if (j==2) then
             mm1=1
@@ -436,7 +436,7 @@ module Special
 !              dt1=(sz_y-m)/(sz_y-1)/(8.*dt)
 !              df(l1:l2,m,n,iuy)=df(l1:l2,m,n,iuy)-(f(l1:l2,m,n,iuy)-0.)*dt1
 !              df(l1:l2,m,n,iux)=df(l1:l2,m,n,iux)-(f(l1:l2,m,n,iux)-UY_ref)*dt1
-!              df(l1:l2,m,n,ilnTT)=df(l1:l2,m,n,ilnTT)-(f(l1:l2,m,n,ilnTT)-alog(lnTT1))*dt1
+!              df(l1:l2,m,n,ilnTT)=df(l1:l2,m,n,ilnTT)-(f(l1:l2,m,n,ilnTT)-log(lnTT1))*dt1
             endif
           endif
 !
@@ -1206,8 +1206,8 @@ module Special
           elseif ((vr>=ind(1)) .and. (vr<=ind(ndustspec))) then
 !
             do k=1,ndustspec
-              f(l1,:,:,ind(k))=Ntot/0.856E-03/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                  *exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))
+              f(l1,:,:,ind(k))=Ntot/0.856E-03/(2.*pi)**0.5/dsize(k)/log(delta) &
+                  *exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))
             enddo
           endif
 !
@@ -1240,9 +1240,9 @@ module Special
       integer :: i,k
       real :: ddsize, tmp
  !
-      ddsize=(alog(dsize_max)-alog(dsize_min))/(ndustspec-1)
+      ddsize=(log(dsize_max)-log(dsize_min))/(ndustspec-1)
       do i=0,(ndustspec-1)
-        lnds(i+1)=alog(dsize_min)+i*ddsize
+        lnds(i+1)=log(dsize_min)+i*ddsize
         dsize(i+1)=exp(lnds(i+1))
       enddo
 !
@@ -1294,23 +1294,23 @@ module Special
           enddo
         elseif (lsmall_part) then
           do k=1,ndustspec
-            init_distr(:,k)= Ntot/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                   * exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))
+            init_distr(:,k)= Ntot/(2.*pi)**0.5/dsize(k)/log(delta) &
+                   * exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))
           enddo
         elseif (lsmall_large_part) then
           do k=1,ndustspec
             init_distr(:,k)= 31.1443*exp(-0.5*((2.*dsize(k)/1e-4-17.6595)/6.25204)**2)-0.0349555
             init_distr(:,k)=init_distr(:,k) &
-                      + Ntot/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                   * exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))
+                      + Ntot/(2.*pi)**0.5/dsize(k)/log(delta) &
+                   * exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))
           enddo
         elseif (llognormal) then
           if ((r0 /= 0.) .and. (delta /=0.) .and. (Ntot_input /=0.)) then
             do k=1,ndustspec
-               init_distr(:,k)=Ntot_input/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                  *exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))!+0.0001
-              init_distr2(k)=Ntot_input/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                  *exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))
+               init_distr(:,k)=Ntot_input/(2.*pi)**0.5/dsize(k)/log(delta) &
+                  *exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))!+0.0001
+              init_distr2(k)=Ntot_input/(2.*pi)**0.5/dsize(k)/log(delta) &
+                  *exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))
             enddo
           endif
         endif
@@ -1320,8 +1320,8 @@ module Special
       else
         if (r0 /= 0.) then
           do k=1,ndustspec
-            init_distr(:,k)=Ntot/(2.*pi)**0.5/dsize(k)/alog(delta) &
-                *exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2))!+0.0001
+            init_distr(:,k)=Ntot/(2.*pi)**0.5/dsize(k)/log(delta) &
+                *exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2))!+0.0001
           enddo
         endif
       endif
@@ -1445,9 +1445,9 @@ module Special
             do i=m1,m2
               i1=mm1+i-4
 !              pp_tmp=bc_T_aver_final*exp(f(j,i,n1,ilnrho))*8.31e7/29.
-              f(j,i,n1,vr)=alog(bc_T_aver_final  &
+              f(j,i,n1,vr)=log(bc_T_aver_final  &
                    +T_ampl*sin(Period*PI*x(j)/Lxyz(1))*cos(Period*PI*y(j)/Lxyz(2)))
-!              f(j,i,n1,vr)=alog(bc_T_aver_final*(1e6/pp_tmp)**0.286)
+!              f(j,i,n1,vr)=log(bc_T_aver_final*(1e6/pp_tmp)**0.286)
             enddo
           enddo
 !
@@ -1580,7 +1580,7 @@ module Special
             i2=ll1+j-4
           do i=m1,m2
             i1=mm1+i-4
-            f(j,i,n2,vr)=alog(bc_T_final_top)
+            f(j,i,n2,vr)=log(bc_T_final_top)
           enddo
           enddo
 

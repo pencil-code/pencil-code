@@ -122,7 +122,7 @@ module InitialCondition
             if (lpretend_rho_is_lnrho) then
               f(ix,iy,iz,ilnrho)=f(ix,iy,iz,ilnrho)+rho_r
             else
-              f(ix,iy,iz,ilnrho)=f(ix,iy,iz,ilnrho)+alog(rho_r)
+              f(ix,iy,iz,ilnrho)=f(ix,iy,iz,ilnrho)+log(rho_r)
             endif
           enddo
         enddo

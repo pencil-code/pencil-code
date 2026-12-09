@@ -332,8 +332,8 @@ module Dustdensity
 !  Differential for integration is ad*dln(ad). Prepare here dln(ad) factor.
 !  This assumes constant logarithmic binning.
 !
-        dlnmd=alog(deltamd)
-        dlnad=alog(deltamd)/3.
+        dlnmd=log(deltamd)
+        dlnad=log(deltamd)/3.
 !
 !  Compute A=G*S and A0=G*S0 (for constant offset in oscillatory experiments)
 !
@@ -640,7 +640,7 @@ module Dustdensity
 !
       if (dimensionality==0) ldustcontinuity=.false.
 !
-      if (dustdensity_floor>0.) dustdensity_floor_log=alog(dustdensity_floor)
+      if (dustdensity_floor>0.) dustdensity_floor_log=log(dustdensity_floor)
 
       if (lcoala) call initialize_coala(coala_kernel,rhograin,coala_Q,coala_order)
 !
@@ -750,7 +750,7 @@ module Dustdensity
           rho00  = 1.0
           rhod00 = eps_dtog*Hrho/Hnd*rho00
           do n=n1,n2
-            lnrho_z = alog( rhod00*Hnd**2/(Hrho**2-Hnd**2)*exp(-z(n)**2/(2*Hnd**2)) + &
+            lnrho_z = log( rhod00*Hnd**2/(Hrho**2-Hnd**2)*exp(-z(n)**2/(2*Hnd**2)) + &
                             (rho00-rhod00*Hnd**2/(Hrho**2-Hnd**2))*exp(-z(n)**2/(2*Hrho**2)) )
             if (ldensity_nolog) then
               f(:,:,n,irho)   = exp(lnrho_z)
@@ -1058,10 +1058,10 @@ module Dustdensity
 !  Need to find eps1 that results in given dust column density.
 !
       Xi = sqrt(eps1*(2+eps1))/(1+eps1)
-      fXi=-2*Xi + alog((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
+      fXi=-2*Xi + log((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
       i=0
 !
-!  Newton-Raphson on equation Sigmad/(Hd*rho1)=-2*Xi + alog((1+Xi)/(1-Xi)).
+!  Newton-Raphson on equation Sigmad/(Hd*rho1)=-2*Xi + log((1+Xi)/(1-Xi)).
 !  Here Xi = sqrt(eps1*(2+eps1))/(1+eps1).
 !
       do while (abs(fXi)>=0.00001)
@@ -1069,7 +1069,7 @@ module Dustdensity
         dfdXi=2*Xi**2/(1-Xi**2)
         Xi=Xi-0.1*fXi/dfdXi
 !
-        fXi=-2*Xi + alog((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
+        fXi=-2*Xi + log((1+Xi)/(1-Xi))-Sigmad/(Hd*rho1)
 !
         i=i+1
         if (i>=1000) stop
@@ -1703,7 +1703,7 @@ module Dustdensity
               ! catch extremely large values in p%TT1 during pencil check
               T_tmp = AA*p%TT1
               !NILS: Commented out the line below because it caused problems even when p%TT=1050.
-              !if (lpencil_check_at_work) T_tmp = T_tmp / exp(real(nint(alog(T_tmp))))
+              !if (lpencil_check_at_work) T_tmp = T_tmp / exp(real(nint(log(T_tmp))))
               p%ppsf(:,k)=p%ppsat*exp(T_tmp/(2.*dsize(k))-2.75e-8*0.1/(2.*(dsize(k)-1.01e-6)))
             endif
           endif
@@ -2044,7 +2044,7 @@ module Dustdensity
              case ('lin_radius')
                kk_vec(i)=max(1,int(1+(p%nucl_rmin(i)-ad(1))/dustbin_width))                      
              case ('log_radius')
-               kk_vec(i)=max(1,int(1+alog(p%nucl_rmin(i)/ad(1))/dustbin_width))
+               kk_vec(i)=max(1,int(1+log(p%nucl_rmin(i)/ad(1))/dustbin_width))
              case ('log_mass')
                call fatal_error('dndmd_dt','not implemented for llog_massbins yet')        
              case default
@@ -3818,9 +3818,9 @@ module Dustdensity
             fac=dlnad/(sqrt(twopi)*sigmad)
           endif
           if (loverwrite) then
-            f(:,:,:,ind(k))= amplnd*exp(-0.5*(alog(ad(k))-alog(a0))**2/sigmad**2)*fac
+            f(:,:,:,ind(k))= amplnd*exp(-0.5*(log(ad(k))-log(a0))**2/sigmad**2)*fac
           else
-            f(:,:,:,ind(k))=f(:,:,:,ind(k))+amplnd*exp(-0.5*(alog(ad(k))-alog(a0))**2/sigmad**2)*fac
+            f(:,:,:,ind(k))=f(:,:,:,ind(k))+amplnd*exp(-0.5*(log(ad(k))-log(a0))**2/sigmad**2)*fac
           endif
         else
           call fatal_error('initnd_lognormal','no lognormal with a1/=1')

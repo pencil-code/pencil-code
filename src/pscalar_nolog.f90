@@ -835,7 +835,7 @@ module Pscalar
         if (idiag_rhoc2m/=0)  call sum_mn_name(p%rho*p%cc(:,min(2,size(p%cc,2))),idiag_rhoc2m)
         if (idiag_rhoc3m/=0)  call sum_mn_name(p%rho*p%cc(:,min(3,size(p%cc,2))),idiag_rhoc3m)
         if (idiag_rhoccmax/=0)  call max_mn_name(p%rho*p%cc(:,1),idiag_rhoccmax)
-        if (idiag_mrclncm/=0) call sum_mn_name(-p%rho*p%cc(:,1)*alog(p%cc(:,1)),idiag_mrclncm)
+        if (idiag_mrclncm/=0) call sum_mn_name(-p%rho*p%cc(:,1)*log(p%cc(:,1)),idiag_mrclncm)
         call max_mn_name(p%cc(:,1),idiag_ccmax)
         if (idiag_ccmin/=0)   call max_mn_name(-p%cc(:,1),idiag_ccmin,lneg=.true.)
         if (idiag_uxcm/=0)    call sum_mn_name(p%uu(:,1)*p%cc(:,1),idiag_uxcm)

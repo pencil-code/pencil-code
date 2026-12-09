@@ -890,7 +890,7 @@ module EquationOfState
         ! numbers up to ~ 1e4 avoids overflow:
         !
         exponent = min(exponent,log(huge1)-5.)
-        kapparho = exp(exponent + alog(yH_+yMetals))*(1-yH_)*kappa0
+        kapparho = exp(exponent + log(yH_+yMetals))*(1-yH_)*kappa0
       endif
 !
     endsubroutine eoscalc_farray_range
@@ -996,7 +996,7 @@ module EquationOfState
           lnrho_=var1
           if (present(pp)) rho_=exp(var1)
         else
-          lnrho_=alog(var1)
+          lnrho_=log(var1)
           if (present(pp)) rho_=var1
         endif
         ss_=var2
@@ -1158,7 +1158,7 @@ module EquationOfState
         if (ivars==ilnrho_ss) then
           lnrho_=var1
         else
-          lnrho_=alog(var1)
+          lnrho_=log(var1)
         endif
         ss_=var2
         yH_=0.5*yHmax

@@ -201,7 +201,7 @@ module Ascalar
 !!print*,'AXEL6', mudry1, muvap1
 !       mudry1=1./29.
 !       muvap1=1./18.
-!       f(:,:,:,ilnrho)=f(:,:,:,ilnrho)-alog((1-f(:,:,:,iacc))*mudry1+f(:,:,:,iacc)*muvap1)
+!       f(:,:,:,ilnrho)=f(:,:,:,ilnrho)-log((1-f(:,:,:,iacc))*mudry1+f(:,:,:,iacc)*muvap1)
 !!XX
 !
     endsubroutine init_acc

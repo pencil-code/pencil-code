@@ -2012,7 +2012,7 @@ module Boundcond
           zg=rad*costh(m1-i)
           do in=1,mz
             if (ldensity_nolog) then 
-              lnrho = alog(f(:,m1,in,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,m1,in,j)) - (zg**2-za**2)/(2*H**2)
               f(:,m1-i,in,j) = exp(lnrho)
             else
               lnrho = f(:,m1,in,j) - (zg**2-za**2)/(2*H**2)
@@ -2028,7 +2028,7 @@ module Boundcond
           zg=rad*costh(m2+i)
           do in=1,mz
             if (ldensity_nolog) then
-              lnrho = alog(f(:,m2,in,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,m2,in,j)) - (zg**2-za**2)/(2*H**2)
               f(:,m2+i,in,j) = exp(lnrho)
             else
               lnrho = f(:,m2,in,j) - (zg**2-za**2)/(2*H**2)
@@ -3336,17 +3336,17 @@ module Boundcond
       select case (topbot)
 !
       case ('bot')
-        cpoly0(:,:)=alog(f(:,m1,:,j))
-        cpoly1(:,:)=-(3*alog(f(:,m1,:,j))-4*alog(f(:,m1+1,:,j))+alog(f(:,m1+2,:,j)))/(2*dy)
-        cpoly2(:,:)=-(-alog(f(:,m1,:,j))+2*alog(f(:,m1+1,:,j))-alog(f(:,m1+2,:,j))) /(2*dy**2)
+        cpoly0(:,:)=log(f(:,m1,:,j))
+        cpoly1(:,:)=-(3*log(f(:,m1,:,j))-4*log(f(:,m1+1,:,j))+log(f(:,m1+2,:,j)))/(2*dy)
+        cpoly2(:,:)=-(-log(f(:,m1,:,j))+2*log(f(:,m1+1,:,j))-log(f(:,m1+2,:,j))) /(2*dy**2)
         do i=1,nghost
           f(:,m1-i,:,j) = exp(cpoly0(:,:) - cpoly1(:,:)*i*dy + cpoly2(:,:)*(i*dy)**2)
         enddo
 !
       case ('top')
-        cpoly0(:,:)=alog(f(:,m2,:,j))
-        cpoly1(:,:)=-(-3*alog(f(:,m2,:,j))+4*alog(f(:,m2-1,:,j))-alog(f(:,m2-2,:,j)))/(2*dy)
-        cpoly2(:,:)=-(-alog(f(:,m2,:,j))+2*alog(f(:,m2-1,:,j))-alog(f(:,m2-2,:,j)))/(2*dy**2)
+        cpoly0(:,:)=log(f(:,m2,:,j))
+        cpoly1(:,:)=-(-3*log(f(:,m2,:,j))+4*log(f(:,m2-1,:,j))-log(f(:,m2-2,:,j)))/(2*dy)
+        cpoly2(:,:)=-(-log(f(:,m2,:,j))+2*log(f(:,m2-1,:,j))-log(f(:,m2-2,:,j)))/(2*dy**2)
         do i=1,nghost
           f(:,m2+i,:,j) = exp(cpoly0(:,:) + cpoly1(:,:)*i*dy + cpoly2(:,:)*(i*dy)**2)
         enddo
@@ -4141,8 +4141,8 @@ module Boundcond
       case ('bot')               ! bottom boundary
         do i=1,nghost
           do n=1,mz;do m=1,my
-            yl1=alog(f(l1,m,n,j)) ; ypi=alog(f(l1+i,m,n,j))
-            xl1=alog(x(l1)) ; xmi=alog(x(l1-i)) ; xpi=alog(x(l1+i))
+            yl1=log(f(l1,m,n,j)) ; ypi=log(f(l1+i,m,n,j))
+            xl1=log(x(l1)) ; xmi=log(x(l1-i)) ; xpi=log(x(l1+i))
 !
             yyi = yl1 - (ypi-yl1)*(xl1-xmi)/(xpi-xl1)
             f(l1-i,m,n,j) = exp(yyi)
@@ -4152,8 +4152,8 @@ module Boundcond
       case ('top')               ! top boundary
         do i=1,nghost
           do n=1,mz;do m=1,my
-            yl2=alog(f(l2,m,n,j)) ; ymi=alog(f(l2-i,m,n,j))
-            xpi=alog(x(l2+i)) ; xl2=alog(x(l2)) ; xmi=alog(x(l2-i))
+            yl2=log(f(l2,m,n,j)) ; ymi=log(f(l2-i,m,n,j))
+            xpi=log(x(l2+i)) ; xl2=log(x(l2)) ; xmi=log(x(l2-i))
 !
             yyi = yl2 + (yl2-ymi)*(xpi-xl2)/(xl2-xmi)
             f(l2+i,m,n,j) = exp(yyi)

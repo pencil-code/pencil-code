@@ -386,15 +386,15 @@ module Particles_radius
           if (initial .and. lroot) print*, 'set_particles_radius: '// &
               'logarithmically spaced with ap0, ap1=', ap0(j), ap1
           do k = npar_low,npar_high
-            fp(k,iap) = 10**(alog10(ap0(j))+(ipar(k)-0.5)* &
-                (alog10(ap1)-alog10(ap0(j)))/npar)
+            fp(k,iap) = 10**(log10(ap0(j))+(ipar(k)-0.5)* &
+                (log10(ap1)-log10(ap0(j)))/npar)
           enddo
 !
           lspd: if (lparticles_density) then
             lsqp: if (qplaw /= 4) then
               lsk: do k = npar_low, npar_high
-                aplow  = 10**(alog10(fp(k,iap)) - 0.5 * (alog10(ap1) - alog10(ap0(j))) / npar)
-                aphigh = 10**(alog10(fp(k,iap)) + 0.5 * (alog10(ap1) - alog10(ap0(j))) / npar)
+                aplow  = 10**(log10(fp(k,iap)) - 0.5 * (log10(ap1) - log10(ap0(j))) / npar)
+                aphigh = 10**(log10(fp(k,iap)) + 0.5 * (log10(ap1) - log10(ap0(j))) / npar)
                 fp(k,irhopswarm) = (aphigh**(4-qplaw) - aplow**(4-qplaw)) / &
                                    (ap1**(4-qplaw) - ap0(j)**(4-qplaw)) * rhop_swarm * real(npar)
               enddo lsk

@@ -1077,7 +1077,7 @@ module Energy
       if (.not.leos) then
         if (lpencil(i_lnTT)) then
           if (ltemperature_nolog) then
-            p%lnTT=alog(f(l1:l2,m,n,iTT))
+            p%lnTT=log(f(l1:l2,m,n,iTT))
           else
             p%lnTT=f(l1:l2,m,n,ilnTT)
           endif
@@ -2984,7 +2984,7 @@ module Energy
       if (.not. leos) call fatal_error('strat_heat', &
             'EOS=noeos, but stratified heating requires an EQUATION OF STATE')
 
-      temp(nr)=cs20/gamma_m1 ; lnrho(nr)=alog(rhotop)
+      temp(nr)=cs20/gamma_m1 ; lnrho(nr)=log(rhotop)
       dr=r(2)
       do i=nr-1,1,-1
         if (r(i+1) > r_ext) then

@@ -133,7 +133,7 @@ module Cosmicray
       gammacr1=gammacr-1.
       if (lroot) print*,'gammacr1=',gammacr1
 
-      if (ecr_floor>0.) ecr_floor_log=alog(ecr_floor)
+      if (ecr_floor>0.) ecr_floor_log=log(ecr_floor)
 
       call keep_compiler_quiet(f)
 
@@ -150,7 +150,7 @@ module Cosmicray
       use InitialCondition, only: initial_condition_ecr
 !
       real, dimension (mx,my,mz,mfarray) :: f
-!print*,"init_ecr: ecr_const,ln(ecr_const) = ", ecr_const, alog(ecr_const)
+!print*,"init_ecr: ecr_const,ln(ecr_const) = ", ecr_const, log(ecr_const)
 !
       select case (initecr)
         case ('zero'); f(:,:,:,iecr)=0.
@@ -188,7 +188,7 @@ module Cosmicray
 !
 !  form lnecr from initecr
 !
-!         f(:,:,:,iecr)=alog(f(:,:,:,iecr))
+!         f(:,:,:,iecr)=log(f(:,:,:,iecr))
 !
 !  Interface for user's own initial condition
 !

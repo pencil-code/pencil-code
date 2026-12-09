@@ -200,7 +200,7 @@ module Special
         qq=.0
       else
         tt=f(l1:l2,m,n,ispecial)
-        qq=alog(tt)
+        qq=log(tt)
       endif
 !
 !  particle radius, and radius squared
@@ -241,7 +241,7 @@ module Special
         tauk=1./lamk
       else
         call random_number_wrapper(rrr)
-        tauk=-alog(rrr)/lamk
+        tauk=-log(rrr)/lamk
       endif
       df(l1:l2,m,n,ispecial)=df(l1:l2,m,n,ispecial)+tauk
 !

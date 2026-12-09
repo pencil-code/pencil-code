@@ -179,7 +179,7 @@ module Special
 !
       tph_init=ascale**2/(2.*Hubble0*Omega_rad**.5)
 !
-      f_ode(iLCDM_lna)=alog(ascale)
+      f_ode(iLCDM_lna)=log(ascale)
       f_ode(iLCDM_tph)=tph_init
 !
       call mpibcast_real(ascale)

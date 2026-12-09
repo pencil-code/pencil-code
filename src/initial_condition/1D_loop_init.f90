@@ -213,7 +213,7 @@ contains
         call mpibcast_real (prof_z,prof_nz)
 !
 ! convert from logarithmic SI to Pencil units
-        prof_lnrho = prof_lnrho - alog(real(unit_density))
+        prof_lnrho = prof_lnrho - log(real(unit_density))
 !
 ! convert z coordinates from [Mm] to Pencil units
         prof_z = prof_z / unit_length
@@ -296,7 +296,7 @@ contains
         call mpibcast_real(prof_z,prof_nz)
 !
 ! convert from logarithmic SI to Pencil units
-        prof_lnTT = prof_lnTT - alog(real(unit_temperature))
+        prof_lnTT = prof_lnTT - log(real(unit_temperature))
 !
 ! convert z coordinates from [Mm] to Pencil units
         prof_z = prof_z / unit_length
@@ -389,13 +389,13 @@ contains
 !
       konst = gamma*cp1/gamma_m1
 !
-      lnrho_0=alog(rho_init)
+      lnrho_0=log(rho_init)
       f(l1,:,:,ilnrho)= lnrho_0
 !
       if (ltemperature) then
         if (ltemperature_nolog) then
           TT = f(:,m1,n1,iTT)
-          lnTT = alog(f(:,m1,n1,iTT))
+          lnTT = log(f(:,m1,n1,iTT))
         else
           TT = exp(f(:,m1,n1,ilnTT))
           lnTT = f(:,m1,n1,ilnTT)
@@ -489,7 +489,7 @@ contains
         if (ltemperature_nolog) then
           TT_var = TT / unit_temperature
         else
-          TT_var = alog(TT /real(unit_temperature))
+          TT_var = log(TT /real(unit_temperature))
         endif
       else
         TT_var = impossible
@@ -526,7 +526,7 @@ contains
 !
 !
       T0 = 6000./unit_temperature
-      lnrho0 = alog(3e-4/real(unit_density))
+      lnrho0 = log(3e-4/real(unit_density))
 !
       Tbot = T0 - beta(1)*(zpoly(1)-zbot)
       T1   = T0 + beta(2)*(zpoly(2)-zpoly(1))

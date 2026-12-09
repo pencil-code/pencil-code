@@ -224,7 +224,7 @@ module InitialCondition
 !
 !  Start from surface values for rho and temp.
 !
-    temp(nr)=cs20/gamma_m1 ; lnrho(nr)=alog(rhotop)
+    temp(nr)=cs20/gamma_m1 ; lnrho(nr)=log(rhotop)
     dr=r(2)
     do i=nr-1,1,-1
       if (r(i+1) > r_ext) then

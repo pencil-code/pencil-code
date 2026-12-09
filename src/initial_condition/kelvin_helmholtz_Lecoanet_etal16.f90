@@ -141,7 +141,7 @@ module InitialCondition
 !
 !  Pressure offset (following strictly the Lecoanet et al. setup
 !
-      lnP0=alog(Pressure_offset)
+      lnP0=log(Pressure_offset)
 !
       do n=n1,n2
         do m=m1,m2 
@@ -149,7 +149,7 @@ module InitialCondition
           exp2=exp(-(y(m)-y2)**2/sig2)
           tanh1=tanh((y(m)-y1)/aflow)
           tanh2=tanh((y(m)-y2)/aflow)
-          f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+alog(1.+.5*delrho*(tanh1-tanh2))
+          f(l1:l2,m,n,ilnrho)=f(l1:l2,m,n,ilnrho)+log(1.+.5*delrho*(tanh1-tanh2))
           f(l1:l2,m,n,iux)=f(l1:l2,m,n,iux)+uflow*(tanh1-tanh2-1.)
           f(l1:l2,m,n,iuy)=f(l1:l2,m,n,iuy)+sin2pix*(exp1+exp2)
           f(l1:l2,m,n,iss)=f(l1:l2,m,n,iss)+gamma1*lnP0-f(l1:l2,m,n,ilnrho)

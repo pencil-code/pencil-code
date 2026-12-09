@@ -1842,7 +1842,7 @@ module solid_cells_ogrid_chemistry
         if (ltemperature_nolog) then
           f_og(:,:,:,iTT)=TT
         else
-          f_og(:,:,:,ilnTT)=alog(TT)!+f_og(:,:,:,ilnTT)
+          f_og(:,:,:,ilnTT)=log(TT)!+f_og(:,:,:,ilnTT)
         endif
         if (ldensity_nolog) then
           f_og(:,:,:,ilnrho)=(PP/(k_B_cgs/m_u_cgs)*&
@@ -1850,7 +1850,7 @@ module solid_cells_ogrid_chemistry
         else
           tmp=(PP/(k_B_cgs/m_u_cgs)*&
             air_mass/TT)/unit_mass*unit_length**3
-            f_og(:,:,:,ilnrho)=alog(tmp)
+            f_og(:,:,:,ilnrho)=log(tmp)
         endif
         if (nxgrid_ogrid>1) f_og(:,:,:,iux)=f_og(:,:,:,iux)+init_ux
       endif
@@ -1865,7 +1865,7 @@ module solid_cells_ogrid_chemistry
         else
           tmp=f_og(:,:,:,ilnrho)*(PP/(k_B_cgs/m_u_cgs)*&
             air_mass/TT)/unit_mass*unit_length**3
-          f_og(:,:,:,ilnrho)=alog(tmp)
+          f_og(:,:,:,ilnrho)=log(tmp)
         endif
         if (ltemperature_nolog) then
           if (ldensity_nolog) then
@@ -1879,11 +1879,11 @@ module solid_cells_ogrid_chemistry
           if (ldensity_nolog) then
             tmp=(PP/(k_B_cgs/m_u_cgs)*&
                 air_mass/f_og(:,:,:,ilnrho))/unit_mass*unit_length**3
-            f_og(:,:,:,ilnTT)=alog(tmp)!+f_og(:,:,:,ilnTT)
+            f_og(:,:,:,ilnTT)=log(tmp)!+f_og(:,:,:,ilnTT)
           else
             tmp=(PP/(k_B_cgs/m_u_cgs)*&
                 air_mass/exp(f_og(:,:,:,ilnrho)))/unit_mass*unit_length**3
-            f_og(:,:,:,ilnTT)=alog(tmp)!+f_og(:,:,:,ilnTT)
+            f_og(:,:,:,ilnTT)=log(tmp)!+f_og(:,:,:,ilnTT)
           endif
         endif
         if (velx/=0.) f_og(:,:,:,iux)=f_og(:,:,:,iux)+velx
@@ -1892,15 +1892,15 @@ module solid_cells_ogrid_chemistry
       if (linit_temperature) then
         do i=1,mx_ogrid
         if (x(i)<=init_x1) then
-          f_og(i,:,:,ilnTT)=alog(init_TT1)
+          f_og(i,:,:,ilnTT)=log(init_TT1)
         endif
         if (x(i)>=init_x2) then
-          f_og(i,:,:,ilnTT)=alog(init_TT2)
+          f_og(i,:,:,ilnTT)=log(init_TT2)
         endif
         if (x(i)>init_x1 .and. x(i)<init_x2) then
           if (init_x1 /= init_x2) then
             f_og(i,:,:,ilnTT)=&
-               alog((x(i)-init_x1)/(init_x2-init_x1) &
+               log((x(i)-init_x1)/(init_x2-init_x1) &
                *(init_TT2-init_TT1)+init_TT1)
           endif
         endif
@@ -1914,7 +1914,7 @@ module solid_cells_ogrid_chemistry
         else
           tmp=(PP/(k_B_cgs/m_u_cgs)*&
             air_mass/exp(f_og(:,:,:,ilnTT)))/unit_mass*unit_length**3
-          f_og(:,:,:,ilnrho)=alog(tmp)
+          f_og(:,:,:,ilnrho)=log(tmp)
         endif
       endif
 

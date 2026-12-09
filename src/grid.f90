@@ -2542,8 +2542,8 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
         ! param=0.02 on a grid of mzgrid=646
         if (.not. present (param)) &
           call fatal_error ('grid_profile_1D', "'trough' needs its parameter.")
-        g=(-alog(exp(param*(xi-xistep(1)))+exp(-param*(xi-xistep(1))))/param+ &
-            alog(exp(param*(xi-xistep(2)))+exp(-param*(xi-xistep(2))))/param+   &
+        g=(-log(exp(param*(xi-xistep(1)))+exp(-param*(xi-xistep(1))))/param+ &
+            log(exp(param*(xi-xistep(2)))+exp(-param*(xi-xistep(2))))/param+   &
             (2.+delta(1))*xi)/(2.+delta(1))
         if (present(gder1)) then
           gder1=(2.+delta(1)-tanh(param*(xi-xistep(1)))+ &

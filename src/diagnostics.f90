@@ -695,7 +695,7 @@ module Diagnostics
                 cform_ext = adjust_format(iname)
               endif
 
-              lenrank=floor(alog10(real(ncpus)))+1     !  number of digits for rank from ncpus
+              lenrank=floor(log10(real(ncpus)))+1     !  number of digits for rank from ncpus
               lenloc = len_fmtd_expr(trim(cform_loc))  !  length of time-series entry acc. to cform_loc
               tform = comma//trim(cform_ext)//comma &
                            //'" ("'//comma//trim(cform_loc)//comma &
@@ -749,7 +749,7 @@ contains
             read(cform(iname)(index_i+1:index_d-1),*) flength   ! full length of the data field
             read(cform(iname)(index_d+1:),*) mlength            ! number of post-comma digits
             nlength = flength - 2 - mlength                     ! now biggest possible number of pre-comma digits (-2: comma & sign!)
-            dlength=ceiling(alog10(abs(fname(iname))))          ! needed number of pre-comma digits
+            dlength=ceiling(log10(abs(fname(iname))))          ! needed number of pre-comma digits
 !
 !  Check output item for fixed-point formats: would it fit into the format? If not, extend the format.
 !

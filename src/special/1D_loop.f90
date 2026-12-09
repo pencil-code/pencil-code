@@ -114,7 +114,7 @@ module Special
       integer :: lend,unit=12
       real :: dummy=1.
 !
-      ln_unit_TT = alog(real(unit_temperature))
+      ln_unit_TT = log(real(unit_temperature))
 !
       Kspitzer_para = Kspitzer_para_SI /unit_density/unit_velocity**3./ &
           unit_length*unit_temperature**(3.5)
@@ -462,8 +462,8 @@ module Special
 !
                   one_m_alpha = (1-alpha_rad(j))
 !
-                  ln_coeff = f(l,m,n,ilnrho) + alog(real(1.5**2./8.7*(gamma-1.)/0.6/m_p/k_B))+ lnchi_rad(j)
-                  ln_coeff = ln_coeff + alog(real(unit_temperature/unit_velocity**2./unit_density/unit_length**6.))
+                  ln_coeff = f(l,m,n,ilnrho) + log(real(1.5**2./8.7*(gamma-1.)/0.6/m_p/k_B))+ lnchi_rad(j)
+                  ln_coeff = ln_coeff + log(real(unit_temperature/unit_velocity**2./unit_density/unit_length**6.))
 !
 ! compute resulting temperature in SI units
 !
@@ -471,7 +471,7 @@ module Special
                   if (-one_m_alpha*dt_rad*exp(ln_coeff)+exp(one_m_alpha*lnTT_SI) < 0) then
                     lnTT_res = intlnT(j)*0.9
                   else
-                    lnTT_res =1./one_m_alpha*alog(  &
+                    lnTT_res =1./one_m_alpha*log(  &
                         -one_m_alpha*dt_rad*exp(ln_coeff) &
                         +exp(one_m_alpha*lnTT_SI))
                   endif
@@ -775,15 +775,15 @@ module Special
     real, dimension (nx) :: lnQ,rtv_cool,lnTT_SI,lnneni,delta_lnTT
     real :: unit_lnQ
 !
-    unit_lnQ=3*alog(real(unit_velocity))+&
-        5*alog(real(unit_length))+alog(real(unit_density))
-    lnTT_SI = p%lnTT + alog(real(unit_temperature))
+    unit_lnQ=3*log(real(unit_velocity))+&
+        5*log(real(unit_length))+log(real(unit_density))
+    lnTT_SI = p%lnTT + log(real(unit_temperature))
 !
 !  calculate ln(ne*ni) :
 !  ln(ne*ni) = ln( 1.17*rho^2/(1.34*mp)^2)
-!  lnneni = 2*p%lnrho + alog(1.17) - 2*alog(1.34)-2.*alog(real(m_p))
+!  lnneni = 2*p%lnrho + log(1.17) - 2*log(1.34)-2.*log(real(m_p))
 !
-    lnneni = 2.*(p%lnrho+61.4412 +alog(real(unit_mass)))
+    lnneni = 2.*(p%lnrho+61.4412 +log(real(unit_mass)))
 !
     call getlnQ(lnTT_SI,lnQ,delta_lnTT)
 !

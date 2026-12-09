@@ -1714,7 +1714,7 @@ module Special
             lheating=Hscript<Hscript_prev
             Hscript_prev=Hscript
             lheating_always=lheating .and. lheating_keep_on
-            lnascale_reheating=alog(ascale)
+            lnascale_reheating=log(ascale)
             !if (lroot .and. lheating .and. lheating_keep_on) then
             if (lheating .and. lheating_keep_on) then
               if (lroot) then

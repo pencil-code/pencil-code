@@ -835,10 +835,10 @@ module Special
                     vv(1)=0.0
                     vv(2)=0.0
                     vv(3)=dposz
-!                    cs2=cs0**2*(exp(gamma*f(l1,m1,n1,iss)*cp1+gamma_m1*(f(l1,m1,n1,ilnrho)-alog(rho0))))
+!                    cs2=cs0**2*(exp(gamma*f(l1,m1,n1,iss)*cp1+gamma_m1*(f(l1,m1,n1,ilnrho)-log(rho0))))
 !                    rho_corr=1.-0.5*(bb(1)**2+bb(2)**2+bb(3)**2)*mu01*gamma/(exp(f(l1,m1,n1,ilnrho))*cs2)
 !                    rho_corr=1.0
-!                    f(l,m,n1-ig,ilnrho)=f(l1,m1,n1-ig,ilnrho)+alog(rho_corr)
+!                    f(l,m,n1-ig,ilnrho)=f(l1,m1,n1-ig,ilnrho)+log(rho_corr)
 !
 ! make tube buoyant? Add density deficit at bottom boundary
 !
@@ -1297,9 +1297,9 @@ module Special
 !        f(l,:,:,iuz)=((Pres_m1-Pres_p1)*dz_1(l)/exp(f(l,:,:,ilnrho))+gravz)*dt_
       if (ig.lt.3) then
         Pres_p1=cs0**2*(exp(gamma*f(l,m,n1-ig+1,iss)*cp1+gamma*&
-                   (f(l,m,n1-ig+1,ilnrho)-alog(rho0))))/gamma
+                   (f(l,m,n1-ig+1,ilnrho)-log(rho0))))/gamma
         Pres_m1=cs0**2*(exp(gamma*f(l,m,n1-ig-1,iss)*cp1+gamma*&
-                   (f(l,m,n1-ig-1,ilnrho)-alog(rho0))))/gamma
+                   (f(l,m,n1-ig-1,ilnrho)-log(rho0))))/gamma
         f(l,m,n1-ig,iuz)=((Pres_m1-Pres_p1)*dz_1(n1-ig)/exp(f(l,m,n1-ig,ilnrho))+gravz)*dt_
         if (f(l,m,n1,iuz) < 0) then 
           call bc_sym_z(f,l,m,iux,ig,+1,BOT)
@@ -1797,17 +1797,17 @@ module Special
       real, dimension(nx) :: lnQ, rtv_cool, lnTT_SI, lnneni, delta_lnTT, tmp
       real :: unit_lnQ
 !
-      unit_lnQ = 3*alog(real(unit_velocity))+ &
-                 5*alog(real(unit_length))+alog(real(unit_density))
-      lnTT_SI = p%lnTT + alog(real(unit_temperature))
+      unit_lnQ = 3*log(real(unit_velocity))+ &
+                 5*log(real(unit_length))+log(real(unit_density))
+      lnTT_SI = p%lnTT + log(real(unit_temperature))
 !
 !     calculate ln(ne*ni) :
 !          ln(ne*ni) = ln( 1.17*rho^2/(1.34*mp)^2)
-!     lnneni = 2*p%lnrho + alog(1.17) - 2*alog(1.34)-2.*alog(real(m_p))
+!     lnneni = 2*p%lnrho + log(1.17) - 2*log(1.34)-2.*log(real(m_p))
 !
-      lnneni = 2.*(p%lnrho+61.4412 +alog(real(unit_mass)))
-      lnneni = 2.*(p%lnrho+54.74 +alog(real(unit_mass)))
-      lnneni = 2.*(p%lnrho-alog(m_p))
+      lnneni = 2.*(p%lnrho+61.4412 +log(real(unit_mass)))
+      lnneni = 2.*(p%lnrho+54.74 +log(real(unit_mass)))
+      lnneni = 2.*(p%lnrho-log(m_p))
 !
       call get_lnQ(lnTT_SI, lnQ, delta_lnTT)
 !
@@ -1846,7 +1846,7 @@ module Special
 !
       if (lfirst .and. ldt) then
         tmp = max (rtv_cool/cdts, abs (rtv_cool/max (tini, delta_lnTT)))
-!        print*,'rtv_cool',maxval(rtv_cool),54.74 +alog(real(unit_mass)),alog(real(m_p))
+!        print*,'rtv_cool',maxval(rtv_cool),54.74 +log(real(unit_mass)),log(real(m_p))
         dt1_max = max(dt1_max,tmp)
       endif
 !
@@ -1977,7 +1977,7 @@ module Special
 !
       case (3)
         call fatal_error('get_lnQ','this invokes exp() too often')
-        logT = lnTT*alog10(exp(1.)) ! Pencil units
+        logT = lnTT*log10(exp(1.)) ! Pencil units
 !
         lnQ = pars(1)*exp(-(logT-4.3)**2/pars(2)**2) &
             + pars(3)*exp(-(logT-4.9)**2/pars(4)**2) &
@@ -1988,11 +1988,11 @@ module Special
         lnQ = lnQ * (20.*(-tanh((logT-3.7)*10.))+21)
         lnQ = lnQ + (tanh((logT-6.9)*3.1)/2.+0.5)*3.
 !
-        lnQ = (lnQ+19.-32)*alog(10.)
+        lnQ = (lnQ+19.-32)*log(10.)
         delta_lnTT = max_real
 !
       case (4)
-        logT = lnTT*alog10(exp(1.)) + alog(real(unit_temperature)) ! SI units
+        logT = lnTT*log10(exp(1.)) + log(real(unit_temperature)) ! SI units
         where (logT <= 3.8)
           logQ = -max_real
         elsewhere ((logT > 3.8) .and. (logT <= 3.93))
@@ -2031,7 +2031,7 @@ module Special
         elsewhere (logT > 6.62)
           logQ = -3.991870e+01 + 6.169390e-01 * logT
         endwhere
-        lnQ = (logQ+19.-32)*alog(10.)
+        lnQ = (logQ+19.-32)*log(10.)
         delta_lnTT = max_real
 !
       case (5)

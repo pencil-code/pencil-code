@@ -434,8 +434,8 @@ module Special
 !  The second table is logarithmic between the density
 !  floor and sigma_middle.
 !
-      maxlnsigma= alog(facmax*sigma_middle)
-      minlnsigma= alog(facmin*sigma_floor)
+      maxlnsigma= log(facmax*sigma_middle)
+      minlnsigma= log(facmin*sigma_floor)
       dlnsig = (maxlnsigma-minlnsigma)/(nsigma_table-1)
       do i=1,nsigma_table
         lnsigma_table(i)= minlnsigma + (i-1)*dlnsig
@@ -765,15 +765,15 @@ module Special
       real, dimension(nx) :: tmp
       real :: alpha_
 !
-      tmp = 0.9360636 + 0.1195816*alog10(alpha_) + &
-           (0.0233002 - 0.0061733*alog10(alpha_))*alog10(rr)
+      tmp = 0.9360636 + 0.1195816*log10(alpha_) + &
+           (0.0233002 - 0.0061733*log10(alpha_))*log10(rr)
       c1=10**tmp
 !
-      cprime = 16.0897161 + 2.0665*alog10(alpha_)
+      cprime = 16.0897161 + 2.0665*log10(alpha_)
       c2 = (1.1*c1+cprime)/2.1
 !
-      tmp = 0.7782080 + 0.0545617*alog10(alpha_) + &
-           (0.0366565 - 0.0019087*alog10(alpha_))*alog10(rr)
+      tmp = 0.7782080 + 0.0545617*log10(alpha_) + &
+           (0.0366565 - 0.0019087*log10(alpha_))*log10(rr)
       c3=10**tmp
 !
     endsubroutine get_coeff
@@ -801,7 +801,7 @@ module Special
       case('radiative')
         do i=1,nx
 !
-          lgmdot  = alog10(mdot(i))
+          lgmdot  = log10(mdot(i))
           lgmdot1 = (3.1*c1(i) - cprime)/2.1
           lgmdot2 = (2*c3(i)-1.1*c2(i))/0.9
 !
@@ -851,7 +851,7 @@ module Special
           lgsigma1=(c1(i)-cprime)/2.1
           lgsigma2=(c3(i)-c2(i))/0.9
 !
-          lgsigma=alog10(sigma(i))
+          lgsigma=log10(sigma(i))
 !
           if (lgsigma<=lgsigma1) then
             lgmdot=c1(i) + lgsigma
@@ -898,7 +898,7 @@ module Special
         lgsigma1=(c1(i)-cprime)/2.1
         lgsigma2=(c3(i)-c2(i))/0.9
 !
-        lgsigma=alog10(sigma)
+        lgsigma=log10(sigma)
 !
         if (lgsigma<=lgsigma1) then
           lgmdot=c1(i) + lgsigma
@@ -1004,7 +1004,7 @@ module Special
 !
         else if ((sig>=sigma_floor).and.(sig<=sigma_middle)) then
 !
-          lnsig=alog(sig)
+          lnsig=log(sig)
           isig_do = floor((lnsig - minlnsigma)*dlnsig1) + 1
           isig_up =  isig_do+1
 !
@@ -1338,7 +1338,7 @@ module Special
         logk=81.3010; a=1.; b=-24.
         H=sqrt(TT*cp*(gamma-1))/omega
         rho=sigma/(2*H)
-        logkk=logk+a*alog10(rho)+b*alog10(TT)
+        logkk=logk+a*log10(rho)+b*log10(TT)
         kk=10**(logkk)
         k=1e33
       else if ((TT > T8) .and. (TT <= T9)) then

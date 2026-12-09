@@ -1568,7 +1568,7 @@ module Initcond
 !  Ay=+int Bz dx
 !  Az=-int By dx
 !
-!  alog(cosh(x/width)) =
+!  log(cosh(x/width)) =
 !
       case ('x')
         alog_cosh_xwidth=abs(x/width)+log(.5*(1.+exp(-2*abs(x/width))))
@@ -5223,7 +5223,7 @@ module Initcond
           call random_number_wrapper(r)
           call random_number_wrapper(p)
           tmp=sqrt(-2*log(r))*sin(2*pi*p)
-          f(:,m,n,i)=f(:,m,n,i)+exp(alog(ampl)+tmp)
+          f(:,m,n,i)=f(:,m,n,i)+exp(log(ampl)+tmp)
         enddo; enddo
       endif
 !
@@ -6150,7 +6150,7 @@ module Initcond
       if (lroot.and.ip<10) print*,'AXEL: kz=',kz
 !
 !  Generate flat spectrum with random phase (between -pi and pi).
-!  When lrandom_ampl=T, we multiply by a sqrt(-2*alog(k2)) factor, as in the
+!  When lrandom_ampl=T, we multiply by a sqrt(-2*log(k2)) factor, as in the
 !  gaunoise routine; the variable k2 is borrowed before it is used for k^2.
 !  For qexp /= 1, we use the q-logarithm, the inverse of the q-exponential,
 !  alog_q(x) = [x^(1-q)-1]/(1-q), and define qexp11 = 1-q for clearer notation.
@@ -6164,7 +6164,7 @@ module Initcond
           if (lrandom_ampl1) then
             call random_number_wrapper(k2)
             if (qexp1==1.) then
-              u_im(:,:,:,i)=ampl*sqrt(-2*alog(k2))
+              u_im(:,:,:,i)=ampl*sqrt(-2*log(k2))
             else
               qexp11=1.-qexp1
               u_im(:,:,:,i)=ampl*sqrt(-2*(k2**qexp11-1.)/qexp11)
@@ -6467,8 +6467,8 @@ module Initcond
           read(9,*) kk(ik),power_factor(ik)
         enddo
         close(9)
-        lgkk=alog10(kk)
-        lgff=alog10(power_factor)
+        lgkk=log10(kk)
+        lgff=log10(power_factor)
 !
 !  Go through each mesh point and interpolate logarithmically to the
 !  correct scaling factor for the power (energy) spectrum.
@@ -6476,7 +6476,7 @@ module Initcond
         do ikz=1,nz
           do iky=1,ny
             do ikx=1,nx
-              lgk=alog10(sqrt(k2(ikx,iky,ikz)))
+              lgk=log10(sqrt(k2(ikx,iky,ikz)))
               ik=int((lgk-lgk0)/dlgk)+1
               if (ik<1.or.ik>nk) then
                 print*,'ikz,iky,ikx,lgk,ik,k2=',ikz,iky,ikx,lgk,ik,k2(ikx,iky,ikz)
@@ -7215,8 +7215,8 @@ module Initcond
       call mpibcast_real(prof_lnrho,prof_nz)
 !
       prof_z = real(prof_z*1.e6/unit_length)
-      prof_lnT = prof_lnT - alog(real(unit_temperature))
-      prof_lnrho = prof_lnrho - alog(real(unit_density))
+      prof_lnT = prof_lnT - log(real(unit_temperature))
+      prof_lnrho = prof_lnrho - log(real(unit_density))
 
       gamma_m1=gamma-1.
 !
@@ -7786,7 +7786,7 @@ module Initcond
       call mpibcast_real(prof_z,prof_nz)
       !
       prof_z = real(prof_z*1.e6/unit_length)
-      prof_lnT = prof_lnT - alog(real(unit_temperature))
+      prof_lnT = prof_lnT - log(real(unit_temperature))
       !
       ! get step width
       ! should be smaler than grid width and
@@ -8949,18 +8949,18 @@ module Initcond
           call input_snap(datafile,apot,3,0)
           call input_snap_finalize
 !          apot(:,:,:,1)=0.0
-!          apot(:,:,:,2)=spread(spread(0.1*(alog(exp((x+2)/0.2)+exp(-(x+2)/0.2))-&
-!                       alog(exp((x+1)/0.2)+exp(-(x+1)/0.2))),2,my),3,mz)-&
-!                       spread(spread(0.1*(alog(exp((x-1)/0.2)+exp(-(x-1)/0.2))-&
-!                       alog(exp((x-2)/0.2)+exp(-(x-2)/0.2))),2,my),3,mz)
-!          apot(:,:,:,2)=spread(spread(0.1*(alog(exp((x+5)/0.2)+exp(-(x+5)/0.2))-&
-!                       alog(exp((x+4)/0.2)+exp(-(x+4)/0.2))),2,my),3,mz)-&
-!                       spread(spread(0.1*(alog(exp((x+1)/0.2)+exp(-(x+1)/0.2))-&
-!                       alog(exp((x-0)/0.2)+exp(-(x-0)/0.2))),2,my),3,mz) + &
-!                       -spread(spread(0.1*(alog(exp((x+0)/0.2)+exp(-(x+0)/0.2))-&
-!                       alog(exp((x-1)/0.2)+exp(-(x-1)/0.2))),2,my),3,mz)-&
-!                       spread(spread(0.1*(alog(exp((x-5)/0.2)+exp(-(x-5)/0.2))-&
-!                       alog(exp((x-4)/0.2)+exp(-(x-4)/0.2))),2,my),3,mz)
+!          apot(:,:,:,2)=spread(spread(0.1*(log(exp((x+2)/0.2)+exp(-(x+2)/0.2))-&
+!                       log(exp((x+1)/0.2)+exp(-(x+1)/0.2))),2,my),3,mz)-&
+!                       spread(spread(0.1*(log(exp((x-1)/0.2)+exp(-(x-1)/0.2))-&
+!                       log(exp((x-2)/0.2)+exp(-(x-2)/0.2))),2,my),3,mz)
+!          apot(:,:,:,2)=spread(spread(0.1*(log(exp((x+5)/0.2)+exp(-(x+5)/0.2))-&
+!                       log(exp((x+4)/0.2)+exp(-(x+4)/0.2))),2,my),3,mz)-&
+!                       spread(spread(0.1*(log(exp((x+1)/0.2)+exp(-(x+1)/0.2))-&
+!                       log(exp((x-0)/0.2)+exp(-(x-0)/0.2))),2,my),3,mz) + &
+!                       -spread(spread(0.1*(log(exp((x+0)/0.2)+exp(-(x+0)/0.2))-&
+!                       log(exp((x-1)/0.2)+exp(-(x-1)/0.2))),2,my),3,mz)-&
+!                       spread(spread(0.1*(log(exp((x-5)/0.2)+exp(-(x-5)/0.2))-&
+!                       log(exp((x-4)/0.2)+exp(-(x-4)/0.2))),2,my),3,mz)
 !          apot(:,:,:,3)=0.0
           f(:,:,:,i  ) = f(:,:,:,i  )+scale_aa*apot(:,:,:,1)
           f(:,:,:,i+1) = f(:,:,:,i+1)+scale_aa*apot(:,:,:,2)

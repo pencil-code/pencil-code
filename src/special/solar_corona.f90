@@ -363,7 +363,7 @@ module Special
           elseif (ltemperature) then
             f(:,:,j,ilnTT) = lnTT_init_z(j)
           elseif (lentropy) then
-            f(:,:,j,iss) = (alog(gamma_m1/cs20)+lnTT_init_z(j)- &
+            f(:,:,j,iss) = (log(gamma_m1/cs20)+lnTT_init_z(j)- &
                 gamma_m1*(f(l1,m1,j,ilnrho)-lnrho0))/gamma
           endif
         enddo
@@ -653,7 +653,7 @@ module Special
 !
         if (llog) then
           ! convert data from logarithmic SI to logarithmic Pencil units
-          data = data - alog (data_unit)
+          data = data - log (data_unit)
         else
           ! convert data from SI to Pencil units
           data = data / data_unit
@@ -1072,7 +1072,7 @@ module Special
 !
       if (mass_input_rate /= 0.0) then
         if (.not. allocated(mass_prof)) call fatal_error ('special_calc_density', 'ERROR: not "mass_prof" allocated!')
-        df(l1:l2,m,n,ilnrho) = alog (exp (df(l1:l2,m,n,ilnrho)) + mass_prof(n))
+        df(l1:l2,m,n,ilnrho) = log (exp (df(l1:l2,m,n,ilnrho)) + mass_prof(n))
       endif
 !
       if (swamp_diffrho > 0.0) call calc_swamp_density(df,p)
@@ -2799,7 +2799,7 @@ module Special
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + delta_lnTT
       elseif (ltemperature) then
         delta_lnTT = -df(l1:l2,m,n,ilnTT)
-        df(l1:l2,m,n,ilnTT) = alog (exp (df(l1:l2,m,n,ilnTT)) + deltaT_init_z(n))
+        df(l1:l2,m,n,ilnTT) = log (exp (df(l1:l2,m,n,ilnTT)) + deltaT_init_z(n))
         delta_lnTT = delta_lnTT + df(l1:l2,m,n,ilnTT)
       else
         if (lentropy) &
@@ -2842,7 +2842,7 @@ module Special
 !write (100+iproc,*) 'delta_T  :', tmp
 ! flush (100+iproc)
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + tmp
-        tmp = alog (1 + tmp)
+        tmp = log (1 + tmp)
       elseif (ltemperature) then
         tmp = p%TT1 * p%rho1 * p%cp1 * gamma * deltaE_init_z(n)
 !write (100+iproc,*) 'delta_lnT:', tmp
@@ -2885,7 +2885,7 @@ module Special
       if (ltemperature .and. ltemperature_nolog) then
         tmp =heat_cool * p%rho1 * p%cp1 * gamma * deltaH_part_init_z(n) * n_rho 
         df(l1:l2,m,n,iTT) = df(l1:l2,m,n,iTT) + tmp
-        tmp = alog (1 + tmp)
+        tmp = log (1 + tmp)
       elseif (ltemperature) then
         tmp =heat_cool *  p%TT1 * p%rho1 * p%cp1 * gamma * deltaH_part_init_z(n) * n_rho
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + tmp
@@ -2922,7 +2922,7 @@ module Special
           write (300+iproc,*) n , tmp
          endif 
         df(l1:l2,m,n,iTT) = df(l1:l2,m,n,iTT) + tmp
-        tmp = alog (1 + tmp)
+        tmp = log (1 + tmp)
       elseif (ltemperature) then
         tmp =heat_cool *  p%TT1 * p%rho1 * p%cp1 * gamma * deltaH_vol_init_z(n) 
         if ((mod (it, 1000) == 1) .and. (nghost+n+ipz*nz == 215)) then
@@ -2972,9 +2972,9 @@ module Special
       if (ltemperature .and. ltemperature_nolog) then
         tmp = heat_cool * E_init_z(n) * (p%TT1 * p%rho1 * p%cp1 * gamma)
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + tmp
-        tmp = alog (1 + tmp)
+        tmp = log (1 + tmp)
       elseif (ltemperature) then
-        tmp = alog (heat_cool * E_init_z(n) * (p%TT1 * p%rho1 * p%cp1 * gamma))
+        tmp = log (heat_cool * E_init_z(n) * (p%TT1 * p%rho1 * p%cp1 * gamma))
         df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + tmp
       else
         if (lentropy) &
@@ -3010,7 +3010,7 @@ module Special
       if (ldensity .and. ldensity_nolog) then
         delta_lnrho = deltarho_init_z(n)
       elseif (ldensity) then
-        delta_lnrho = alog (exp (df(l1:l2,m,n,ilnrho)) + deltarho_init_z(n)) - df(l1:l2,m,n,ilnrho)
+        delta_lnrho = log (exp (df(l1:l2,m,n,ilnrho)) + deltarho_init_z(n)) - df(l1:l2,m,n,ilnrho)
       else
         call stop_it('solar_corona: calc_rho_diff_fix:need density to work on it')
       endif
@@ -3036,15 +3036,15 @@ module Special
       real, dimension(nx) :: lnQ, rtv_cool, lnTT_SI, lnneni, delta_lnTT, tmp
       real :: unit_lnQ
 !
-      unit_lnQ = 3*alog(real(unit_velocity))+ &
-          5*alog(real(unit_length))+alog(real(unit_density))
-      lnTT_SI = p%lnTT + alog(real(unit_temperature))
+      unit_lnQ = 3*log(real(unit_velocity))+ &
+          5*log(real(unit_length))+log(real(unit_density))
+      lnTT_SI = p%lnTT + log(real(unit_temperature))
 !
 !     calculate ln(ne*ni) :
 !          ln(ne*ni) = ln( 1.17*rho^2/(1.34*mp)^2)
-!     lnneni = 2*p%lnrho + alog(1.17) - 2*alog(1.34)-2.*alog(real(m_p))
+!     lnneni = 2*p%lnrho + log(1.17) - 2*log(1.34)-2.*log(real(m_p))
 !
-      lnneni = 2.*(p%lnrho+61.4412 +alog(real(unit_mass)))
+      lnneni = 2.*(p%lnrho+61.4412 +log(real(unit_mass)))
 !
       call get_lnQ(lnTT_SI, lnQ, delta_lnTT)
 !
@@ -3057,7 +3057,7 @@ module Special
       select case (cool_RTV_cutoff)
       case(0)
         rtv_cool = rtv_cool*get_time_fade_fact() &
-          *(1.-cubic_step(p%lnrho,-12.-alog(real(unit_density)),3.))
+          *(1.-cubic_step(p%lnrho,-12.-log(real(unit_density)),3.))
       case(1)
 !
 ! Do nothing actually!
@@ -3180,7 +3180,7 @@ module Special
 !
       case (3)
         call fatal_error('get_lnQ','this invokes exp() too often')
-        logT = lnTT*alog10(exp(1.)) ! Pencil units
+        logT = lnTT*log10(exp(1.)) ! Pencil units
 !
         lnQ = pars(1)*exp(-(logT-4.3)**2/pars(2)**2) &
             + pars(3)*exp(-(logT-4.9)**2/pars(4)**2) &
@@ -3191,11 +3191,11 @@ module Special
         lnQ = lnQ * (20.*(-tanh((logT-3.7)*10.))+21)
         lnQ = lnQ + (tanh((logT-6.9)*3.1)/2.+0.5)*3.
 !
-        lnQ = (lnQ+19.-32)*alog(10.)
+        lnQ = (lnQ+19.-32)*log(10.)
         delta_lnTT = max_real
 !
       case (4)
-        logT = lnTT*alog10(exp(1.)) + alog(real(unit_temperature)) ! SI units
+        logT = lnTT*log10(exp(1.)) + log(real(unit_temperature)) ! SI units
         where (logT <= 3.8)
           logQ = -max_real
         elsewhere ((logT > 3.8) .and. (logT <= 3.93))
@@ -3234,7 +3234,7 @@ module Special
         elsewhere (logT > 6.62)
           logQ = -3.991870e+01 + 6.169390e-01 * logT
         endwhere
-        lnQ = (logQ+19.-32)*alog(10.)
+        lnQ = (logQ+19.-32)*log(10.)
         delta_lnTT = max_real
 !
       case (5)
@@ -4016,7 +4016,7 @@ module Special
 !
         call random_number_wrapper(rand)
         current%t_amp_max = t+(rand*2-1)*current%t_life* &
-            (-alog(thresh*ampl/current%amp_max))**(1./pow)
+            (-log(thresh*ampl/current%amp_max))**(1./pow)
 !
         current%amp = current%amp_max*exp(-((t-current%t_amp_max)/current%t_life)**pow)
 !
@@ -4213,7 +4213,7 @@ module Special
       current%t_life = life_t*(1+(2*rand-1)/10.)
 !
       current%t_amp_max = t+current%t_life* &
-          (-alog(thresh*ampl/current%amp_max))**(1./pow)
+          (-log(thresh*ampl/current%amp_max))**(1./pow)
 !
       current%amp = current%amp_max* &
           exp(-((t-current%t_amp_max)/current%t_life)**pow)

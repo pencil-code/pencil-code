@@ -939,8 +939,8 @@ endprogram remesh
 !  Revert back to f if we have been working on exp(f)
 !
       if (explog) then
-        f(lll1:lll2,mmm1:mmm2,nnn1:nnn2,ivar)=alog(f(lll1:lll2,mmm1:mmm2,nnn1:nnn2,ivar))
-        if (lroot) print*,'RMWIG: turn f back into alog(f), ivar=',ivar
+        f(lll1:lll2,mmm1:mmm2,nnn1:nnn2,ivar)=log(f(lll1:lll2,mmm1:mmm2,nnn1:nnn2,ivar))
+        if (lroot) print*,'RMWIG: turn f back into log(f), ivar=',ivar
       endif
 !
     endsubroutine rmwig

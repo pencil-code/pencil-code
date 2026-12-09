@@ -1187,7 +1187,7 @@ module Particles_coagulation
 !  Calculate the coefficient of restitution. We base in here on the
 !  experimental fit of Higa et al. (1986) to ice at 100 K.
 !
-            coeff_restitution=(deltavjk/1.8)**(-alog10(deltavjk/1.8))
+            coeff_restitution=(deltavjk/1.8)**(-log10(deltavjk/1.8))
 !
 !  Particles stick:
 !

@@ -183,7 +183,7 @@ module InitialCondition
         enddo
       enddo
 !
-      f(l1:l2,m1:m2,n1:n2,ilnrho) = alog(f(l1:l2,m1:m2,n1:n2,ilnrho))
+      f(l1:l2,m1:m2,n1:n2,ilnrho) = log(f(l1:l2,m1:m2,n1:n2,ilnrho))
 !
     endsubroutine initial_condition_lnrho
 !***********************************************************************

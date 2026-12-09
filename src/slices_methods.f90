@@ -603,7 +603,7 @@ private
     real, dimension(:,:) :: arr
     real, dimension(size(arr,1),size(arr,2)) :: res
 
-    res=alog(arr)
+    res=log(arr)
 
     endfunction log2d
 !***********************************************************************

@@ -657,7 +657,7 @@ module EquationOfState
         where ( tmpy==0. )              ! assumes that tmpy >= 0
           kapparho=0.
         elsewhere
-          kapparho = (1-yH_)*kappa0*exp(min(tmp,log(huge1))+alog(tmpy))
+          kapparho = (1-yH_)*kappa0*exp(min(tmp,log(huge1))+log(tmpy))
         endwhere
         if (lHminus_opacity_correction) then
           mu1_ = mu1_0*(1+yH_+xHe)
@@ -747,7 +747,7 @@ module EquationOfState
 !  ss_offset = ln(T0)/gamma as an additive offset of ss
 !
       ss_offset=0.
-      if (T0/=1.) ss_offset=alog(T0)/gamma
+      if (T0/=1.) ss_offset=log(T0)/gamma
 !
       ss=-gamma_m1*(lnrho-lnrho0)/gamma+ss_offset
           !+ other terms for sound speed not equal to cs_0
@@ -968,7 +968,7 @@ module EquationOfState
         if (cs2bot<=0.) &
               print*,'bc_ss_temp_old: cannot have cs2bot<=0'
         tmp_xy = (-gamma_m1*(f(:,:,n1,ilnrho)-lnrho0) &
-             + alog(cs2bot/cs20)) / gamma
+             + log(cs2bot/cs20)) / gamma
         f(:,:,n1,iss) = tmp_xy
         do i=1,nghost
           f(:,:,n1-i,iss) = 2*tmp_xy - f(:,:,n1+i,iss)
@@ -986,7 +986,7 @@ module EquationOfState
   !     if (bcz12(ilnrho,1) /= 'a2') &
   !          call fatal_error(bc_ss_temp_old','Inconsistent boundary conditions 4.')
         tmp_xy = (-gamma_m1*(f(:,:,n2,ilnrho)-lnrho0) &
-                 + alog(cs2top/cs20)) / gamma
+                 + log(cs2top/cs20)) / gamma
         f(:,:,n2,iss) = tmp_xy
         do i=1,nghost
           f(:,:,n2+i,iss) = 2*tmp_xy - f(:,:,n2-i,iss)
@@ -1029,7 +1029,7 @@ module EquationOfState
                    'bc_ss_temp_x: set x bottom temperature: cs2bot=',cs2bot
         if (cs2bot<=0.) print*, &
                    'bc_ss_temp_x: cannot have cs2bot<=0'
-        tmp = 2/gamma*alog(cs2bot/cs20)
+        tmp = 2/gamma*log(cs2bot/cs20)
         f(l1,:,:,iss) = 0.5*tmp - gamma_m1/gamma*(f(l1,:,:,ilnrho)-lnrho0)
         do i=1,nghost
           f(l1-i,:,:,iss) = -f(l1+i,:,:,iss) + tmp &
@@ -1043,7 +1043,7 @@ module EquationOfState
                        'bc_ss_temp_x: set x top temperature: cs2top=',cs2top
         if (cs2top<=0.) print*, &
                        'bc_ss_temp_x: cannot have cs2top<=0'
-        tmp = 2/gamma*alog(cs2top/cs20)
+        tmp = 2/gamma*log(cs2top/cs20)
         f(l2,:,:,iss) = 0.5*tmp - gamma_m1/gamma*(f(l2,:,:,ilnrho)-lnrho0)
         do i=1,nghost
           f(l2+i,:,:,iss) = -f(l2-i,:,:,iss) + tmp &
@@ -1088,7 +1088,7 @@ module EquationOfState
                    'bc_ss_temp_y: set y bottom temperature - cs2bot=',cs2bot
         if (cs2bot<=0.) print*, &
                    'bc_ss_temp_y: cannot have cs2bot<=0'
-        tmp = 2/gamma*alog(cs2bot/cs20)
+        tmp = 2/gamma*log(cs2bot/cs20)
         f(:,m1,:,iss) = 0.5*tmp - gamma_m1/gamma*(f(:,m1,:,ilnrho)-lnrho0)
         do i=1,nghost
           f(:,m1-i,:,iss) = -f(:,m1+i,:,iss) + tmp &
@@ -1102,7 +1102,7 @@ module EquationOfState
                      'bc_ss_temp_y: set y top temperature - cs2top=',cs2top
         if (cs2top<=0.) print*, &
                      'bc_ss_temp_y: cannot have cs2top<=0'
-        tmp = 2/gamma*alog(cs2top/cs20)
+        tmp = 2/gamma*log(cs2top/cs20)
         f(:,m2,:,iss) = 0.5*tmp - gamma_m1/gamma*(f(:,m2,:,ilnrho)-lnrho0)
         do i=1,nghost
           f(:,m2+i,:,iss) = -f(:,m2-i,:,iss) + tmp &
@@ -1377,7 +1377,7 @@ module EquationOfState
                    'bc_ss_temp2_z: set z bottom temperature: cs2bot=',cs2bot
         if (cs2bot<=0.) print*, &
                    'bc_ss_temp2_z: cannot have cs2bot<=0'
-        tmp = 1/gamma*alog(cs2bot/cs20)
+        tmp = 1/gamma*log(cs2bot/cs20)
         do i=0,nghost
           f(:,:,n1-i,iss) = tmp &
                - gamma_m1/gamma*(f(:,:,n1-i,ilnrho)-lnrho0)
@@ -1389,7 +1389,7 @@ module EquationOfState
         if (ldebug) print*, &
                      'bc_ss_temp2_z: set z top temperature: cs2top=',cs2top
         if (cs2top<=0.) print*,'bc_ss_temp2_z: cannot have cs2top<=0'
-        tmp = 1/gamma*alog(cs2top/cs20)
+        tmp = 1/gamma*log(cs2top/cs20)
         do i=0,nghost
           f(:,:,n2+i,iss) = tmp &
                - gamma_m1/gamma*(f(:,:,n2+i,ilnrho)-lnrho0)

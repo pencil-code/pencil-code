@@ -209,14 +209,14 @@ module InitialCondition
       logical ::  lstart1=.false., lstart2=.false.
 !
       if (llog_distribution) then
-        ddsize=(alog(dsize_max)-alog(dsize_min))/(max(ndustspec,2)-1)
+        ddsize=(log(dsize_max)-log(dsize_min))/(max(ndustspec,2)-1)
       else
         ddsize=(dsize_max-dsize_min)/(max(ndustspec,2)-1) 
       endif
 !
       do i=0,(ndustspec-1)
         if (llog_distribution) then
-          lnds(i+1)=alog(dsize_min)+i*ddsize
+          lnds(i+1)=log(dsize_min)+i*ddsize
           dsize(i+1)=exp(lnds(i+1))
         else
           lnds(i+1)=dsize_min+i*ddsize
@@ -418,7 +418,7 @@ module InitialCondition
         if (ltemperature_nolog) then
           f(:,:,:,iTT)=TT
         else
-          f(:,:,:,ilnTT)=alog(TT)!+f(:,:,:,ilnTT)
+          f(:,:,:,ilnTT)=log(TT)!+f(:,:,:,ilnTT)
         endif
         if (ldensity_nolog) then
           f(:,:,:,ilnrho)=(PP/(k_B_cgs/m_u_cgs)*&
@@ -426,13 +426,13 @@ module InitialCondition
         else
           tmp=(PP/(k_B_cgs/m_u_cgs)*&
             air_mass/TT)/unit_mass*unit_length**3
-          f(:,:,:,ilnrho)=alog(tmp)
+          f(:,:,:,ilnrho)=log(tmp)
         endif
 !
         if (ltemperature_nolog) then
           f(:,:,:,iTT)=TT
         else
-          f(:,:,:,ilnTT)=alog(TT)!+f(:,:,:,ilnTT)
+          f(:,:,:,ilnTT)=log(TT)!+f(:,:,:,ilnTT)
         endif
         if (ldensity_nolog) then
           f(:,:,:,ilnrho)=(PP/(k_B_cgs/m_u_cgs)*&
@@ -440,7 +440,7 @@ module InitialCondition
         else
           tmp=(PP/(k_B_cgs/m_u_cgs)*&
             air_mass/TT)/unit_mass*unit_length**3
-          f(:,:,:,ilnrho)=alog(tmp)
+          f(:,:,:,ilnrho)=log(tmp)
         endif
 !
       if (lroot) print*, 'local:Air temperature, K', TT
@@ -661,10 +661,10 @@ module InitialCondition
         
         do i=m1,m2
           if (ladd_points) then
-            f(:,i,:,ilnTT)=alog(TT_data_add(mm1+i-3))
+            f(:,i,:,ilnTT)=log(TT_data_add(mm1+i-3))
             f(:,i,:,ichemspec(index_H2O))=rhow_data_add(mm1+i-3)/1e-2/10.  !g/cm3
           else
-            f(:,i,:,ilnTT)=alog(TT_data(mm1+i-3))
+            f(:,i,:,ilnTT)=log(TT_data(mm1+i-3))
             f(:,i,:,ichemspec(index_H2O))=rhow_data(mm1+i-3)/1e-2/10.  !g/cm3
           endif
         enddo
@@ -741,7 +741,7 @@ module InitialCondition
                          /exp(f(:,i,:,ilnTT))/unit_mass*unit_length**3)
            endif
            if (lrho_const) then
-             f(:,i,:,ilnrho)=alog(rho_aver)
+             f(:,i,:,ilnrho)=log(rho_aver)
            else
              f(:,i,:,ilnrho)=tmp5(:,i,:)
            endif  
@@ -832,9 +832,9 @@ module InitialCondition
 !
 !       do i=l1,l2
 !       do k=1,ndustspec
-!         f(i,:,:,ind(k)) = (Ntot_data(ll1+i-3)/(2.*pi)**0.5/alog(delta) &
-!              (init_distr_loc(ll1+i-3,k) + Ntot_data(ll1+i-3)/(2.*pi)**0.5/alog(delta) &
-!             * exp(-(alog(2.*dsize(k))-alog(2.*r0))**2/(2.*(alog(delta))**2)))  &
+!         f(i,:,:,ind(k)) = (Ntot_data(ll1+i-3)/(2.*pi)**0.5/log(delta) &
+!              (init_distr_loc(ll1+i-3,k) + Ntot_data(ll1+i-3)/(2.*pi)**0.5/log(delta) &
+!             * exp(-(log(2.*dsize(k))-log(2.*r0))**2/(2.*(log(delta))**2)))  &
 !             /exp(f(i,:,:,ilnrho))/dsize(k)
 !       enddo
 !       enddo
@@ -938,7 +938,7 @@ module InitialCondition
         nn1=anint((z(n1)-xyz0(3))/dz)
         
         do i=n1,n2
-          f(:,:,i,ilnTT)=alog(TT_data(nn1+i-3))
+          f(:,:,i,ilnTT)=log(TT_data(nn1+i-3))
           f(:,:,i,ichemspec(index_H2O))=rhow_data(nn1+i-3)*rhow_coeff  
         enddo
 !
@@ -980,7 +980,7 @@ module InitialCondition
            tmp5(:,:,i)=dlog(PP_data(nn1+i-3)/(k_B_cgs/m_u_cgs)*air_mass(:,:,i) &
                          /exp(f(:,:,i,ilnTT))/unit_mass*unit_length**3)
            if (lrho_const) then
-             f(:,:,i,ilnrho)=alog(rho_aver)
+             f(:,:,i,ilnrho)=log(rho_aver)
            else
              f(:,:,i,ilnrho)=tmp5(:,:,i)
            endif 
@@ -1093,15 +1093,15 @@ module InitialCondition
           else
           do j=m1,m2
             if (x(i)<=init_x1_ary(j)) then
-              f(i,j,:,ilnTT)=alog(init_TT1)
+              f(i,j,:,ilnTT)=log(init_TT1)
             endif
             if (x(i)>=init_x2_ary(j)) then
-              f(i,j,:,ilnTT)=alog(init_TT2)
+              f(i,j,:,ilnTT)=log(init_TT2)
             endif
             if (x(i)>init_x1_ary(j) .and. x(i)<init_x2_ary(j)) then
               if (init_x1_ary(j) /= init_x2_ary(j)) then
                 f(i,j,:,ilnTT)=&
-                   alog((x(i)-init_x1_ary(j))/(init_x2_ary(j)-init_x1_ary(j)) &
+                   log((x(i)-init_x1_ary(j))/(init_x2_ary(j)-init_x1_ary(j)) &
                    *(init_TT2-init_TT1)+init_TT1)
               endif
             endif
@@ -1110,7 +1110,7 @@ module InitialCondition
         enddo
 !        
        else
-         f(:,:,:,ilnTT)=alog(TT)
+         f(:,:,:,ilnTT)=log(TT)
        endif
 !      
 !      if (ldensity_nolog) then
@@ -1119,7 +1119,7 @@ module InitialCondition
 !      else
 !          tmp=(PP/(k_B_cgs/m_u_cgs)*&
 !            air_mass/exp(f(:,:,:,ilnTT)))/unit_mass*unit_length**3
-!          f(:,:,:,ilnrho)=alog(tmp)
+!          f(:,:,:,ilnrho)=log(tmp)
 !      endif
 !
        if (lreinit_water) then
@@ -1225,7 +1225,7 @@ module InitialCondition
          else
            tmp=(PP/(k_B_cgs/m_u_cgs) &
             *air_mass_ar/exp(f(:,:,:,ilnTT)))/unit_mass*unit_length**3
-           f(:,:,:,ilnrho)=alog(tmp) 
+           f(:,:,:,ilnrho)=log(tmp) 
          endif
 !
          if ((nxgrid>1) .and. (nygrid==1).and. (nzgrid==1)) then

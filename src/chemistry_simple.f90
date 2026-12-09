@@ -4837,13 +4837,13 @@ module Chemistry
           if (ltemperature_nolog) then
             f(:,:,:,iTT)=TT
           else
-            f(:,:,:,ilnTT)=alog(TT)!+f(:,:,:,ilnTT)
+            f(:,:,:,ilnTT)=log(TT)!+f(:,:,:,ilnTT)
           endif
           if (ldensity_nolog) then
             f(:,:,:,ilnrho)=(PP/(k_B_cgs/m_u_cgs)*air_mass/TT)/unit_mass*unit_length**3
           else
             tmp=(PP/(k_B_cgs/m_u_cgs)*air_mass/TT)/unit_mass*unit_length**3
-              f(:,:,:,ilnrho)=alog(tmp)
+              f(:,:,:,ilnrho)=log(tmp)
           endif
           if (nxgrid>1) f(:,:,:,iux)=f(:,:,:,iux)+init_ux
         endif
@@ -4855,7 +4855,7 @@ module Chemistry
           f(:,:,:,ilnrho)=f(:,:,:,ilnrho)*(PP/(k_B_cgs/m_u_cgs)*air_mass/TT)/unit_mass*unit_length**3
         else
           tmp=f(:,:,:,ilnrho)*(PP/(k_B_cgs/m_u_cgs)*air_mass/TT)/unit_mass*unit_length**3
-          f(:,:,:,ilnrho)=alog(tmp)
+          f(:,:,:,ilnrho)=log(tmp)
         endif
         if (ltemperature_nolog) then
           if (ldensity_nolog) then
@@ -4866,10 +4866,10 @@ module Chemistry
         else
           if (ldensity_nolog) then
             tmp=(PP/(k_B_cgs/m_u_cgs)*air_mass/f(:,:,:,ilnrho))/unit_mass*unit_length**3
-            f(:,:,:,ilnTT)=alog(tmp)!+f(:,:,:,ilnTT)
+            f(:,:,:,ilnTT)=log(tmp)!+f(:,:,:,ilnTT)
           else
             tmp=(PP/(k_B_cgs/m_u_cgs)*air_mass/exp(f(:,:,:,ilnrho)))/unit_mass*unit_length**3
-            f(:,:,:,ilnTT)=alog(tmp)!+f(:,:,:,ilnTT)
+            f(:,:,:,ilnTT)=log(tmp)!+f(:,:,:,ilnTT)
           endif
         endif
         if (velx/=0.) f(:,:,:,iux)=f(:,:,:,iux)+velx
@@ -4878,12 +4878,12 @@ module Chemistry
       if (linit_temperature) then
         do i=1,mx
 
-        if (x(i)<=init_x1) f(i,:,:,ilnTT)=alog(init_TT1)
-        if (x(i)>=init_x2) f(i,:,:,ilnTT)=alog(init_TT2)
+        if (x(i)<=init_x1) f(i,:,:,ilnTT)=log(init_TT1)
+        if (x(i)>=init_x2) f(i,:,:,ilnTT)=log(init_TT2)
 
         if (x(i)>init_x1 .and. x(i)<init_x2) then
           if (init_x1 /= init_x2) &
-            f(i,:,:,ilnTT) = alog((x(i)-init_x1)/(init_x2-init_x1)*(init_TT2-init_TT1)+init_TT1)
+            f(i,:,:,ilnTT) = log((x(i)-init_x1)/(init_x2-init_x1)*(init_TT2-init_TT1)+init_TT1)
         endif
 
         enddo
@@ -4894,7 +4894,7 @@ module Chemistry
           f(:,:,:,ilnrho)=(PP/(k_B_cgs/m_u_cgs)*air_mass/exp(f(:,:,:,ilnTT)))/unit_mass*unit_length**3
         else
           tmp=(PP/(k_B_cgs/m_u_cgs)*air_mass/exp(f(:,:,:,ilnTT)))/unit_mass*unit_length**3
-          f(:,:,:,ilnrho)=alog(tmp)
+          f(:,:,:,ilnrho)=log(tmp)
         endif
       endif
 

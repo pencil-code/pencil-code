@@ -388,7 +388,7 @@ module Gravity
         if (dgravx==0.) call fatal_error("initialize_gravity","dgravx=0 not OK")
         if (lroot) print*,'initialize_gravity: tanh x-grav, gravx=',gravx
         if (lroot) print*,'initialize_gravity: xgrav,dgravx=',xgrav,dgravx
-        gravx=-alog(pot_ratio)/dgravx
+        gravx=-log(pot_ratio)/dgravx
         gravx_xpencil=gravx*.5/cosh((x-xgrav)/dgravx)**2
         potx_xpencil=-gravx*.5*(1.+tanh((x-xgrav)/dgravx))*dgravx + potx_const
 !
@@ -417,7 +417,7 @@ module Gravity
       case ('kepler_2d')
         if (lroot) print*,'initialize_gravity: kepler_2d x-grav, gravx=',gravx
         gravx_xpencil=-gravx/x
-        potx_xpencil=-gravx*alog(x) + potx_const
+        potx_xpencil=-gravx*log(x) + potx_const
         g0=gravx
 !
 !  Convection zone model, normalized to the bottom of the domain
@@ -536,7 +536,7 @@ module Gravity
       case ('tanh')
         if (lroot) print*,'initialize_gravity: tanh gravz=', gravz
         gravz_zpencil=-gravz*tanh(z/zref)
-        potz_zpencil=gravz*zref*alog(cosh(z/zref))
+        potz_zpencil=gravz*zref*log(cosh(z/zref))
 !
       case ('boussinesq')
         if (lroot) print*,'initialize_gravity: boussinesq gravz=', gravz
@@ -591,7 +591,7 @@ module Gravity
         nu_epicycle2=nu_epicycle**2
         if (lroot) print*,'initialize_gravity: spherical z-grav, nu, z1=', nu_epicycle, z1
         gravz_zpencil=-nu_epicycle2*z/(1.0+(z/z1)**2)
-        potz_zpencil=0.5*nu_epicycle2*z1**2*alog(1.0+(z/z1)**2) + potz_const
+        potz_zpencil=0.5*nu_epicycle2*z1**2*log(1.0+(z/z1)**2) + potz_const
 !
 !  Linear gravity potential with additional x dependence.
 !  Calculate xdep here, but don't multiply it onto gravz_zpencil
@@ -808,7 +808,7 @@ module Gravity
 !
         if (llog) then
           ! convert data from logarithmic SI to logarithmic Pencil units
-          data = data - alog (data_unit)
+          data = data - log (data_unit)
         else
           ! convert data from SI to Pencil units
           data = data / data_unit
@@ -1326,7 +1326,7 @@ module Gravity
         case ('linear')
           potz_zpoint=0.5*(z**2-zinfty**2)*nu_epicycle**2
         case ('spherical')
-          potz_zpoint=0.5*nu_epicycle**2*z1**2*alog(1.0+(z/z1)**2)
+          potz_zpoint=0.5*nu_epicycle**2*z1**2*log(1.0+(z/z1)**2)
         case ('linear_xdep')
           xdep=(1.+kappa_x1*x+.5*(kappa_x1*x)**2)
           potz_zpoint=0.5*(z**2-zinfty**2)*nu_epicycle**2*xdep
@@ -1334,7 +1334,7 @@ module Gravity
           prof = 1. + (z/zref)**(2*n_pot)
           potz_zpoint = 0.5*(nu_epicycle*z)**2/prof**(1./n_pot)
         case ('tanh')
-          potz_zpoint=gravz*zref*alog(cosh(z/zref))
+          potz_zpoint=gravz*zref*log(cosh(z/zref))
         case default
           call fatal_error('potential_point','no such gravz_profile: '//trim(gravz_profile))
         endselect

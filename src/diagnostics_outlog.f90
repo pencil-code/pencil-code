@@ -398,7 +398,7 @@ module Diagnostics
                 index_i=scan(cform(iname),'fF')
                 if (index_i>0) then
                   read(cform(iname)(index_i+1:),*) rlength
-                  if (floor(alog10(abs(fname(iname))))+2 > rlength) then
+                  if (floor(log10(abs(fname(iname))))+2 > rlength) then
                     index_d=index(cform(iname),'.')
                     length=len(trim(cform(iname)))
                     write(cform(iname)(index_i+1:), &

@@ -3621,7 +3621,7 @@ module Boundcond
           zg=rad*costh(m1-i)
           do in=1,size(f,3)
             if (ldensity_nolog) then
-              lnrho = alog(f(:,m1,in,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,m1,in,j)) - (zg**2-za**2)/(2*H**2)
               f(:,m1-i,in,j) = exp(lnrho)
             else
               lnrho = f(:,m1,in,j) - (zg**2-za**2)/(2*H**2)
@@ -3637,7 +3637,7 @@ module Boundcond
           zg=rad*costh(m2+i)
           do in=1,size(f,3)
             if (ldensity_nolog) then
-              lnrho = alog(f(:,m2,in,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,m2,in,j)) - (zg**2-za**2)/(2*H**2)
               f(:,m2+i,in,j) = exp(lnrho)
             else
               lnrho = f(:,m2,in,j) - (zg**2-za**2)/(2*H**2)
@@ -3679,7 +3679,7 @@ module Boundcond
           zg=z(n1-i)
           do im=1,size(f,2)
             if (ldensity_nolog) then
-              lnrho = alog(f(:,im,n1,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,im,n1,j)) - (zg**2-za**2)/(2*H**2)
               f(:,im,n1-i,j) = exp(lnrho)
             else
               lnrho = f(:,im,n1,j) - (zg**2-za**2)/(2*H**2)
@@ -3694,7 +3694,7 @@ module Boundcond
           zg=z(n2+i)
           do im=1,size(f,3)
             if (ldensity_nolog) then
-              lnrho = alog(f(:,im,n2,j)) - (zg**2-za**2)/(2*H**2)
+              lnrho = log(f(:,im,n2,j)) - (zg**2-za**2)/(2*H**2)
               f(:,im,n2+i,j) = exp(lnrho)
             else
               lnrho = f(:,im,n2,j) - (zg**2-za**2)/(2*H**2)
@@ -5250,9 +5250,9 @@ module Boundcond
 !
       case(BOT)
         if (j==irho) then
-          cpoly0(:,:)=alog(f(:,m1,:,j))
-          cpoly1(:,:)=-(3*alog(f(:,m1,:,j))-4*alog(f(:,m1+1,:,j))+alog(f(:,m1+2,:,j)))/(2*dy)
-          cpoly2(:,:)=-(-alog(f(:,m1,:,j))+2*alog(f(:,m1+1,:,j))-alog(f(:,m1+2,:,j))) /(2*dy**2)
+          cpoly0(:,:)=log(f(:,m1,:,j))
+          cpoly1(:,:)=-(3*log(f(:,m1,:,j))-4*log(f(:,m1+1,:,j))+log(f(:,m1+2,:,j)))/(2*dy)
+          cpoly2(:,:)=-(-log(f(:,m1,:,j))+2*log(f(:,m1+1,:,j))-log(f(:,m1+2,:,j))) /(2*dy**2)
           do i=1,nghost
             f(:,m1-i,:,j) = exp(cpoly0(:,:) - cpoly1(:,:)*i*dy + cpoly2(:,:)*(i*dy)**2)
           enddo
@@ -5269,9 +5269,9 @@ module Boundcond
 !
       case(TOP)
         if (j==irho) then
-          cpoly0(:,:)=alog(f(:,m2,:,j))
-          cpoly1(:,:)=-(-3*alog(f(:,m2,:,j))+4*alog(f(:,m2-1,:,j))-alog(f(:,m2-2,:,j)))/(2*dy)
-          cpoly2(:,:)=-(-alog(f(:,m2,:,j))+2*alog(f(:,m2-1,:,j))-alog(f(:,m2-2,:,j)))/(2*dy**2)
+          cpoly0(:,:)=log(f(:,m2,:,j))
+          cpoly1(:,:)=-(-3*log(f(:,m2,:,j))+4*log(f(:,m2-1,:,j))-log(f(:,m2-2,:,j)))/(2*dy)
+          cpoly2(:,:)=-(-log(f(:,m2,:,j))+2*log(f(:,m2-1,:,j))-log(f(:,m2-2,:,j)))/(2*dy**2)
           do i=1,nghost
             f(:,m2+i,:,j) = exp(cpoly0(:,:) + cpoly1(:,:)*i*dy + cpoly2(:,:)*(i*dy)**2)
           enddo
@@ -5603,9 +5603,9 @@ module Boundcond
 !
       case(BOT)               ! bottom boundary
         if ((j .eq. ilnrho) .or. (j .eq. ilnTT)) then
-          f(l1-1,:,:,j)=0.2*(9*f(l1,:,:,j) -  4*f(l1+2,:,:,j)- 3*f(l1+3,:,:,j)+3*f(l1p4,:,:,j))+alog(frac)
-          f(l1-2,:,:,j)=0.2*(15*f(l1,:,:,j)- 2*f(l1+1,:,:,j)-  9*f(l1+2,:,:,j)-6*f(l1+3,:,:,j)+ 7*f(l1p4,:,:,j))+alog(frac)
-          f(l1-3,:,:,j)=1.0/35.*(157*f(l1,:,:,j)-33*f(l1+1,:,:,j)-108*f(l1+2,:,:,j)-68*f(l1+3,:,:,j)+87*f(l1p4,:,:,j))+alog(frac)
+          f(l1-1,:,:,j)=0.2*(9*f(l1,:,:,j) -  4*f(l1+2,:,:,j)- 3*f(l1+3,:,:,j)+3*f(l1p4,:,:,j))+log(frac)
+          f(l1-2,:,:,j)=0.2*(15*f(l1,:,:,j)- 2*f(l1+1,:,:,j)-  9*f(l1+2,:,:,j)-6*f(l1+3,:,:,j)+ 7*f(l1p4,:,:,j))+log(frac)
+          f(l1-3,:,:,j)=1.0/35.*(157*f(l1,:,:,j)-33*f(l1+1,:,:,j)-108*f(l1+2,:,:,j)-68*f(l1+3,:,:,j)+87*f(l1p4,:,:,j))+log(frac)
         else
           f(l1-1,:,:,j)=0.2   *(  9*f(l1,:,:,j)                 -4*f(l1+2,:,:,j)- 3*f(l1+3,:,:,j)+ 3*f(l1p4,:,:,j))
           f(l1-2,:,:,j)=0.2   *( 15*f(l1,:,:,j)- 2*f(l1+1,:,:,j)-9*f(l1+2,:,:,j)- 6*f(l1+3,:,:,j)+ 7*f(l1p4,:,:,j))
@@ -5614,10 +5614,10 @@ module Boundcond
 !
       case(TOP)               ! top boundary
         if ((j .eq. ilnrho) .or. (j .eq. ilnTT)) then
-!          f(l2+1,:,:,j)=0.2*(  9*f(l2,:,:,j)-4*f(l2-2,:,:,j)- 3*f(l2-3,:,:,j)+ 3*f(l2m4,:,:,j))+alog(frac)
-!          f(l2+2,:,:,j)=0.2*( 15*f(l2,:,:,j)- 2*f(l2-1,:,:,j)-9*f(l2-2,:,:,j)- 6*f(l2-3,:,:,j)+ 7*f(l2m4,:,:,j))+alog(frac)
-!          f(l2+3,:,:,j)=1.0/35.*(157*f(l2,:,:,j)-33*f(l2-1,:,:,j)-108*f(l2-2,:,:,j)-68*f(l2-3,:,:,j)+87*f(l2m4,:,:,j))+alog(frac)
-          do i=1,nghost; f(l2+i,:,:,j)=2*f(l2,:,:,j)-f(l2-i,:,:,j)+alog(frac); enddo
+!          f(l2+1,:,:,j)=0.2*(  9*f(l2,:,:,j)-4*f(l2-2,:,:,j)- 3*f(l2-3,:,:,j)+ 3*f(l2m4,:,:,j))+log(frac)
+!          f(l2+2,:,:,j)=0.2*( 15*f(l2,:,:,j)- 2*f(l2-1,:,:,j)-9*f(l2-2,:,:,j)- 6*f(l2-3,:,:,j)+ 7*f(l2m4,:,:,j))+log(frac)
+!          f(l2+3,:,:,j)=1.0/35.*(157*f(l2,:,:,j)-33*f(l2-1,:,:,j)-108*f(l2-2,:,:,j)-68*f(l2-3,:,:,j)+87*f(l2m4,:,:,j))+log(frac)
+          do i=1,nghost; f(l2+i,:,:,j)=2*f(l2,:,:,j)-f(l2-i,:,:,j)+log(frac); enddo
         else
           f(l2+1,:,:,j)=0.2   *(  9*f(l2,:,:,j)                 - 4*f(l2-2,:,:,j)- 3*f(l2-3,:,:,j)+ 3*f(l2m4,:,:,j))
           f(l2+2,:,:,j)=0.2   *( 15*f(l2,:,:,j)- 2*f(l2-1,:,:,j)-9*f(l2-2,:,:,j)- 6*f(l2-3,:,:,j)+ 7*f(l2m4,:,:,j))
@@ -5851,8 +5851,8 @@ module Boundcond
       case(BOT)               ! bottom boundary
         do i=1,nghost
           do n=1,size(f,3);do m=1,size(f,2)
-            yl1=alog(f(l1,m,n,j)) ; ypi=alog(f(l1+i,m,n,j))
-            xl1=alog(x(l1)) ; xmi=alog(x(l1-i)) ; xpi=alog(x(l1+i))
+            yl1=log(f(l1,m,n,j)) ; ypi=log(f(l1+i,m,n,j))
+            xl1=log(x(l1)) ; xmi=log(x(l1-i)) ; xpi=log(x(l1+i))
 !
             yyi = yl1 - (ypi-yl1)*(xl1-xmi)/(xpi-xl1)
             f(l1-i,m,n,j) = exp(yyi)
@@ -5862,8 +5862,8 @@ module Boundcond
       case(TOP)               ! top boundary
         do i=1,nghost
           do n=1,size(f,3);do m=1,size(f,2)
-            yl2=alog(f(l2,m,n,j)) ; ymi=alog(f(l2-i,m,n,j))
-            xpi=alog(x(l2+i)) ; xl2=alog(x(l2)) ; xmi=alog(x(l2-i))
+            yl2=log(f(l2,m,n,j)) ; ymi=log(f(l2-i,m,n,j))
+            xpi=log(x(l2+i)) ; xl2=log(x(l2)) ; xmi=log(x(l2-i))
 !
             yyi = yl2 + (yl2-ymi)*(xpi-xl2)/(xl2-xmi)
             f(l2+i,m,n,j) = exp(yyi)

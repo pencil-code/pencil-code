@@ -379,7 +379,7 @@ module Energy
                    tanh(der*(x(l1:l2)-widthTT)))/2.
             do n=n1,n2
             do m=m1,m2
-              f(l1:l2,m,n,ilnTT)=alog(amplTT1*profx+amplTT2*(1-profx)) 
+              f(l1:l2,m,n,ilnTT)=log(amplTT1*profx+amplTT2*(1-profx)) 
             enddo
             enddo
 !
@@ -389,7 +389,7 @@ module Energy
               prof=(tanh(der*(y(m)+widthTT))-   &
                     tanh(der*(y(m)-widthTT)))/2.
               do n=n1,n2
-                f(l1:l2,m,n,ilnTT)=alog(amplTT1*prof +amplTT2*(1-prof)) 
+                f(l1:l2,m,n,ilnTT)=log(amplTT1*prof +amplTT2*(1-prof)) 
               enddo
             enddo
 !
