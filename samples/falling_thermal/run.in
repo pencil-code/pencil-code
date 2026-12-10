@@ -1,7 +1,7 @@
 !  -*-f90-*-  (for Emacs)    vim:set filetype=fortran:  (for vim)
 !
 &run_pars
-  it1=1,nt=10 !For autotest
+  it1=10,nt=51!For autotest
   !tmax=40, d1davg=0.4, d2davg=0.4, dvid=0.4 !for longer run
   
   slice_position='m'
