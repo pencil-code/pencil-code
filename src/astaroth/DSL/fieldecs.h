@@ -556,6 +556,9 @@ field_order(AC_iaxi_jl__mod__axionu1back-1) Field F_AXI_JL
 #if LAXIONU1BACK
 field_order(AC_iaxi_imjl__mod__axionu1back-1) Field F_AXI_IMJL
 #endif
+#if LDAMPUU
+field_order(AC_itauinv__mod__dampuu-1) Field F_TAUINV
+#endif
 // @auto-field-declarations: fortran-parser adds missing fields above this line
 #if LDEBUG_OUTPUT_TIMES
 field_order(AC_ispecial__mod__debug_output_times != 0 ? AC_ispecial__mod__debug_output_times-1 : -1) Field F_SPECIAL

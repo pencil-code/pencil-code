@@ -52,7 +52,7 @@ module Special
 !
       use FArrayManager, only: farray_register_auxiliary
 !
-      call farray_register_auxiliary('tauinv',itauinv)
+      call farray_register_auxiliary('tauinv',itauinv,rhs=.true.)
 !
       if (itauinv==0) call fatal_error('register_special', 'failed to allocate aux slot for tauinv')
 !
