@@ -537,7 +537,6 @@ module Io
       character (len=fnlen) :: dataset, dataset_var
       integer :: pos
 !
-      varfile_name = trim(directory_snap)//'/'//trim(gen_in_snapname(file,'h5 '))
       dataset = 'f'
       if (present (label)) dataset = label
       if (dataset == 'globals') then
@@ -546,6 +545,8 @@ module Io
         else
           varfile_name = trim(datadir_snap)//'/'//trim(file)//'.h5'   !MR: strange - directly in data?
         endif
+      else
+        varfile_name = trim(directory_snap)//'/'//trim(gen_in_snapname(file,'h5 '))
       endif
 !
       lread_add = .true.
