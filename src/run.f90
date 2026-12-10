@@ -1366,6 +1366,11 @@ endsubroutine helper_loop
   call rsnap('var',f,mvar_in,lread_nogrid)
   if (lroot) print*,'rsnap: read snapshot var.dat in ',mpiwtime()-tvar1,' seconds'
 !
+!  Read global variables (if any). 
+!
+  if (mglobal/=0 .and. lread_global) call input_globals('global', &
+      f(:,:,:,mvar+maux+1:mvar+maux+mglobal),mglobal)
+!
 !  If we decided to use a new grid, we need to overwrite the data
 !  that we just read in from var.dat. (Note that grid information
 !  was also used above, so we really need to do it twice then.)
@@ -1436,6 +1441,7 @@ endsubroutine helper_loop
 !  (must be done before need_XXXX can be used, for example)
 !
   if (lroot .and. ldebug) print*, 'memusage before initialize modules=', memusage()/1024., 'MBytes'
+!
   call initialize_timestep
   call initialize_modules(f)
   call initialize_boundcond(f)
@@ -1452,11 +1458,6 @@ endsubroutine helper_loop
   else
     if (it1d<it1) call stop_it_if_any(lroot,'run: it1d smaller than it1')
   endif
-!
-!  Read global variables (if any).
-!
-  if (mglobal/=0 .and. lread_global) call input_globals('global', &
-      f(:,:,:,mvar+maux+1:mvar+maux+mglobal),mglobal)
 !
 !  Prepare particles.
 !
