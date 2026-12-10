@@ -1396,6 +1396,12 @@ module Energy
 !
         call output_profile('cooling_profile',z(n1:n2),profz_cool,'z',lsave_name=.true.)
       endif
+!
+! Cooling profile is written at run not start. This makes sure global and pde cooling profiles 
+! Both are outputted as zeroes.
+!
+      if (lstart .and. lcool_prof_as_var) f(:,:,:,icool_prof)=0.
+
 
       if (rcool==0.) rcool=r_ext
       if (rcool2==0.) rcool2=r_ext
