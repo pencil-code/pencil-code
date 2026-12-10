@@ -353,7 +353,7 @@ my @gpu_tests = qw(
 			 1d-tests/read_ell_from_table_corrected
 			 cartesian-convection-entropy-rain
 			 0d-tests/coala
-			 #falling_thermal #Rmesh value is wrong in GPU runs
+			 falling_thermal
                    );
 
 		   #Was tested to work but need multi-gpu Fourier 1d-tests/horndeski_choiceIII
