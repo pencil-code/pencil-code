@@ -4405,7 +4405,7 @@ module Energy
 !
       if (lmultithread .and. lupdate_courant_dt) then
 
-        if (idiag_dtdiffus/=0 .or. idiag_dtchi/=0) diffus_chi = 0.0
+        diffus_chi = 0.0
         if (lheatc_Kprof)    call calc_heatcond_arrays(f,p,thdiff)
         if (lheatc_chiconst) call calc_heatcond_constchi_arr(f,p,thdiff)
         if (lheatc_Kconst)   call calc_heatcond_constK_arrays(p,thdiff)
@@ -4418,6 +4418,7 @@ module Energy
           call get_chit_prof_fluct(dummy)
           diffus_chi=diffus_chi+chit_prof_fluct*dxyz_2
         endif
+        maxdiffus=max(maxdiffus,diffus_chi)
       endif
 
       call calc_2d_diagnostics_energy(f,p)
