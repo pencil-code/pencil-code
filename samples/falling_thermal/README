@@ -30,4 +30,5 @@ Comments:
 History:
     29-Sep-2026: added
     03-Dec-2026: modified to use more (currently untested) features
+    10-Dec-2026: TP changed the autotest reference to run a bit further so there are meaningful values to compared between compilers and hardware, hopefully this was okay!
 References:
