@@ -582,6 +582,7 @@ module Equ
 !$    use Diagnostics
 !$    use Chemistry, only: chemistry_diags_reductions
 !$    use Solid_cells, only: sc_diags_reductions
+!$    use OMP_lib
 !$
 !$    integer :: imn
 !$
@@ -598,6 +599,7 @@ module Equ
 !$          if (allocated(inds_sum_diags)) then
 !$            if (any(inds_sum_diags == imn)) p_fname(imn) = p_fname(imn) + fname(imn)
 !$          endif
+!$          if (itype_name(imn) == ilabel_save .and. lsaved_name(imn,omp_get_thread_num())) p_fname(imn) = fname(imn)
 !$        enddo
 !$        p_fname_half = p_fname_half + fname_half
 !$      endif
@@ -746,6 +748,7 @@ module Equ
 !  If doing diagnostics together with the GPU lupdate_courant_dt means to calculate some of the timestep diagnostics
 !
       if (lgpu) lupdate_courant_dt = lcourant_dt .and. ltimestep_diagnostics
+      lsaved_name=.false.
 
 !$omp parallel if (.not. lsuppress_parallel_reductions) private(p) num_threads(num_helper_threads) &
 !$omp copyin(t,dxmax_pencil,fname,fnamex,fnamey,fnamez,fnamer,fnamexy,fnamexz,fnamerz,fname_keep,fname_sound,ncountsz,phiavg_norm, &

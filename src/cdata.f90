@@ -735,6 +735,7 @@ module Cdata
   integer, dimension(:)   , allocatable :: itype_name
   integer, dimension(:)   , allocatable :: itype_name_z
   real, dimension(:)      , allocatable, target :: fname,fname_keep
+  logical, dimension(:,:) , allocatable :: lsaved_name  ! (nname,0:num_helper_threads): fname entries set by save_name per thread
   real, dimension(:,:)    , allocatable, target :: fnamer,fname_sound
   real, dimension(:,:,:)  , allocatable, target :: fnamex, fnamey, fnamez, fnamexy, fnamexz
   real, dimension(:,:,:,:), allocatable, target :: fnamerz

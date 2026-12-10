@@ -2078,6 +2078,8 @@ contains
 !  26-may-02/axel: adapted from max_mn_name
 !  20-sep-17/MR: removed setting of itype_name as it is set to "save" by default.
 !
+!$    use OMP_lib
+!
       real :: a
       integer :: iname
       logical, optional :: l_dt
@@ -2085,6 +2087,11 @@ contains
       if (lroot.and.iname/=0) then
         fname(iname)=a
         if (loptest(l_dt)) itype_name(iname)=ilabel_max_dt
+!
+!  With multithreaded diagnostics the value may be set in any thread and needs to be
+!  later copied over
+!
+!$      lsaved_name(iname,omp_get_thread_num())=.true.
       endif
 !
    endsubroutine save_name
@@ -4151,6 +4158,7 @@ contains
       if (allocated(fname)) deallocate(fname)
       if (allocated(fname_keep)) deallocate(fname_keep)
       if (allocated(cname)) deallocate(cname)
+      if (allocated(lsaved_name)) deallocate(lsaved_name)
       if (allocated(cform)) deallocate(cform)
       if (allocated(itype_name)) deallocate(itype_name)
       if (allocated(iname_extr_loc)) deallocate(iname_extr_loc)
@@ -4466,7 +4474,16 @@ contains
 !  Separate from the data allocations because of multithreading concerns
 !  21-mar-25/TP: coded
 !
+!
       if (nname>0) call allocate_cnames(nname)
+!
+!  Shared flags marking which save_name entries each OpenMP thread has set,
+!  so diagnostics_reductions can copy them to the diagmaster's fname.
+!
+!$    if (nname>0) then
+!$      allocate(lsaved_name(nname,0:num_helper_threads))
+!$      lsaved_name=.false.
+!$    endif
       if ( dvid/=0.0 ) then
         if (nnamev>0) call allocate_vnames(nnamev)
       endif
