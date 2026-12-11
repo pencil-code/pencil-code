@@ -21,7 +21,8 @@ DF_UU.z += AC_par_dep[2][vertexIdx.x][vertexIdx.y][vertexIdx.z]
   if(AC_idivdotw__mod__electroweaksu2 != 0) write(F_DIVDOTW, DF_DIVDOTW)
 #endif
 // @auto-aux-writeback: fortran-parser adds write-backs of auxiliaries written in the rhs above this line
- if(!AC_lsubstepping_in_time__mod__cdata)
+// The second condition is to make sure that kernels optimized for substeps which are not used become empty.
+ if(!AC_lsubstepping_in_time__mod__cdata && step_num < AC_num_substeps__mod__cdata)
  {
 #if Lhydro_MODULE
    if(AC_iuu_sphr__mod__hydro != 0)
