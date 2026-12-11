@@ -75,6 +75,7 @@ module Special
   logical :: ladvance_ee=.true.         !PAR_DOC: can turn off time advance of E.
   logical :: lohmic_heating_ee=.true.   !PAR_DOC: positive definite part of heating with $J^2/sigE$.
   logical :: lohmic_heating_justee=.false. !PAR_DOC: positive definite heating with just $E^2*sigE$.
+  logical :: lje_heating_damping=.false. !PAR_DOC: Joule heat W_J (the heating added to lnrho) dilutes u: du/dt=-u*W_J/rho
   logical :: lno_noise_ee=.false.
   logical, target :: lnoncollinear_EB=.false., lnoncollinear_EB_aver=.false.
   logical :: lcollinear_EB=.false., lcollinear_EB_aver=.false.
@@ -159,7 +160,7 @@ module Special
     lallow_bprime_zero, lapply_Gamma_corr, coupl_gy, lpsi_hom, alpfpsi, &
     loverride_c_light, ldensity_add_je_heating, je_heating_factor, &
     lresistive_gauge_ee, llorentzforce_ee, aderiv_scaling, vA_limit, &
-    lohmic_heating_ee, lohmic_heating_justee, sigE_const_value, &
+    lohmic_heating_ee, lohmic_heating_justee, sigE_const_value, lje_heating_damping, &
     ladvance_ee, eta_given, ldt_disp_current, cdt_sigE, lheating_averaged, kappa_GammaY, &
     lresistive_gauge_disp, etaSchw_max, llate_reset_el_pencil, &
     linclude_dphiB_in_MHD, linclude_gphixE_in_MHD, lreplace_Schwinger_by_Arnold, &
@@ -605,6 +606,7 @@ module Special
       lpenc_requested(i_eb)=.true.
 !
       if (ldensity .and. ldensity_add_je_heating) then
+        if (lhydro .and. lje_heating_damping) lpenc_requested(i_uu)=.true.
         lpenc_requested(i_jj)=.true.
         lpenc_requested(i_el)=.true.
         lpenc_requested(i_rho1)=.true.
@@ -1558,6 +1560,12 @@ module Special
         endif
         if (je_heating_factor/=1.) tmp=tmp*je_heating_factor
         df(l1:l2,m,n,ilnrho)=df(l1:l2,m,n,ilnrho)+tmp*p%rho1
+!  W_J = tmp
+        if (lhydro .and. lje_heating_damping) then
+          do j=1,3
+            df(l1:l2,m,n,iux+j-1)=df(l1:l2,m,n,iux+j-1)-p%uu(:,j)*tmp*p%rho1
+          enddo
+        endif
       endif
 !
 !  Add Lorentz force in displacement current module

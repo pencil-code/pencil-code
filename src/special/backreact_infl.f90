@@ -177,6 +177,7 @@ module Special
   logical :: lswitch_toMHD_at_lna=.false.          !PAR_DOC: option to use lna as criterion for switching to MHD
   logical :: lsmooth_Gamma_phi=.false.             !PAR_DOC: smooth increase of Gamma_phi
   logical :: lGamma_phi_damping=.false.            !PAR_DOC: to include Gamma phi damping
+  logical :: lGamma_phi_damping_rho1=.false.       !PAR_DOC: damping rate W_phi/rho, W_phi=Gamma_phi*a^3*a2rhophi (energy injected at rest dilutes u)
   logical :: lmanual_initializing=.false.          !PAR_DOC: manual initializing at restart
   logical :: lsolve_for_phi_ini=.false.            !PAR_DOC: manual initializing
   logical :: ladvance_ee_ini=.false.               !PAR_DOC: manual initializing
@@ -234,7 +235,7 @@ module Special
       lold_lrho_chi_dtconstraint, linclude_rhokin_in_a2rho, &
       linclude_rho_EB_in_wstate, linclude_rho_EBK_in_wstate, &
       lswitch_toMHD_at_lna, lna_switch_toMHD, &
-      lGamma_phi_damping, Gamma_phi_damping_prefactor, &
+      lGamma_phi_damping, Gamma_phi_damping_prefactor, lGamma_phi_damping_rho1, &
       dlnascale_reheating, lg_Gamma_phi_fraction_firststep, &
       lmanual_initializing, lsolve_for_phi_ini, ladvance_ee_ini
 !
@@ -677,6 +678,8 @@ module Special
 !
    !  if (lrho_chi_inhom .and. lheating .and. ldensity .and. .not. ldensity_nolog) &
    !    lpenc_requested(i_rho1)=.true.
+      if (lrho_chi_inhom .and. ldensity .and. lhydro .and. lGamma_phi_damping .and. &
+          lGamma_phi_damping_rho1 .and. .not. ldensity_nolog) lpenc_requested(i_rho1)=.true.
 !
     endsubroutine pencil_criteria_special
 !***********************************************************************
@@ -882,7 +885,16 @@ module Special
             df(l1:l2,m,n,ilnrho)=df(l1:l2,m,n,ilnrho)+Gamma_phi_rho_rhs*p%rho1
           endif
           if (lhydro .and. lGamma_phi_damping) then
-            call multvs(p%uu,Gamma_phi_damping_prefactor*Gamma_phi_rho_rhs,tmpv)
+!  W_phi = Gamma_phi_rho_rhs = Gamma_phi*a^Gamma_phi_exp*a2rhophi
+            if (lGamma_phi_damping_rho1) then
+              if (ldensity_nolog) then
+                call multvs(p%uu,Gamma_phi_damping_prefactor*Gamma_phi_rho_rhs/f(l1:l2,m,n,irho),tmpv)
+              else
+                call multvs(p%uu,Gamma_phi_damping_prefactor*Gamma_phi_rho_rhs*p%rho1,tmpv)
+              endif
+            else
+              call multvs(p%uu,Gamma_phi_damping_prefactor*Gamma_phi_rho_rhs,tmpv)
+            endif
             !call multvs(p%uu,Gamma_phi_rho_rhs,tmpv)
             df(l1:l2,m,n,iux:iuz)=df(l1:l2,m,n,iux:iuz)-tmpv
           endif
