@@ -96,6 +96,8 @@ module Energy
   real :: Pres_cutoff=impossible
   real :: pclaw=0.0, xchit=0.
   real, target :: hcond0_kramers=0.0, nkramers=0.0
+  real :: dhcond0_kramers=0.0  ! Final minus initial interior conductivity amplitude.
+  real :: tstart_kramers=0.0, tau_kramers=0.0  ! Ramp start and duration in code time units.
   real :: chimax_kramers=0., chimin_kramers=0.
   integer :: nsmooth_kramers=0
   real :: zheat_uniform_range=0.
@@ -250,6 +252,7 @@ module Energy
       chit_fluct_prof1, chit_fluct_prof2, w_sldchar_ene2, lsld_char_wprofr, &
       lconvection_gravx, ltau_cool_variable, TT_powerlaw, lcalc_ssmeanxy, &
       hcond0_kramers, nkramers, chimax_kramers, chimin_kramers, nsmooth_kramers, &
+      dhcond0_kramers, tstart_kramers, tau_kramers, &
       xbot_aniso, xtop_aniso, entropy_floor, w_sldchar_ene, lsld_char_rholimit, &
       lprestellar_cool_iso, zz1, zz2, lphotoelectric_heating, TT_floor, &
       reinitialize_ss, initss, ampl_ss, radius_ss, radius_ss_x, &
@@ -1279,7 +1282,11 @@ module Energy
       if (lheatc_Kconst .and. Kbot==0.0) call warning('initialize_energy','Kbot is zero')
       if ((lheatc_spitzer.or.lheatc_corona) .and. (Kgpara==0.0 .or. Kgperp==0.0) ) &
         call warning('initialize_energy','Kgperp or Kgpara is zero')
-      if (lheatc_kramers .and. hcond0_kramers==0.0) call warning('initialize_energy','hcond0_kramers is zero')
+      if (lheatc_kramers) then
+        if (dhcond0_kramers/=0.0 .and. tau_kramers<=0.0) &
+          call fatal_error('initialize_energy','tau_kramers must be positive when dhcond0_kramers is nonzero')
+        if (hcond0_kramers==0.0 .and. dhcond0_kramers==0.0) call warning('initialize_energy','hcond0_kramers is zero')
+      endif
       if (lheatc_smagorinsky .and. Pr_smag1==0.0) call warning('initialize_energy','Pr_smag1 is zero')
       if (lheatc_hyper3ss .and. chi_hyper3==0.0) call warning('initialize_energy','chi_hyper3 is zero')
       if (lheatc_hyper3ss_polar .and. chi_hyper3==0.0) call warning('initialize_energy','chi_hyper3 is zero')
@@ -5738,7 +5745,28 @@ module Energy
 !
     endsubroutine calc_heatcond_hubeny
 !***********************************************************************
-    subroutine kramers_get_K(p,g2,Krho1)
+    subroutine hcond0_kramers_at_time(hcond_kramers_amp)
+!
+!  Use a cubic ramp with zero slope at both ends. The shared input
+!  hcond0_kramers retains its initial value for boundary conditions.
+!
+      real, intent(OUT) :: hcond_kramers_amp
+      real :: elapsed, fraction
+!
+      hcond_kramers_amp = hcond0_kramers
+      if (t>tstart_kramers) then
+        elapsed = t-tstart_kramers
+        if (elapsed>=tau_kramers) then
+          hcond_kramers_amp = hcond0_kramers+dhcond0_kramers
+        else
+          fraction = elapsed/tau_kramers
+          hcond_kramers_amp = hcond0_kramers+dhcond0_kramers*fraction**2*(3.0-2.0*fraction)
+        endif
+      endif
+!
+    endsubroutine hcond0_kramers_at_time
+!***********************************************************************
+    subroutine kramers_get_K(p,g2,Krho1,hcond_kramers_amp_out)
 !
 !  23-oct-2025/TP: carved from calc_heatcond_kramers
 !
@@ -5747,10 +5775,16 @@ module Energy
       type(pencil_case),   intent(IN)  :: p
       real, dimension(nx), intent(OUT) :: g2
       real, dimension(nx), intent(OUT) :: Krho1
+      real, optional,      intent(OUT) :: hcond_kramers_amp_out
 
       real, dimension(nx) :: g2_chi
+      real :: hcond_kramers_amp
 !
-      K_kramers = hcond0_kramers*p%rho1**(2.*nkramers)*p%TT**(6.5*nkramers)
+      hcond_kramers_amp = hcond0_kramers
+      if (dhcond0_kramers/=0.0) call hcond0_kramers_at_time(hcond_kramers_amp)
+      if (present(hcond_kramers_amp_out)) hcond_kramers_amp_out = hcond_kramers_amp
+!
+      K_kramers = hcond_kramers_amp*p%rho1**(2.*nkramers)*p%TT**(6.5*nkramers)
       Krho1 = K_kramers*p%rho1   ! = K/rho
       call dot(-2.*nkramers*p%glnrho+(6.5*nkramers+1)*p%glnTT,p%glnTT,g2)
 !
@@ -5795,6 +5829,7 @@ module Energy
       real, dimension(nx) :: thdiff, g2
       real, dimension(nx) :: Krho1, del2ss1
       real, dimension(nx,3) :: gradchit_prof
+      real :: hcond_kramers_amp
       integer :: j
 !
 !  Diffusion of the form
@@ -5805,7 +5840,7 @@ module Energy
 !
 !  g2 is grad(ln(K) + ln(T)).grad(ln(T))
 !
-      call kramers_get_K(p,g2,Krho1)
+      call kramers_get_K(p,g2,Krho1,hcond_kramers_amp)
 !
       thdiff = Krho1*(p%del2lnTT+g2)
 !
@@ -5835,7 +5870,7 @@ module Energy
 !
 !  Check for NaNs initially.
 !
-      if (headt .and. (hcond0_kramers/=0.0)) then
+      if (headt .and. (hcond_kramers_amp/=0.0)) then
         if (notanumber(p%rho1))   print*,'calc_heatcond_kramers: NaNs in rho1'
         if (notanumber(Krho1))    print*,'calc_heatcond_kramers: NaNs in K/rho'
         if (notanumber(p%del2ss)) print*,'calc_heatcond_kramers: NaNs in del2ss'
@@ -9020,6 +9055,9 @@ module Energy
     call copy_addr(hcondzbot,p_par(483))
     call copy_addr(hcondztop,p_par(484))
     call copy_addr(cool_prof_z_from_file,p_par(485)) ! (nz)
+    call copy_addr(dhcond0_kramers,p_par(486))
+    call copy_addr(tstart_kramers,p_par(487))
+    call copy_addr(tau_kramers,p_par(488))
 
     call keep_compiler_quiet(nsmooth_kramers)
     call keep_compiler_quiet(patch_fac)
