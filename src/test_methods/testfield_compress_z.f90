@@ -1179,7 +1179,7 @@ module Testfield
           Rpq(:,jtest)=-ughtest*fac
         endif
 !
-        if (lfirst.and.ldt) then
+        if (lupdate_courant_dt) then
 !
 ! advective and Alfven timestep
 !

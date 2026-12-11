@@ -1816,12 +1816,10 @@ static AcReal particles_dt1_max = 0.0;   //largest inverse time step of the part
 void
 set_timestep(double t)
 {
-    static bool lfirst_timestep_calculated = false;
     //Lcpu_timestep_on_gpu enables the same timestep as PC when testing
-    if (ldt && lcourant_dt && (!lfirst_timestep_calculated || lcpu_timestep_on_gpu)) 
+    if (ldt && lcourant_dt && lcpu_timestep_on_gpu)
     {
-            dt1_interface = GpuCalcDt(AcReal(t));
-    	lfirst_timestep_calculated = true;
+        dt1_interface = GpuCalcDt(AcReal(t));
     }
     //Done in this more complex manner to ensure the actually integrated time and the time reported by Pencil agree
     //if we call set_dt after the first timestep there would be slight shift in dt what Pencil sees and what is actually used for time integration
@@ -2903,7 +2901,7 @@ extern "C" void substepGPU(int istep, int isubstep, double t)
   }
 #if LPARTICLES_DUST
   particles_prepare(t);
-  if (isubstep == 1) particles_update_dt1();
+  if (isubstep == num_substeps || (isubstep == 1 && lcpu_timestep_on_gpu)) particles_update_dt1();
 #if LPARTICLES_SINK
   particles_create_sinks();
 #endif
@@ -2942,13 +2940,7 @@ extern "C" void substepGPU(int istep, int isubstep, double t)
   //if (rank==0 && (istep-1)%1==0) printf("memusage after TaskGraph(rhs) %d %d \n", istep, acMemUsage());
   auto end = MPI_Wtime();
   if (performance_logs) acLogFromRootProc(rank,"RHS TOOK: %14e\n",end-start);
-  if (ldt && (   (isubstep == 5 && !lcourant_dt) 
-              || (isubstep == 1 &&  lcourant_dt)
-             )
-     )
-  {
-	calc_timestep(t);
-  }
+  if (ldt && isubstep == num_substeps) calc_timestep(t);
 #if LTIMEAVGS
   if (isubstep == num_substeps)
   {
@@ -3781,6 +3773,10 @@ extern "C" void prepareForFirstSubstep(double t)
 	}
 	//Not needed but for extra safety
   	acDeviceSetInput(acGridGetDevice(), AC_step_num, (PC_SUB_STEP_NUMBER) 0);
+#if LPARTICLES_DUST
+	particles_prepare(t);
+	particles_update_dt1();
+#endif
 	const auto graph = acGetOptimizedDSLTaskGraph(AC_calculate_timestep);
 
 	acGridExecuteTaskGraph(graph,1);

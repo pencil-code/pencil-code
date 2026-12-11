@@ -61,7 +61,7 @@ DF_UU.z += AC_par_dep[2][vertexIdx.x][vertexIdx.y][vertexIdx.z]
           }
 #  endif
 
-          if (AC_lfirst__mod__cdata)
+          if (AC_llast__mod__cdata)
           {
 	      if(AC_lcoarse__mod__cdata)
 	      {
@@ -332,7 +332,7 @@ DF_UU.z += AC_par_dep[2][vertexIdx.x][vertexIdx.y][vertexIdx.z]
    	if (AC_iss__mod__cdata != 0) maximum_error = rkf4_update(DF_SS,step_num,AC_dt__mod__cdata,ERROR_SS,BETA_SS,F_SS,ss_initial_max,maximum_error,AC_dt_ratio__mod__cdata,AC_dt_epsi__mod__cdata)
         if (AC_iecr__mod__cdata != 0) maximum_error = rkf4_update(DF_ECR,step_num,AC_dt__mod__cdata,ERROR_ECR,BETA_ECR,F_ECR,ecr_initial_max,maximum_error,AC_dt_ratio__mod__cdata,AC_dt_epsi__mod__cdata)
         if (AC_ifcr__mod__cdata != 0) maximum_error = rkf4_update(DF_FCRVEC,step_num,AC_dt__mod__cdata,ERROR_FCR,BETA_FCR,F_FCRVEC,fcrx_initial_max,fcry_initial_max,fcrz_initial_max,maximum_error,AC_dt_ratio__mod__cdata,AC_dt_epsi__mod__cdata)
-   	if(step_num == 4) 
+   	if(AC_llast__mod__cdata) 
         {
         	if(AC_lsingle_precision_timestep__mod__gpu)
         	{

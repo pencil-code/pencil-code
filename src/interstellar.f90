@@ -1995,7 +1995,7 @@ module Interstellar
 !  Limit timestep by the cooling time (having subtracted any heating)
 !  dt1_max=max(dt1_max,cdt_tauc*(cool)/ee,cdt_tauc*(heat)/ee)
 !
-      if ((ldt.and.lfirst).or.ldiagnos) then
+      if (lupdate_courant_dt.or.ldiagnos) then
         if (ltemperature.or.pretend_lnTT) then
           Hmax=Hmax+p%heatcool
         else

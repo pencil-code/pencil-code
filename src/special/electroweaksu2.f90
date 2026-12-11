@@ -1212,7 +1212,7 @@ module Special
 !  this factor makes the default cdt=0.9 stable with RK3.
 !  The GLM damping kappa_GammaW is a source term with its own (cdts) limit.
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant_dt) then
         if (llongitudinalW) then
           maxadvec=max(maxadvec,1.55*sqrt(max(1.,weight_longitudinalW)*c_light2*dxyz_2))
           if (kappa_GammaW/=0.) dt1_max=max(dt1_max,kappa_GammaW/cdts)
