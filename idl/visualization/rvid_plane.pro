@@ -530,7 +530,8 @@ if extension eq 'xz' then y2=rebin(z,zoom*ny_plane,sample=sample)
           lev=grange(amin,amax,60)
           xmargin=!x.margin-[4,-6]
 
-          title='!8t!6 = '+strtrim(string(t/tunit,fo="(f7.1)"),2)
+          ;title='!8t!6 = '+strtrim(string(t/tunit,fo="(f7.1)"),2)
+          title='!7s!6 = '+strtrim(string(t/tunit,fo="(e9.1)"),2)
           if (keyword_set(spherical_surface)) then begin
             xtitle='!7u!6' & ytitle='!7h!6'
             if yinyang then $
@@ -541,8 +542,9 @@ if extension eq 'xz' then y2=rebin(z,zoom*ny_plane,sample=sample)
                            xtitle=xtitle, ytitle=ytitle, title=title, xmar=xmargin, grid=gridplot 
           endif else begin
             xtitle='!8y!6' & ytitle='!8z!6'
-            contourfill, plane2, x2, y2, lev=lev, title=title, _extra=_extra, tri=triangles, $
-                         xtitle=xtitle, ytitle=ytitle, xmar=xmargin, grid=gridplot
+            contour, plane2, x2, y2, lev=lev, title=title, /fill
+       ;    contourfill, plane2, x2, y2, lev=lev, title=title, _extra=_extra, tri=triangles, $
+       ;                 xtitle=xtitle, ytitle=ytitle, xmar=xmargin, grid=gridplot
           endelse
           colorbar_co,range=[min(lev),max(lev)],pos=[0.975,0.18,0.99,0.93],/vert, $
               yticks=4, yminor=1, $  ;format='(f6.4)', $;ytickv=[min(lev),0.,max(lev)], $

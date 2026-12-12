@@ -147,7 +147,10 @@ if (keyword_set(png_truecolor)) then png=1
 if (not keyword_set(png)) then begin
   if (keyword_set(newwindow)) then $
     window, /free, xsize=xsize, ysize=ysize, title=title
-endif
+  col0=0
+endif else begin
+  col0=128
+endelse
 ;
 first_print = 1
 ;
@@ -489,17 +492,17 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
             nobottom=nobottom,norm=norm,xrot=xrot,zrot=zrot,sample=sample
         if (keyword_set(nolabel)) then begin
           if (label ne '') then begin
-            xyouts,xlabel,ylabel,label,col=1,siz=size_label,charthick=thlabel
+            xyouts,xlabel,ylabel,label,col=col0,siz=size_label,charthick=thlabel
           endif
         endif else begin
           if (label eq '') then begin
             xyouts,xlabel,ylabel, $
                 tlabel+'!3='+string(t/tunit,fo=fo)+'!c!6'+title, $
-                col=1,siz=size_label,charthick=thlabel
+                col=col0,siz=size_label,charthick=thlabel
           endif else begin
             xyouts,xlabel,ylabel, $
                 label+'!c!8t!3='+string(t,fo=fo)+'!c!6'+title, $
-                col=1,siz=size_label,charthick=thlabel
+                col=col0,siz=size_label,charthick=thlabel
           endelse
         endelse
       endif else begin
@@ -527,7 +530,7 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
               r_int=r_int,r_ext=r_ext,zrr1=zrr1,zrr2=zrr2,yrr=rrxz,xrr=rryz, $
               nobottom=nobottom,norm=norm,xrot=xrot,zrot=zrot
           xyouts, .08, 0.81, '!8t!6='+string(t/tunit,fo=fo)+'!c'+title, $
-              col=1,siz=1.6
+              col=col0,siz=1.6
         endif else begin
           boxbotex_scl,xy2s,xys,xzs,yzs,xmax,ymax,zof=.65,zpos=.34,ip=3, $
               amin=amin,amax=amax,dev=dev,sample=sample, $
@@ -535,7 +538,7 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
               r_int=r_int,r_ext=r_ext,zrr1=rrxy,zrr2=rrxy2,yrr=rrxz,xrr=rryz, $
               nobottom=nobottom,norm=norm,xrot=xrot,zrot=zrot
           xyouts, .08, 1.08, '!8t!6='+string(t/tunit,fo=fo)+'!c'+title, $
-              col=1,siz=1.6
+              col=col0,siz=1.6
         endelse
       endelse
 ;
@@ -549,7 +552,8 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
         default, blabel, ''
         !p.title=blabel
         ;colorbar, pos=[.80,.15,.82,.85], color=1, div=divbar, $
-        colorbar, pos=colorbarpos, color=1, div=divbar, $
+print,'AXEL: col0=',col0
+        colorbar, pos=colorbarpos, color=col0, div=divbar, $
             range=[amin,amax]/bnorm, /right, /vertical, $
             format=bformat, charsize=bsize, title=title
         !p.title=''
@@ -583,9 +587,9 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
         x2=x0+length*cos(angle)
         y2=y0+length*sin(angle)
         ;arrow, x0, y0, x1, y1,color=100,/normal
-        arrow, x0, y0, x2, y2,col=1,/normal, $
+        arrow, x0, y0, x2, y2,col=col0,/normal, $
             thick=thlabel,hthick=thlabel
-        xyouts,x2-0.01,y2-0.045,'!8x!x',col=1,/normal, $
+        xyouts,x2-0.01,y2-0.045,'!8x!x',col=col0,/normal, $
             siz=size_label,charthick=thlabel
 ;
 ;  y arrow
@@ -598,18 +602,18 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
         x2=x0+length*cos(angle)
         y2=y0+length*sin(angle)
         ;arrow, x0, y0, x1, y1,color=100,/normal
-        arrow, x0, y0, x2, y2,col=1,/normal, $
+        arrow, x0, y0, x2, y2,col=col0,/normal, $
             thick=thlabel,hthick=thlabel
-        xyouts,x2-0.03,y2-0.01,'!8y!x',col=1,/normal, $
+        xyouts,x2-0.03,y2-0.01,'!8y!x',col=col0,/normal, $
             siz=size_label,charthick=thlabel
 ;
 ;  z arrow
 ;
         x1=x0
         y1=y0+ylength
-        arrow, x0, y0, x1, y1,col=1,/normal, $
+        arrow, x0, y0, x1, y1,col=col0,/normal, $
             thick=thlabel,hthick=thlabel
-        xyouts,x1-0.015,y1+0.01,'!8z!x',col=1,/normal, $
+        xyouts,x1-0.015,y1+0.01,'!8z!x',col=col0,/normal, $
             siz=size_label,charthick=thlabel
       endif
 ;
@@ -624,6 +628,12 @@ while ((not eof(lun_1)) and (t le tmax)) do begin
         bad=where(image eq 0, num)
         if (num gt 0) then image(bad)=255
         tvlct, red, green, blue, /GET
+
+;TVLCT, $
+;  [0,255,255,255], $   ; R
+;  [0,0,255,255],   $   ; G
+;  [0,0,0,255]           ; B
+
         imgname = imgprefix+istr2+'.png'
         write_png, imgdir+'/'+imgname, image, red, green, blue
         if (keyword_set(png_truecolor)) then $
