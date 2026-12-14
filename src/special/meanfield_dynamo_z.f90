@@ -249,7 +249,7 @@ module Special
 !  diffusive time step, just take the max of diffus_eta (if existent)
 !  and whatever is calculated here
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         diffus_eta=max(diffus_eta,etadyn*dxyz_2)
       endif
 !

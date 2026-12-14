@@ -250,7 +250,7 @@ module rel_1d
 !
 !  For the timestep calculation, need maximum diffusion
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         diffus_special=nu*dxyz_2
         if (headtt.or.ldebug) print*,'special: max(diffus_special) =', &
                                       maxval(diffus_special)

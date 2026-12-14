@@ -1135,7 +1135,7 @@ contains
       if (ltidal_heating) &
            df(l1:l2,m,n,iTT) = df(l1:l2,m,n,iTT) + q%qtidal
 !
-      if (lupdate_courant) then 
+      if (lupdate_courant_dt) then 
         advec_special=sum(abs(q%uu)*dline_1,2)
         maxadvec=maxadvec+advec_special
 !

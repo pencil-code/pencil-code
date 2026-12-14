@@ -414,7 +414,7 @@ module Special
       if (ieta_PT/='nothing') then
         df(l1:l2,m,n,iax:iaz) = df(l1:l2,m,n,iax:iaz) - spread(eta_x,2,3) * mu0 * p%jj
         df(l1:l2,m,n,iTT)   = df(l1:l2,m,n,iTT) + p%cv1*p%rho1*mu0 * eta_x * p%j2
-        if (lupdate_courant) maxdiffus=max(maxdiffus,eta_x*dxyz_2)
+        if (lupdate_courant_dt) maxdiffus=max(maxdiffus,eta_x*dxyz_2)
       endif
 !
     endsubroutine special_calc_magnetic

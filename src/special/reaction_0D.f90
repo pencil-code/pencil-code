@@ -348,7 +348,7 @@ module Special
 !
 !  For the timestep calculation, need maximum diffusion
 !
-        if (lupdate_courant) maxdiffus=max(maxdiffus,react_diff)
+        if (lupdate_courant_dt) maxdiffus=max(maxdiffus,react_diff)
       endif
 !
 !  Update rhs.

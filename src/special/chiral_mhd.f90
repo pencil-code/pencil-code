@@ -692,7 +692,7 @@ module Special
 !
 !  Total contribution to the timestep
 !
-      if (lupdate_courant.and.ldt_chiral_mhd) then
+      if (lupdate_courant_dt.and.ldt_chiral_mhd) then
         if (lmuS) then
           dt1_special = max(dt1_lambda5, dt1_D5, &
                             dt1_gammaf5, dt1_vmu, &

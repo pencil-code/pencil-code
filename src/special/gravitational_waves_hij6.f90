@@ -633,7 +633,7 @@ module Special
 !
 !  timestep constraint
 !
-      if (lupdate_courant) advec_cs2=max(advec_cs2,c_light2*dxyz_2)
+      if (lupdate_courant_dt) advec_cs2=max(advec_cs2,c_light2*dxyz_2)
       call calc_diagnostics_special(f,p)
 !
     endsubroutine dspecial_dt

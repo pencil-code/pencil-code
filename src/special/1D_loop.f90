@@ -376,7 +376,7 @@ module Special
         call del6(f, iuz, hc, IGNOREDX=.true.)
         df(l1:l2,m,n,iuz) = df(l1:l2,m,n,iuz) + hyper3_coeff * hc
 !
-        if (lupdate_courant) dt1_max=max(dt1_max,tmp/0.01)
+        if (lupdate_courant_dt) dt1_max=max(dt1_max,tmp/0.01)
       endif
 !
     endsubroutine dspecial_dt
@@ -558,10 +558,10 @@ module Special
 !
 !  due to ignoredx hyper3_chi has [1/s]
 !
-          if (lupdate_courant) dt1_max=max(dt1_max,hyper3_chi/0.01)
+          if (lupdate_courant_dt) dt1_max=max(dt1_max,hyper3_chi/0.01)
       endif
 !
-      if (lupdate_courant) maxdiffus=max(maxdiffus,diffus_chi)
+      if (lupdate_courant_dt) maxdiffus=max(maxdiffus,diffus_chi)
 !
     endsubroutine special_calc_energy
 !***********************************************************************
@@ -584,7 +584,7 @@ module Special
 !
 !  due to ignoredx hyper3_diffrho has [1/s]
 !
-        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_diffrho/0.01)
+        if (lupdate_courant_dt) dt1_max=max(dt1_max,hyper3_diffrho/0.01)
       endif
 !
       call keep_compiler_quiet(p)
@@ -675,7 +675,7 @@ module Special
             'not implented for lentropy and not pretend_lnTT')
       endif
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         diffus_chi=diffus_chi+gamma*chi*dxyz_2
 !
         u_spitzer = 7./2.*gamma*chi*sum(abs(p%glnTT)*dline_1,2)
@@ -744,7 +744,7 @@ module Special
 !
 !  Check maximum diffusion from thermal diffusion.
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         diffus_chi=diffus_chi+gamma*chix*dxyz_2
         if (ldiagnos.and.idiag_dtchi2/=0.) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtchi2,l_dt=.true.)
@@ -823,7 +823,7 @@ module Special
       call fatal_error('calc_heat_cool_RTV','not implemented for lentropy')
     endif
 !
-    if (lupdate_courant) then
+    if (lupdate_courant_dt) then
       dt1_max=max(dt1_max,rtv_cool/cdts)
       dt1_max=max(dt1_max,abs(rtv_cool/max(tini,delta_lnTT)))
       if (ldiagnos.and.idiag_dtrad/=0) then
@@ -952,7 +952,7 @@ module Special
 !
       df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + newton
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         dt1_max=max(dt1_max,tau_inv_tmp/cdts)
         if (ldiagnos.and.idiag_dtnewt/=0.) then
           call max_mn_name(tau_inv_tmp/cdts,idiag_dtnewt,l_dt=.true.)
@@ -1259,7 +1259,7 @@ module Special
             'not for current set of thermodynamic variables')
       endif
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         if (ldiagnos.and.idiag_dtnewt/=0) then
 !          call max_mn_name(rhs/cdts,idiag_dtnewt,l_dt=.true.)
         endif
@@ -1307,7 +1307,7 @@ module Special
         call fatal_error('calc_heatcond_glnTT_iso','only for ltemperature')
       endif
 !
-      if (lupdate_courant) then
+      if (lupdate_courant_dt) then
         diffus_chi=diffus_chi+gamma*chi*dxyz_2
         if (ldiagnos.and.idiag_dtchi2/=0.) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtchi2,l_dt=.true.)
