@@ -856,7 +856,7 @@ module Equ
         use Density, only: density_before_boundary_diagnostics
         use Special, only: special_before_boundary_diagnostics
         use Energy,  only: energy_after_boundary_diagnostics
-        use Magnetic,  only: magnetic_before_boundary_diagnostics
+        use Magnetic, only: magnetic_before_boundary_diagnostics
 
         real, contiguous, dimension(:,:,:,:),intent(INOUT) :: f
 
@@ -876,9 +876,7 @@ module Equ
 !
 !  Called by the helper to perform the diagnostics when asked for them
 !
-
       use Boundcond, only: update_ghosts 
-!$    use General, only: signal_send
       use Special, only: calc_ode_diagnostics_special
       use EquationofState, only: ioncalc
       use Shock, only: shock_before_boundary 

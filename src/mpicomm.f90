@@ -272,7 +272,6 @@ module Mpicomm
         endif
         if (linterstellar) call stop_it('using single precision: stop and recompile')
       else
-        if (rkind_comm<rkind8) mpi_precision_comm=MPI_REAL
         mpi_precision = MPI_DOUBLE_PRECISION
         MPI_2FLOAT = MPI_2DOUBLE_PRECISION
         MPI_CMPLX = MPI_DOUBLE_COMPLEX
@@ -5869,7 +5868,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: sendc_y,recvc_y,sendc_z,recvc_z,px
       integer :: ystag=111,yrtag=112,zstag=113,zrtag=114,partner
       integer :: m,n,ibox,ix
-!
+      !
 !  Doing x-y transpose if var='y'
 !
       if (ncpus == 1) then
@@ -6536,8 +6535,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer, intent (in) :: topbot
       integer, intent(in), optional :: start_index
 !
-      real, dimension (nx,nghost,nghost+1,3) :: lbufyo,ubufyo,lbufyi,ubufyi
-      real, dimension (nghost,size(f,2),nghost+1,3) :: lbufxo,ubufxo,lbufxi,ubufxi
+      real(KIND=rkind_comm), dimension (nx,nghost,nghost+1,3) :: lbufyo,ubufyo,lbufyi,ubufyi
+      real(KIND=rkind_comm), dimension (nghost,size(f,2),nghost+1,3) :: lbufxo,ubufxo,lbufxi,ubufxi
       integer :: nbufx,nbufy,nn1,nn2,is,ie
 !
       is = iax
@@ -6621,8 +6620,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
       real, dimension (:,:), intent (inout) :: data
 !
-      real, dimension (nx,nghost) :: lbufyo,ubufyo,lbufyi,ubufyi
-      real, dimension (nghost,size(data,2)) :: lbufxo,ubufxo,lbufxi,ubufxi
+      real(KIND=rkind_comm), dimension (nx,nghost) :: lbufyo,ubufyo,lbufyi,ubufyi
+      real(KIND=rkind_comm), dimension (nghost,size(data,2)) :: lbufxo,ubufxo,lbufxi,ubufxi
       integer :: nbufx,nbufy
 !
 !  Periodic boundaries in y -- communicate along y if necessary
@@ -8036,6 +8035,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !                 in the corresponding xy-plane (Default: 0, equals lfirst_proc_xy)."
 !                 Checked that the single call specifying the parameter would still stay the same
 !                 with the default process mapping.
+!MR: tb done: single prec comm (here only relevant for io_collect_xy*)
 !
       real, dimension(:,:,:,:), intent(in) :: in
       real, dimension(:,:,:,:), intent(out), optional :: out
@@ -8151,11 +8151,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  'dest_pz' specifies the destination pz-layer (Default: ipz).
 !
 !  23-Apr-2012/Bourdin.KIS: adapted from non-torus-type localize_xy
-!  24-Apr-2026/TP: Changed the meaning of source_proc to make the function agnostic amout the process mapping function.
+!  24-Apr-2026/TP: Changed the meaning of source_proc to make the function agnostic about the process mapping function.
 !                  Made sure the existing calls were still correct with the default process mapping
 !                  The old meaning was:
 !                  "'source_proc' is the source iproc number relative to the first processor
 !                  "in the corresponding xy-plane (Default: 0, equals lfirst_proc_xy)."
+!MR: tb done: single prec comm (here only relevant for io_collect_xy*)
 !
       real, dimension(:,:,:,:), intent(out) :: out
       real, dimension(:,:,:,:), intent(in), optional :: in
@@ -8392,7 +8393,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer, parameter :: ytag=113
       integer, dimension(MPI_STATUS_SIZE) :: stat
 !
-      real, dimension(:,:), allocatable :: buffer
+      real(KIND=rkind_comm), dimension(:,:), allocatable :: buffer
 !
       if ((nprocx == 1) .and. (nprocy == 1)) then
         out = in
@@ -8421,12 +8422,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           else
             ! send to partner
             buffer = in(:,bny*ibox+1:bny*(ibox+1))
-            call MPI_SEND (buffer, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (buffer, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
           endif
         enddo
       else
         ! receive from broadcaster
-        call MPI_RECV (buffer, nbox, mpi_precision, broadcaster, ytag, MPI_COMM_GRID, stat, mpierr)
+        call MPI_RECV (buffer, nbox, mpi_precision_comm, broadcaster, ytag, MPI_COMM_GRID, stat, mpierr)
         out = buffer
       endif
 !
@@ -8450,7 +8451,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer, parameter :: ytag=114
       integer, dimension(MPI_STATUS_SIZE) :: stat
 !
-      real, dimension(:,:), allocatable :: buffer
+      real(KIND=rkind_comm), dimension(:,:), allocatable :: buffer
 !
       if ((nprocx == 1) .and. (nprocy == 1)) then
         out = in
@@ -8478,14 +8479,14 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
             out(:,bny*ibox+1:bny*(ibox+1)) = in
           else
             ! receive from partner
-            call MPI_RECV (buffer, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_RECV (buffer, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
             out(:,bny*ibox+1:bny*(ibox+1)) = buffer
           endif
         enddo
       else
         ! send to collector
         buffer = in
-        call MPI_SEND (buffer, nbox, mpi_precision, collector, ytag, MPI_COMM_GRID, mpierr)
+        call MPI_SEND (buffer, nbox, mpi_precision_comm, collector, ytag, MPI_COMM_GRID, mpierr)
       endif
 !
       deallocate (buffer)
@@ -8499,14 +8500,21 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  08-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(nx), intent(in) :: in
+      real, dimension(nx), intent(in), target :: in
       real, dimension(nxgrid), intent(out) :: out
 !
       integer :: ibox, partner
       integer, parameter :: ltag=102, utag=103
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(nx) :: recv_buf
+      real(KIND=rkind_comm), dimension(:), pointer :: send_buf
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(nx)); send_buf=in
+      endif
+
       !$omp single
       do ibox = 0, nprocx-1
         partner = find_proc(ibox,ipy,ipz)
@@ -8516,11 +8524,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nx, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nx, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nx, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nx, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nx, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nx, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(nx*ibox+1:nx*(ibox+1)) = recv_buf
         endif
@@ -8552,13 +8560,20 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(ny), intent(in) :: in
+      real, dimension(ny), intent(in), target :: in
       real, dimension(nygrid), intent(out) :: out
 !
       integer :: ibox, partner
       integer, parameter :: ltag=102, utag=103
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(ny) :: recv_buf
+      real(KIND=rkind_comm), dimension(:), pointer :: send_buf
+!
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(ny)); send_buf=in
+      endif
 !
       !$omp single
       do ibox = 0, nprocy-1
@@ -8569,11 +8584,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, ny, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, ny, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, ny, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, ny, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, ny, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, ny, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(ny*ibox+1:ny*(ibox+1)) = recv_buf
         endif
@@ -8589,14 +8604,22 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(nx,ny), intent(in) :: in
+      real, dimension(nx,ny), intent(in), target :: in
       real, dimension(nx,nygrid), intent(out) :: out
 !
       integer :: ibox, partner, nbox
       integer, parameter :: ltag=102, utag=103
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:), allocatable, save :: recv_buf
+      real(KIND=rkind_comm), dimension(:,:), pointer :: send_buf
+
       if (.not.allocated(recv_buf)) allocate(recv_buf(nx,ny))
+!
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(nx,ny)); send_buf=in
+      endif
 !
       !$omp single
       nbox = nx*ny
@@ -8609,11 +8632,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(:,ny*ibox+1:ny*(ibox+1)) = recv_buf
         endif
@@ -8629,7 +8652,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(:,:,:), intent(in) :: in
+      real, dimension(:,:,:), intent(in), target :: in
       real, dimension(:,:,:), intent(out) :: out
 !
       integer :: ibox, partner, nbox, alloc_err
@@ -8637,7 +8660,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: inx, inz ! size of the first and third dimension
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:,:), allocatable :: recv_buf
-!
+      real(KIND=rkind_comm), dimension(:,:,:), pointer :: send_buf
+!         
       !$omp single
       inx = size (in, 1)
       inz = size (in, 3)
@@ -8652,9 +8676,15 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           call stop_fatal ('remap_to_pencil_y_3D: second dimension of input must be ny', lfirst_proc_y)
       if (size (out, 2) /= nygrid) &
           call stop_fatal ('remap_to_pencil_y_3D: second dimension of output must be nygrid', lfirst_proc_y)
-!
+
       allocate (recv_buf(inx,ny,inz), stat=alloc_err)
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_y_3D: Could not allocate memory for recv_buf', .true.)
+!
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(inx,ny,inz)); send_buf=in
+      endif
 !
       do ibox = 0, nprocy-1
         partner = find_proc(ipx,ibox,ipz)
@@ -8664,11 +8694,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(:,ny*ibox+1:ny*(ibox+1),:) = recv_buf
         endif
@@ -8686,7 +8716,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(:,:,:,:), intent(in) :: in
+      real, dimension(:,:,:,:), intent(in), target :: in
       real, dimension(:,:,:,:), intent(out) :: out
 !
       integer :: ibox, partner, nbox, alloc_err
@@ -8694,6 +8724,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: inx, inz, ina ! size of the first, third, and fourth dimension
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:,:,:), allocatable :: recv_buf
+      real(KIND=rkind_comm), dimension(:,:,:,:), pointer :: send_buf
 !
       !$omp single
       inx = size (in, 1)
@@ -8716,6 +8747,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       allocate (recv_buf(inx,ny,inz,ina), stat=alloc_err)
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_y_4D: Could not allocate memory for recv_buf', .true.)
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(inx,ny,inz,ina)); send_buf=in
+      endif
+
       do ibox = 0, nprocy-1
         partner = find_proc(ipx,ibox,ipz)
         if (iproc == partner) then
@@ -8724,11 +8761,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(:,ny*ibox+1:ny*(ibox+1),:,:) = recv_buf
         endif
@@ -8810,14 +8847,21 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(nz), intent(in) :: in
+      real, dimension(nz), intent(in), target :: in
       real, dimension(nzgrid), intent(out) :: out
 !
       integer :: ibox, partner
       integer, parameter :: ltag=102, utag=103
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(nz) :: recv_buf
+      real(KIND=rkind_comm), dimension(:), pointer :: send_buf
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(nz)); send_buf=in
+      endif
+
       !$omp single
       do ibox = 0, nprocz-1
         partner = find_proc(ipx,ipy,ibox)
@@ -8827,11 +8871,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nz, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nz, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nz, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nz, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nz, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nz, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(nz*ibox+1:nz*(ibox+1)) = recv_buf
         endif
@@ -8847,7 +8891,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(:,:), intent(in) :: in
+      real, dimension(:,:), intent(in), target :: in
       real, dimension(:,:), intent(out) :: out
 !
       integer :: ibox, partner, nbox, alloc_err
@@ -8855,6 +8899,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: ina ! size of the second dimension
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:), allocatable :: recv_buf
+      real(KIND=rkind_comm), dimension(:,:), pointer :: send_buf
 !
       !$omp single
       ina = size (in, 2)
@@ -8871,6 +8916,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       allocate (recv_buf(nz,ina), stat=alloc_err)
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_2D: Could not allocate memory for recv_buf', .true.)
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(nz,ina)); send_buf=in
+      endif
+!
       do ibox = 0, nprocz-1
         partner = find_proc(ipx,ipy,ibox)
         if (iproc == partner) then
@@ -8879,11 +8930,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(nz*ibox+1:nz*(ibox+1),:) = recv_buf
         endif
@@ -8901,7 +8952,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(:,:,:), intent(in) :: in
+      real, dimension(:,:,:), intent(in), target :: in
       real, dimension(:,:,:), intent(out) :: out
 !
       integer :: ibox, partner, nbox, alloc_err
@@ -8909,6 +8960,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: inx, iny ! size of the first and third dimension
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:,:), allocatable :: recv_buf
+      real(KIND=rkind_comm), dimension(:,:,:), pointer :: send_buf
 !
       !$omp single
       inx = size (in, 1)
@@ -8928,6 +8980,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       allocate (recv_buf(inx,iny,nz), stat=alloc_err)
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_3D: Could not allocate memory for recv_buf', .true.)
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(inx,iny,nz)); send_buf=in
+      endif
+!
       do ibox = 0, nprocz-1
         partner = find_proc(ipx,ipy,ibox)
         if (iproc == partner) then
@@ -8936,11 +8994,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(:,:,nz*ibox+1:nz*(ibox+1)) = recv_buf
         endif
@@ -8958,7 +9016,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
 !  13-dec-2010/Bourdin.KIS: coded
 !
-      real, dimension(:,:,:,:), intent(in) :: in
+      real, dimension(:,:,:,:), intent(in), target :: in
       real, dimension(:,:,:,:), intent(out) :: out
 !
       integer :: ibox, partner, nbox, alloc_err
@@ -8966,6 +9024,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer :: inx, iny, ina ! size of the first, second, and fourth dimension
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real(KIND=rkind_comm), dimension(:,:,:,:), allocatable :: recv_buf
+      real(KIND=rkind_comm), dimension(:,:,:,:), pointer :: send_buf
 !
       !$omp single
       inx = size (in, 1)
@@ -8988,6 +9047,12 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       allocate (recv_buf(inx,iny,nz,ina), stat=alloc_err)
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_4D: Could not allocate memory for recv_buf', .true.)
 !
+      if (mpi_precision_comm==mpi_precision) then
+        send_buf => in
+      else
+        allocate(send_buf(inx,iny,nz,ina)); send_buf=in
+      endif
+!
       do ibox = 0, nprocz-1
         partner = find_proc(ipx,ipy,ibox)
         if (iproc == partner) then
@@ -8996,11 +9061,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         else
           ! communicate with partner
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
             call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (in, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(:,:,nz*ibox+1:nz*(ibox+1),:) = recv_buf
         endif
@@ -9129,11 +9194,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           ! communicate with partner
           send_buf = in(:,bny*ibox+1:bny*(ibox+1))
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, utag, MPI_COMM_GRID, mpierr)
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ltag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, utag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ltag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, utag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ltag, MPI_COMM_GRID, mpierr)
           endif
           out(bnx*ibox+1:bnx*(ibox+1),:) = recv_buf
         endif
@@ -9998,11 +10063,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           ! communicate with partner
           send_buf = in(:,bny*ibox+1:bny*(ibox+1),:)
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
           endif
 !
           out(:,:,bnz*ibox+1:bnz*(ibox+1)) = recv_buf
@@ -10074,11 +10139,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           ! communicate with partner
           send_buf = in(:,bny*ibox+1:bny*(ibox+1),:,:)
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
           endif
           out(:,:,bnz*ibox+1:bnz*(ibox+1),:) = recv_buf
         endif
@@ -10145,11 +10210,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           ! communicate with partner
           send_buf = in(:,:,bnz*ibox+1:bnz*(ibox+1))
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
           endif
           out(:,bny*ibox+1:bny*(ibox+1),:) = recv_buf
         endif
@@ -10220,11 +10285,11 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           ! communicate with partner
           send_buf = in(:,:,bnz*ibox+1:bnz*(ibox+1),:)
           if (iproc > partner) then ! above diagonal: send first, receive then
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
           else                      ! below diagonal: receive first, send then
-            call MPI_RECV (recv_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, stat, mpierr)
-            call MPI_SEND (send_buf, nbox, mpi_precision, partner, ytag, MPI_COMM_GRID, mpierr)
+            call MPI_RECV (recv_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, stat, mpierr)
+            call MPI_SEND (send_buf, nbox, mpi_precision_comm, partner, ytag, MPI_COMM_GRID, mpierr)
           endif
           out(:,bny*ibox+1:bny*(ibox+1),:,:) = recv_buf
         endif
