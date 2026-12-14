@@ -177,7 +177,7 @@ module Special
   logical :: lswitch_toMHD_at_lna=.false.          !PAR_DOC: option to use lna as criterion for switching to MHD
   logical :: lsmooth_Gamma_phi=.false.             !PAR_DOC: smooth increase of Gamma_phi
   logical :: lGamma_phi_damping=.false.            !PAR_DOC: to include Gamma phi damping
-  logical :: lGamma_phi_damping_rho1=.false.       !PAR_DOC: damping rate W_phi/rho, W_phi=Gamma_phi*a^3*a2rhophi (energy injected at rest dilutes u)
+  logical :: lGamma_phi_damping_rho1=.false.       !PAR_DOC: damping rate $W_\phi/\rho$, $W_\phi=\Gamma_\phi a^3 \mathrm{a2rhophi}$ (energy injected at rest dilutes u)
   logical :: lmanual_initializing=.false.          !PAR_DOC: manual initializing at restart
   logical :: lsolve_for_phi_ini=.false.            !PAR_DOC: manual initializing
   logical :: ladvance_ee_ini=.false.               !PAR_DOC: manual initializing
