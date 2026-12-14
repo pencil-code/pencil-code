@@ -50,7 +50,7 @@
 module Mpicomm
 !
   use Cdata
-  use General, only: find_proc, ioptest, loptest, idiv
+  use General, only: find_proc, ioptest, loptest, idiv, real_pointer_assign
   use Yinyang
 !
   implicit none
@@ -8510,7 +8510,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       real(KIND=rkind_comm), dimension(:), pointer :: send_buf
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(nx)); send_buf=in
       endif
@@ -8570,7 +8570,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       real(KIND=rkind_comm), dimension(:), pointer :: send_buf
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(ny)); send_buf=in
       endif
@@ -8616,7 +8616,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (.not.allocated(recv_buf)) allocate(recv_buf(nx,ny))
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(nx,ny)); send_buf=in
       endif
@@ -8681,7 +8681,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_y_3D: Could not allocate memory for recv_buf', .true.)
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(inx,ny,inz)); send_buf=in
       endif
@@ -8748,7 +8748,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_y_4D: Could not allocate memory for recv_buf', .true.)
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(inx,ny,inz,ina)); send_buf=in
       endif
@@ -8857,7 +8857,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       real(KIND=rkind_comm), dimension(:), pointer :: send_buf
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(nz)); send_buf=in
       endif
@@ -8917,7 +8917,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_2D: Could not allocate memory for recv_buf', .true.)
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(nz,ina)); send_buf=in
       endif
@@ -8981,7 +8981,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_3D: Could not allocate memory for recv_buf', .true.)
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(inx,iny,nz)); send_buf=in
       endif
@@ -9048,7 +9048,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       if (alloc_err > 0) call stop_fatal ('remap_to_pencil_z_4D: Could not allocate memory for recv_buf', .true.)
 !
       if (mpi_precision_comm==mpi_precision) then
-        send_buf => in
+        call real_pointer_assign(send_buf,in)
       else
         allocate(send_buf(inx,iny,nz,ina)); send_buf=in
       endif

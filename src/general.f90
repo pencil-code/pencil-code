@@ -55,6 +55,7 @@ module General
   public :: transform_thph_yy, transform_thph_yy_other, merge_yin_yang
   public :: copy_kinked_strip_z, copy_kinked_strip_y, reset_triangle
   public :: transpose_mn
+  public :: real_pointer_assign
   public :: invalid, notanumber
   public :: reduce_grad_dim
   public :: meshgrid
@@ -224,6 +225,13 @@ module General
 !
   interface transform_spher_cart
     module procedure transform_spher_cart_other
+  endinterface
+
+  interface real_pointer_assign
+    module procedure real_pointer_assign_1D
+    module procedure real_pointer_assign_2D
+    module procedure real_pointer_assign_3D
+    module procedure real_pointer_assign_4D
   endinterface
 
   interface point_and_get_size
@@ -6902,7 +6910,71 @@ iloop:do i=1,size(list2)
       endif
 !
     endfunction location_labels
-!***********************************************************************
+!**************************************************************************
+  subroutine real_pointer_assign_1D(pointer,target)
+
+    real, dimension(:), pointer :: pointer
+    real, dimension(:), target :: target
+
+    pointer => target
+
+  endsubroutine real_pointer_assign_1D
+!**************************************************************************
+  subroutine real_pointer_assign_2D(pointer,target)
+
+    real, dimension(:,:), pointer :: pointer
+    real, dimension(:,:), target :: target
+
+    pointer => target
+
+  endsubroutine real_pointer_assign_2D
+!**************************************************************************
+  subroutine real_pointer_assign_3D(pointer,target)
+
+    real, dimension(:,:,:), pointer :: pointer
+    real, dimension(:,:,:), target :: target
+
+    pointer => target
+
+  endsubroutine real_pointer_assign_3D
+!**************************************************************************
+  subroutine real_pointer_assign_4D(pointer,target)
+
+    real, dimension(:,:,:,:), pointer :: pointer
+    real, dimension(:,:,:,:), target :: target
+
+    pointer => target
+
+  endsubroutine real_pointer_assign_4D
+!**************************************************************************
+  subroutine real_pointer_assign_1D_diff(pointer,target)
+
+    real(KIND=rkind_comm), dimension(:), pointer :: pointer
+    real, dimension(:), target :: target
+
+  endsubroutine real_pointer_assign_1D_diff
+!**************************************************************************
+  subroutine real_pointer_assign_2D_diff(pointer,target)
+
+    real(KIND=rkind_comm), dimension(:,:), pointer :: pointer
+    real, dimension(:,:), target :: target
+
+  endsubroutine real_pointer_assign_2D_diff
+!**************************************************************************
+  subroutine real_pointer_assign_3D_diff(pointer,target)
+
+    real(KIND=rkind_comm), dimension(:,:,:), pointer :: pointer
+    real, dimension(:,:,:), target :: target
+
+  endsubroutine real_pointer_assign_3D_diff
+!**************************************************************************
+  subroutine real_pointer_assign_4D_diff(pointer,target)
+
+    real(KIND=rkind_comm), dimension(:,:,:,:), pointer :: pointer
+    real, dimension(:,:,:,:), target :: target
+
+  endsubroutine real_pointer_assign_4D_diff
+!**************************************************************************
     subroutine allocate_using_dims_1d(src, dims)
 !
 ! Allocates allocatable arrays usind 1d dimensions

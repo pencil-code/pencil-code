@@ -22,3 +22,11 @@
     module procedure transpose_mn_commbuf
     module procedure transpose_mn_commbuf_def
   endinterface
+
+  interface real_pointer_assign
+    module procedure real_pointer_assign_1D_diff
+    module procedure real_pointer_assign_2D_diff
+    module procedure real_pointer_assign_3D_diff
+    module procedure real_pointer_assign_4D_diff
+  endinterface
+
