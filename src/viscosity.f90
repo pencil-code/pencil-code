@@ -113,6 +113,8 @@ module Viscosity
   logical :: lnusmag_as_aux=.false.
   logical :: lvisc_snr_damp=.false.
   logical :: lvisc_heat_as_aux=.false.
+  logical :: lvisc_heat_density=.false.  !PAR_DOC: add the viscous heating W_nu to the density equation (relativistic eos)
+  logical :: lvisc_heat_damping=.false.  !PAR_DOC: add the velocity dilution -u W_nu/rho (needs lvisc_heat_density)
   logical :: lvisc_forc_as_aux=.false.
   logical :: lvisc_mixture=.false.
   logical :: lvisc_spitzer=.false.
@@ -157,7 +159,8 @@ module Viscosity
       no_visc_heat_z0,no_visc_heat_zwidth, div_sld_visc ,lvisc_forc_as_aux, &
       lvisc_rho_nu_const_prefact, nu_rcyl_min, nu_r_reduce, &
       tdep_nu_type, nu_tdep_ascale_power,lrate_of_strain_as_aux, &
-      ell_gam_max, ascale_visc, lvisc_const_below_ascale
+      ell_gam_max, ascale_visc, lvisc_const_below_ascale, &
+      lvisc_heat_density, lvisc_heat_damping
 !
 ! diagnostic variable markers (needs to be consistent with reset list below)
 !
@@ -419,6 +422,17 @@ module Viscosity
       call get_shared_variable('lrelativistic_eos',lrelativistic_eos,default_val=.false.)
       if(lrelativistic_eos) cs20p1=1.0+cs20
       cs20p1_inv=1.0/cs20p1
+!
+!  Viscous heating in the density equation and the corresponding velocity dilution
+!  are only meaningful for the relativistic eos without an energy equation.
+!
+      if (lrun .and. (lvisc_heat_density .or. lvisc_heat_damping)) then
+        if (.not.(ldensity .and. lrelativistic_eos) .or. lenergy .or. lconservative) &
+          call fatal_error('initialize_viscosity', &
+            'lvisc_heat_density/damping need density, lrelativistic_eos, no entropy/temperature, lconservative=F')
+        if (lvisc_heat_damping .and. .not.lvisc_heat_density) &
+          call fatal_error('initialize_viscosity','lvisc_heat_damping needs lvisc_heat_density')
+      endif
 !
 !  For Boussinesq, density is constant, so must use lvisc_simplified.
 !
@@ -1265,6 +1279,12 @@ module Viscosity
         lpenc_diagnos(i_divu)=.true.
         lpenc_diagnos(i_rho)=.true.
       endif
+      if (lvisc_heat_density) then
+        lpenc_requested(i_visc_heat)=.true.
+        lpenc_requested(i_sij2)=.true.     ! visc_heat is computed from sij2 for most ivisc types
+        if (ldensity_nolog) lpenc_requested(i_rho)=.true.
+      endif
+      if (lvisc_heat_damping) lpenc_requested(i_uu)=.true.
       if (lvisc_heat_as_aux) then
         lpenc_diagnos(i_visc_heat)=.true.
 !        lpenc_diagnos(i_rho)=.true.
@@ -2865,6 +2885,21 @@ module Viscosity
       endif
 
       df(l1:l2,m,n,iux:iuz) = df(l1:l2,m,n,iux:iuz) + fvisc
+!
+!  W_nu = cs20p1*rho*visc_heat
+!
+      if (lvisc_heat_density) then
+        if (ldensity_nolog) then
+          df(l1:l2,m,n,ilnrho) = df(l1:l2,m,n,ilnrho) + cs20p1*p%rho*p%visc_heat
+        else
+          df(l1:l2,m,n,ilnrho) = df(l1:l2,m,n,ilnrho) + cs20p1*p%visc_heat
+        endif
+        if (lvisc_heat_damping) then
+          do i=1,3
+            df(l1:l2,m,n,iux+i-1) = df(l1:l2,m,n,iux+i-1) - cs20p1*p%visc_heat*p%uu(:,i)
+          enddo
+        endif
+      endif
 
       call calc_diagnostics_viscosity(p,f)
 
