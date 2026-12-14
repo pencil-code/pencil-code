@@ -1476,7 +1476,7 @@ module Dustdensity
       !Species local md and nd.
       !Exists so we get rid of p%md and p%nd on the GPU,
       !in cases where they are only needed to compute later pencils.
-      real, dimension(nx) :: md_k,nd_k
+      real, dimension(nx) :: md_k,nd_k,rhod_k
       integer :: i,k
 !
       intent(inout) :: f,p
@@ -1548,13 +1548,16 @@ module Dustdensity
           p%md(:,k) = md_k
         endif
 ! rhod
-        if (lpencil(i_rhod)) p%rhod(:,k)=nd_k*md_k
+        if (lpencil(i_rhod)) then
+          rhod_k = nd_k*md_k
+          if(.not. lgpu .or. ldiagnos) p%rhod(:,k)=rhod_k
+        endif
 ! rhodsum
-        if (lpencil(i_rhodsum)) p%rhodsum=p%rhodsum+p%rhod(:,k)
+        if (lpencil(i_rhodsum)) p%rhodsum=p%rhodsum+rhod_k
 ! rhod1
         !if (lpencil(i_rhod1)) p%rhod1(:,k)=1/p%rhod(:,k)
 ! epsd=rhod/rho
-        if (lpencil(i_epsd)) p%epsd(:,k)=p%rhod(:,k)*p%rho1
+        if (lpencil(i_epsd)) p%epsd(:,k)=rhod_k*p%rho1
 ! grhod
         if (lpencil(i_grhod)) then
           do i=1,3

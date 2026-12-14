@@ -1373,6 +1373,7 @@ module Dustvelocity
       intent(in) :: f
       intent(inout) :: p
       intent(out) :: df
+      real, dimension(nx) :: nd_k,md_k
 !
 !  Identify module and boundary conditions.
 !
@@ -1389,6 +1390,25 @@ module Dustvelocity
 !  Loop over dust species.
 !
       do k=1,ndustspec
+
+        !This is because on the GPU we want to avoid large local arrays
+        !and recomputing p%rhod inside this second loop avoids it being carried over
+        if (lgpu .and. lpencil(i_rhod)) then
+
+          if (ldustdensity_log) then
+            nd_k=exp(f(l1:l2,m,n,ilnnd(k)))
+          else
+            nd_k=f(l1:l2,m,n,ind(k))
+          endif
+
+          if (lmdvar)  then
+            md_k=f(l1:l2,m,n,imd(k))
+          else
+            md_k=md(k)
+          endif
+
+          p%rhod(:,k) = md_k*nd_k
+        endif
 !
 !  ``uud/dx'' for timestep
 !
