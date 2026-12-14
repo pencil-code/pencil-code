@@ -2216,6 +2216,7 @@ module Special
     call copy_addr(idiag_a2rhogphim,p_par(60)) ! int
     call copy_addr(idiag_a2rhophim,p_par(61)) ! int
 
+    call copy_addr(lgamma_phi_damping_rho1,p_par(62)) ! bool
     endsubroutine pushpars2c
 !********************************************************************
 !********************************************************************
