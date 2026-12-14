@@ -110,6 +110,11 @@ module GPU
   !PAR-DOC: Saves memory at the potential cost of performance by not creating streams,
   !PAR-DOC: which take surprisingly large amount of memory. Mainly needed for the autotest in norlx51
 
+  character(LEN=labellen) :: halo_exchange_precision='double'
+  !PAR-DOC: Precision of the data sent in the GPU halo exchanges: 'double' (=real), 'single' or 'half'.
+  !PAR-DOC: The computation stays in the precision of real, only the communicated ghost values are rounded.
+  !PAR-DOC: TODO: not applied to shear-periodic exchanges, yet. 'half' overflows above 65504 and keeps ~3 digits.
+  integer :: ihalo_exchange_precision=0
   logical :: loutput_config_on_GPU = .true.
   !PAR_DOC: Whether to write the config variables passed to the GPU. 
   !PAR_DOC: Useful for debugging purposes.
@@ -118,7 +123,7 @@ module GPU
      ltest_bcs,lac_sparse_autotuning,lac_sparse_autotuning_always, &
      lcpu_timestep_on_gpu,lsingle_precision_timestep,lcumulative_df_on_gpu, &
      lread_all_vars_from_device,ltest_rhs,it_test_rhs,thread_block_loop_factors,lonly_default_stream_for_taskgraphs,&
-     loutput_config_on_GPU
+     loutput_config_on_GPU, halo_exchange_precision
 
 contains
 !***********************************************************************
@@ -264,6 +269,16 @@ contains
 !
       read(parallel_unit, NML=gpu_run_pars, IOSTAT=iostat, IOMSG=iomsg)
       if (iostat==0) iomsg=""
+!
+!  Same values as Astaroth's AcPrecision: AC_REAL_PRECISION, AC_SINGLE_PRECISION, AC_HALF_PRECISION.
+!
+      select case (halo_exchange_precision)
+      case ('double','real'); ihalo_exchange_precision=0
+      case ('single','float'); ihalo_exchange_precision=1
+      case ('half'); ihalo_exchange_precision=2
+      case default
+        call fatal_error('read_gpu_run_pars','no such halo_exchange_precision: '//trim(halo_exchange_precision))
+      endselect
 !
     endsubroutine read_gpu_run_pars 
 !***********************************************************************
@@ -547,6 +562,7 @@ contains
     call copy_addr(thread_block_loop_factors,p_par(4)) ! int3 dconst
     call copy_addr(lonly_default_stream_for_taskgraphs,p_par(5)) ! bool dconst
     call copy_addr(loutput_config_on_GPU,p_par(6)) ! bool dconst
+    call copy_addr(ihalo_exchange_precision,p_par(7)) ! int
 
     endsubroutine pushpars2c
 !**************************************************************************
