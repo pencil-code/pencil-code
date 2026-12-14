@@ -356,7 +356,7 @@ module Special
         enddo
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         adv_cs2 = (const3*p%cs2 + const2*gamma1 + const1) * dxyz_2
         advec_cs2 = max(advec_cs2,adv_cs2)
       endif

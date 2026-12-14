@@ -627,7 +627,7 @@ module Special
 !
 !
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         omega2L_max = maxval(abs(omega2L(l1:l2)))
         omega2R_max = maxval(abs(omega2R(l1:l2)))
         omega2_max = max(omega2L_max, omega2R_max)

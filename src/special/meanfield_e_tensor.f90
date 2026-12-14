@@ -1898,7 +1898,7 @@ endif
 
       df(l1:l2,m,n,iax:iaz)=df(l1:l2,m,n,iax:iaz)+emftmp
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
 !
 ! Calculate advec_special
 !

@@ -552,7 +552,7 @@ module Special
         heating_rate = p%cv * (p%TT-TT_init)*q%taucool1
 !
         df(l1:l2,m,n,iss) = df(l1:l2,m,n,iss) - p%TT1 * heating_rate
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,q%taucool1/cdts)
+        if (lupdate_courant_dt) dt1_max=max(dt1_max,q%taucool1/cdts)
       endif
 !
       call calc_diagnostics_special(f,p)

@@ -537,7 +537,7 @@ module Special
 !
 !  include constraint from radiative time step
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         advec_crad2=p%rho1*16./3.*sigmaSB/c_light*p%TT**4
       endif
 !
@@ -547,7 +547,7 @@ module Special
 !  With heat conduction, the second-order term for entropy is
 !  gamma*chix*del2ss
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
 ! Calculate timestep limitation
         diffus_chi=gamma*chix*dxyz_2
         maxdiffus=max(maxdiffus,diffus_chi)

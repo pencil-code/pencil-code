@@ -1106,7 +1106,7 @@ module Special
 !  Total contribution to the timestep. Define here the array dtsrc_sigE
 !  which is used below for outputting the timestep constraint.
 !
-      if (lfirst.and.ldt.and.ldt_disp_current) then
+      if (lupdate_courant.and.ldt_disp_current) then
         if (ladvance_ee) then
           dtsrc_sigE=p%sigE/cdt_sigE
           dt1_max=max(dt1_max,dtsrc_sigE)
@@ -1578,12 +1578,12 @@ module Special
 !
 !  timestep constraint
 !
-      if (lfirst.and.ldt) advec_cs2=max(advec_cs2,c_light2*dxyz_2)
+      if (lupdate_courant) advec_cs2=max(advec_cs2,c_light2*dxyz_2)
 !
 !  Constraint waves travel with speed sqrt(weight_longitudinalE)*c_light;
 !  the GLM damping is a source term with its own (cdts) limit.
 !
-      if (lfirst.and.ldt.and.llongitudinalE) then
+      if (lupdate_courant.and.llongitudinalE) then
         if (weight_longitudinalE>1.) &
           advec_cs2=max(advec_cs2,weight_longitudinalE*c_light2*dxyz_2)
         if (kappa_GammaY/=0.) dt1_max=max(dt1_max,kappa_GammaY/cdts)

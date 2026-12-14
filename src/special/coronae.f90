@@ -986,8 +986,8 @@ module Special
 !
 !  due to ignoredx hyper3_chi has the unit [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_chi/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_chi/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_chi/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_chi/cdtv3)
       endif
 !
       if (R_hyperchi /= 0.) then
@@ -1005,11 +1005,11 @@ module Special
 !
 !  due to ignoredx tmp has the unit [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,tmp/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,tmp/cdtv3)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
          maxdiffus=max(maxdiffus,diffus_chi)
       endif
 !
@@ -1039,8 +1039,8 @@ module Special
 !
 !  due to ignoredx hyper3_nu has the unit [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_nu/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_nu/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_nu/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_nu/cdtv3)
       endif
 !
       if (R_hypernu /= 0.) then
@@ -1052,8 +1052,8 @@ module Special
 !
 !  due to ignoredx tmp has the unit [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,tmp/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,tmp/cdtv3)
       endif
 !
       if (lchen .and. damp_amp /= 0.) then
@@ -1090,8 +1090,8 @@ module Special
 !
 !  due to ignoredx hyper3_diffrho has [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_diffrho/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,hyper3_diffrho/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_diffrho/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,hyper3_diffrho/cdtv3)
       endif
 !
       if (R_hyperdiffrho /= 0.) then
@@ -1104,8 +1104,8 @@ module Special
 !
 !  due to ignoredx tmp has the units [1/s]
 !
-!        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/0.01)
-        if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/cdtv3)
+!        if (lupdate_courant) dt1_max=max(dt1_max,tmp/0.01)
+        if (lupdate_courant) dt1_max=max(dt1_max,tmp/cdtv3)
       endif
 !
     endsubroutine special_calc_density
@@ -1143,8 +1143,8 @@ module Special
 !
 !  due to ignoredx hyper3_heat has the unit [1/s]
 !
-!          if (lfirst.and.ldt) dt1_max=max(dt1_max, hyper3_heat/0.01)
-          if (lfirst.and.ldt) dt1_max=max(dt1_max, hyper3_nu/cdtv3)
+!          if (lupdate_courant) dt1_max=max(dt1_max, hyper3_heat/0.01)
+          if (lupdate_courant) dt1_max=max(dt1_max, hyper3_nu/cdtv3)
       endif
 !
       if (R_hypereta /= 0.) then
@@ -1163,8 +1163,8 @@ module Special
 !
 !  due to ignoredx tmp has the unit [1/s]
 !
-!          if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/0.01)
-          if (lfirst.and.ldt) dt1_max=max(dt1_max,tmp/cdtv3)
+!          if (lupdate_courant) dt1_max=max(dt1_max,tmp/0.01)
+          if (lupdate_courant) dt1_max=max(dt1_max,tmp/cdtv3)
       endif
 !
     endsubroutine special_calc_magnetic
@@ -1286,7 +1286,7 @@ module Special
                             spitzer_xy2,spitzer_xy3,spitzer_xy4,spitzer_xz2,spitzer_r)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         diffus_chi=diffus_chi+chi_spitzer*dxyz_2
         if (ldiagnos.and.idiag_dtspitzer /= 0.) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtspitzer,l_dt=.true.)
@@ -1372,7 +1372,7 @@ module Special
                             spitzer_xy2,spitzer_xy3,spitzer_xy4,spitzer_xz2,spitzer_r)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         diffus_chi=diffus_chi+chi_spitzer*dxyz_2
         if (ldiagnos.and.idiag_dtspitzer /= 0.) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtspitzer,l_dt=.true.)
@@ -1609,7 +1609,7 @@ module Special
       call unit_vector(p%glnTT,unit_glnTT)
       call dot(p%bunit,unit_glnTT,cosbgT)
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         chi_spitzer=chi_spitzer*abs(cosbgT)
         diffus_chi=diffus_chi + chi_spitzer*dxyz_2
 !
@@ -1747,7 +1747,7 @@ module Special
       call unit_vector(p%glnTT,unit_glnTT)
       call dot(p%bunit,unit_glnTT,cosbgT)
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         chi = gamma*chi*dxyz_2*abs(cosbgT)
         diffus_chi=diffus_chi+chi
         if (ldiagnos.and.idiag_dtchi2 /= 0.) then
@@ -1827,7 +1827,7 @@ module Special
                             hgrad_xy2,hgrad_xy3,hgrad_xy4,hgrad_xz2,hgrad_r)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         diffus_chi=diffus_chi+chi_grad*dxyz_2
         if (ldiagnos.and.idiag_dtchi2 /= 0.) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtchi2,l_dt=.true.)
@@ -1926,7 +1926,7 @@ module Special
                             rtv_xy2,rtv_xy3,rtv_xy4,rtv_xz2,rtv_r)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         if (lentropy) then
           rtv_cool=gamma*p%cp1*rtv_cool
         endif
@@ -2221,7 +2221,7 @@ module Special
             'not implemented for current set of thermodynamic variables')
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         dt1_max=max(dt1_max,rhs/cdts)
       endif
 !
@@ -2318,7 +2318,7 @@ module Special
                             hgrad_xy2,hgrad_xy3,hgrad_xy4,hgrad_xz2,hgrad_r)
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         dt1_max=max(dt1_max,tau_inv_tmp/cdts)
         if (ldiagnos.and.idiag_dtnewt /= 0.) then
           call max_mn_name(tau_inv_tmp,idiag_dtnewt,l_dt=.true.)
@@ -2367,7 +2367,7 @@ module Special
           call fatal_error('calc_heat_cool_newton','only for ltemperature')
         endif
 !
-        if (lfirst.and.ldt) then
+        if (lupdate_courant) then
           dt1_max=max(dt1_max,tau_inv_tmp/cdts)
           if (ldiagnos.and.idiag_dtnewt /= 0.) then
             call max_mn_name(tau_inv_tmp,idiag_dtnewt,l_dt=.true.)
@@ -4313,7 +4313,7 @@ module Special
 !
       df(l1:l2,m,n,ilnTT) = df(l1:l2,m,n,ilnTT) + rhs
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         diffus_chi=diffus_chi+gamma*maxval(chiRe)*dxyz_2
         if (ldiagnos.and.idiag_dtchi2/=0) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtchi2,l_dt=.true.)
@@ -4397,7 +4397,7 @@ module Special
 !      if (itsub == 3 .and. ip == 118) &
 !          call output_pencil('tensor2.dat',rhs,1)
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         diffus_chi=diffus_chi+gamma*chix*dxyz_2
         if (ldiagnos.and.idiag_dtchi2/=0) then
           call max_mn_name(diffus_chi/cdtv,idiag_dtchi2,l_dt=.true.)
@@ -4703,7 +4703,7 @@ module Special
              * aa_tau_inv
        endif
 !
-       if (lfirst.and.ldt) then
+       if (lupdate_courant) then
          dt1_max=max(dt1_max,aa_tau_inv/cdts)
        endif
 !

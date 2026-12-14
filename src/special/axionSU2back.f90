@@ -1108,7 +1108,7 @@ module Special
         endif
       endif
 !
-      if (lfirst.and.ldt) then
+      if (lupdate_courant) then
         if (lconf_time) then
           dt1_special = Ndivt*abs(Hscript)
         else

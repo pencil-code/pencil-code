@@ -368,7 +368,7 @@ module Special
 !
 !  Contribution to the timestep
 !
-      if (lfirst.and.ldt) maxdiffus=max(maxdiffus,eta)
+      if (lupdate_courant) maxdiffus=max(maxdiffus,eta)
 !
       if (ldiagnos) then
         if (idiag_etam /= 0) call sum_mn_name(eta, idiag_etam)
