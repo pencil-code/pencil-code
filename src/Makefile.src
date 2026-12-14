@@ -3315,7 +3315,7 @@ Coala:
 
 $(PENCIL_HOME)/lib/Coala/build/obj/solver_DG.o:
 	cd "$(PENCIL_HOME)/lib/Coala" && \
-	    $(MAKE) -C "$(PENCIL_HOME)/lib/Coala" FFLAGS_DOUBLE=$(FFLAGS_DOUBLE)
+	    $(MAKE) -C "$(PENCIL_HOME)/lib/Coala" FFLAGS_DOUBLE="$(FFLAGS_DOUBLE)"
 	    #cmake -S . -B build && \
 	    #cmake --build build
 
