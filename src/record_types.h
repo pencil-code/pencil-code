@@ -74,6 +74,8 @@ integer, parameter :: id_record_DT_GW            = 350   ! float
 ! special/backreact_infl.f90
 integer, parameter :: id_record_LHEATING_ALWAYS  = 360   ! bool
 integer, parameter :: id_record_LSOLVE_FOR_PHI   = 361   ! bool
+integer, parameter :: id_record_LHEATING         = 362   ! bool
+integer, parameter :: id_record_LADVANCE_EE      = 363   ! bool
 
 ! special/klein_gordon.f90
 integer, parameter :: id_record_WALL_VEL         = 370   ! float

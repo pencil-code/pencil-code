@@ -585,6 +585,9 @@ module Special
                 lappy_BD_k1D_factor=lappy_BD_k1D_factor, &
                 lapply_BD_kNy_factor=lapply_BD_kNy_factor, linv=linv_BD)
             endif
+!
+!  New BD normalization (lBD_box_normalization=T)
+!
             if (amplee_BD_prefactor/=0.) then
               if (lBD_box_normalization) then
                 amplee_BD=amplee_BD_prefactor*BD_norm
@@ -1337,6 +1340,8 @@ module Special
           done = read_persist ('LHEATING_ALWAYS', lheating_always)
         case (id_record_LSOLVE_FOR_PHI)
           done = read_persist ('LSOLVE_FOR_PHI', lsolve_for_phi)
+        case (id_record_LHEATING)
+          done = read_persist ('LHEATING', lheating)
       endselect
 !
     endsubroutine input_persist_special_id
@@ -1357,6 +1362,9 @@ module Special
       error = read_persist ('LSOLVE_FOR_PHI', lsolve_for_phi)
       if (lroot .and. .not. error) print *, 'input_persist_special: lsolve_for_phi = ', lsolve_for_phi
 !
+      error = read_persist ('LHEATING', lheating)
+      if (lroot .and. .not. error) print *, 'input_persist_special: lheating= ', lheating
+!
     endsubroutine input_persist_special
 !*****************************************************************************
     logical function output_persistent_special()
@@ -1372,6 +1380,7 @@ module Special
 !
       if (write_persist ('LHEATING_ALWAYS', id_record_LHEATING_ALWAYS, lheating_always)) return
       if (write_persist ('LSOLVE_FOR_PHI', id_record_LSOLVE_FOR_PHI, lsolve_for_phi)) return
+      if (write_persist ('LHEATING', id_record_LHEATING, lheating)) return
 !
       output_persistent_special = .false.
 !

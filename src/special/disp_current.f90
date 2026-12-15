@@ -34,6 +34,7 @@ module Special
   implicit none
 !
   include '../special.h'
+  include '../record_types.h'
 !
 ! input parameters
 !
@@ -1945,6 +1946,58 @@ module Special
       endif
 !
     endsubroutine rprint_special
+!*****************************************************************************
+    subroutine input_persist_special_id(id,done)
+!
+!  Read in the parameters of the next SNI
+!
+!  13-Dec-2011/Bourdin.KIS: reworked
+!  14-jul-2015/fred: removed obsolete Remnant persistant variable from current
+!  read and added new cluster variables. All now consistent with any io
+!
+      use IO, only: read_persist, lun_input
+!
+      integer :: id
+      logical :: done
+!
+      select case (id)
+        case (id_record_LADVANCE_EE)
+          done = read_persist ('LADVANCE_EE', ladvance_ee)
+      endselect
+!
+    endsubroutine input_persist_special_id
+!*****************************************************************************
+    subroutine input_persist_special
+!
+!  Read in the stored time for lheating_always, lsolve_for_phi, etc.
+!
+!  12-Oct-2019/PABourdin: coded
+!
+      use IO, only: read_persist
+!
+      logical :: error
+!
+      error = read_persist ('LADVANCE_EE', ladvance_ee)
+      if (lroot .and. .not. error) print *, 'input_persist_special: ladvance_ee= ', ladvance_ee
+!
+    endsubroutine input_persist_special
+!*****************************************************************************
+    logical function output_persistent_special()
+!
+!  Writes out the time of the next SNI
+!
+!  13-Dec-2011/Bourdin.KIS: reworked
+!  15-jun-2015/axel: adapted from interstellar during office hours
+!
+      use IO, only: write_persist
+!
+      output_persistent_special = .true.
+!
+      if (write_persist ('LADVANCE_EE', id_record_LADVANCE_EE, ladvance_ee)) return
+!
+      output_persistent_special = .false.
+!
+    endfunction output_persistent_special
 !***********************************************************************
     subroutine div_phib(f,d)
 !
