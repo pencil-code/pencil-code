@@ -3488,6 +3488,8 @@ module Viscosity
     call copy_addr(lhyper3_mesh,p_par(135)) ! bool
     call copy_addr(cs20p1,p_par(136))
     call copy_addr(cs20p1_inv,p_par(137))
+    call copy_addr(lvisc_heat_density,p_par(138)) ! bool
+    call copy_addr(lvisc_heat_damping,p_par(139)) ! bool
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Viscosity
