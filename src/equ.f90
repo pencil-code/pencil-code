@@ -2046,7 +2046,7 @@ module Equ
 !
         if (lchemistry .and. .not.llsode) then
 !           dt1_preac= reac_pchem/cdtc
-          dt1_max_loc = max(dt1_max_loc,reac_chem/cdtc)
+          dt1_max_loc = max(dt1_max_loc,reac_chem*cdtc1)
         endif
 !
 !  time step constraint from relaxation time of polymer

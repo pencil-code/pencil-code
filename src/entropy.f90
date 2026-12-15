@@ -1347,9 +1347,7 @@ module Energy
 !
 !  Compute new patch positions only if in a fresh run or if requested.
 !
-          if (t > 0.and..not.(lnew_cooling_patches.or.lread_oldsnap_nocoolprof)) then
-            if (lroot) print*,'Using existing cooling profile from f-array'
-          else
+          if (t == 0 .or. lnew_cooling_patches .or. lread_oldsnap_nocoolprof) then
             if (lroot) print*,'Setting up new cooling profile.'
             call initialize_cooling_patches(xpatch,ypatch)
             do nn=1,ncool_patch
@@ -1359,6 +1357,8 @@ module Energy
                 f(l1:l2,m,n,icool_prof) =  f(l1:l2,m,n,icool_prof) + tmpz_penc
               enddo; enddo
             enddo
+          else
+            if (lroot) print*,'Using existing cooling profile from f-array'
           endif
           lcooling_patches=.true.
 !
@@ -3902,9 +3902,9 @@ module Energy
         if (lthdiff_Hmax.or.idiag_dtH/=0) then
           if (lthdiff_Hmax) then
             ssmax=max(ssmax,abs(df(l1:l2,m,n,iss))*p%cv1)
-            dt1_max=max(dt1_max,ssmax/cdts)
+            dt1_max=max(dt1_max,ssmax*cdts1)
           elseif (lrhs_max) then
-            dt1_max=max(dt1_max,abs(Hmax/p%ee/cdts))
+            dt1_max=max(dt1_max,abs(Hmax/p%ee*cdts1))
           endif
         elseif (ldiagnos.and.idiag_tauhmin/=0) then
           ssmax=max(ssmax,abs(df(l1:l2,m,n,iss))*p%cv1)
