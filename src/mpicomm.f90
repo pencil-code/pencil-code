@@ -5984,7 +5984,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
           if (lroot) print*, 'transp: need to have nzgrid=nxgrid for var==z'
           call stop_it_if_any(.true.,'transp: inconsistency - nzgrid/=nxgrid')
         endif
-        allocate(send_buf_z(nz,ny,nz), recv_buf_z(nz,ny,nz))
+        if (.not.allocated(send_buf_z)) allocate(send_buf_z(nz,ny,nz), recv_buf_z(nz,ny,nz))
 !
 !  Calculate the size of buffers.
 !  Buffers used for the z-transpose have the same size in z and x.
