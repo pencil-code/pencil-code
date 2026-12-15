@@ -1082,6 +1082,16 @@ module Register
         close(11)
       endif
 
+      !TP: not sure where to put this
+      cdt1      = 1.0/cdt
+      cdts1     = 1.0/cdts
+      cdtc1     = 1.0/cdtc
+      cdt_poly1 = 1.0/cdt_poly
+      cdtv1     = 1.0/cdtv
+      cdtv21    = 1.0/cdtv2
+      cdtv31    = 1.0/cdtv3
+      cdtsrc1   = 1.0/cdtsrc
+
     endsubroutine rprint_list
 !***********************************************************************
     subroutine expand_shands

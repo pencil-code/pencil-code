@@ -60,6 +60,7 @@ module Dustvelocity
   real :: viscd_exponent=0.0, adref_nud=0.0
   real :: mmon, mumon, surfmon, ustcst, unit_md=1.0
   real :: beta_dPdr_dust=0.0, beta_dPdr_dust_scaled=0.0,cdtd=0.2
+  real :: cdtd1=impossible
   real :: gravx_dust=0.0
   real :: Omega_pseudo=0.0, u0_gas_pseudo=0.0, tausgmin=0.0, tausg1max=0.0
   real :: dust_pressure_factor=1.
@@ -203,6 +204,9 @@ module Dustvelocity
 
       call put_shared_variable('rhograin',rhograin)
       call put_shared_variable('ldustvelocity_shorttausd',ldustvelocity_shorttausd)
+
+
+      cdtd1 = 1.0/cdtd
 !
     endsubroutine register_dustvelocity
 !***********************************************************************
@@ -1209,9 +1213,9 @@ module Dustvelocity
           tausg1 = p%rhod(ix,k)*tausd1*p%rho1(ix)
           if (tausgmin/=0.0) tausg1=min(tausg1,tausg1max)
           df(ix+nghost,m,n,iux:iuz) = df(ix+nghost,m,n,iux:iuz) - tausg1*(p%uu(ix,:)-p%uud(ix,:,k))
-          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),(tausg1+tausd1)/cdtd)
+          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),(tausg1+tausd1)*cdtd1)
         else
-          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),tausd1/cdtd)
+          if (lupdate_courant_dt) dt1_max(ix)=max(dt1_max(ix),tausd1*cdtd1)
         endif
       endif
 !
@@ -2030,6 +2034,7 @@ module Dustvelocity
      call copy_addr(nud_hyper3_mesh,p_par(58)) ! (ndustspec)
      call copy_addr(md,p_par(59)) ! (ndustspec)
      call copy_addr(rhograin,p_par(60))
+     call copy_addr(cdtd1,p_par(61))
 
    endsubroutine pushpars2c
 !***********************************************************************
