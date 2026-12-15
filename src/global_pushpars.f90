@@ -526,7 +526,15 @@ contains
     call copy_addr(ibgu,p_par(1452))      ! int
     call copy_addr(ibdivu,p_par(1453))    ! int
 
-    call copy_addr(iproc_world,p_par(1460)) ! int
+    call copy_addr(iproc_world,p_par(1461)) ! int
+    call copy_addr(cdt1,p_par(1462))      ! real dconst
+    call copy_addr(cdts1,p_par(1463))     ! real dconst
+    call copy_addr(cdtc1,p_par(1464))     ! real dconst
+    call copy_addr(cdt_poly1,p_par(1465)) ! real dconst
+    call copy_addr(cdtv1,p_par(1466))     ! real dconst
+    call copy_addr(cdtv21,p_par(1467))    ! real dconst
+    call copy_addr(cdtv31,p_par(1468))    ! real dconst
+    call copy_addr(cdtsrc1,p_par(1469))   ! real dconst
   endsubroutine pushpars2c
 !***********************************************************************
 endmodule Global_pushpars

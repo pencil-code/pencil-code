@@ -249,11 +249,14 @@ module Cdata
   real :: max_walltime=0.0  ! in seconds
   real :: dt_incr=0.0, dt0=0.
   real :: cdt=0.9, cdts=1.0, cdtr=1.0, cdtc=1.0, cdt_poly=1.0
+  real :: cdt1=impossible,cdts1=impossible,cdtc1=impossible,cdt_poly1=impossible
  !real :: cdtv=0.15, cdtv2=0.03, cdtv3=0.01
 !AB: 5 autotests failed after having decreased cdtv. I suggest to reassess
 !AB: this more carefully and discuss it first in the newsletter.
   real :: cdtv=0.25, cdtv2=0.03, cdtv3=0.01
+  real :: cdtv1=impossible, cdtv21=impossible, cdtv31=impossible
   real :: cdtsrc=1.0  !PAR_DOC: empirical time step factor for source terms (1/time)
+  real :: cdtsrc1=impossible
   real :: cdtf=0.9
   real :: ddt=0.0, dtinc=0.5, dtdec=0.5
   real :: dtmin=1.0e-6, dtmax=1.0e37, dt_epsi=1e-7, dt_ratio=1e-5

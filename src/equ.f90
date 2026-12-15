@@ -1268,11 +1268,11 @@ module Equ
 !  Diagnostics showing how close to advective and diffusive time steps we are
 !
         if (lupdate_courant_dt.and.(.not.ldt_paronly).and.ldiagnos) then
-          if (idiag_dtv/=0) call max_mn_name(maxadvec/cdt,idiag_dtv,l_dt=.true.)
-          if (idiag_dtsrc/=0) call max_mn_name(maxsrc/cdtsrc,idiag_dtsrc,l_dt=.true.)
-          if (idiag_dtdiffus/=0) call max_mn_name(maxdiffus/cdtv,idiag_dtdiffus,l_dt=.true.)
-          if (idiag_dtdiffus2/=0) call max_mn_name(maxdiffus2/cdtv2,idiag_dtdiffus2,l_dt=.true.)
-          if (idiag_dtdiffus3/=0) call max_mn_name(maxdiffus3/cdtv3,idiag_dtdiffus3,l_dt=.true.)
+          if (idiag_dtv/=0) call max_mn_name(maxadvec*cdt1,idiag_dtv,l_dt=.true.)
+          if (idiag_dtsrc/=0) call max_mn_name(maxsrc*cdtsrc1,idiag_dtsrc,l_dt=.true.)
+          if (idiag_dtdiffus/=0) call max_mn_name(maxdiffus*cdtv1,idiag_dtdiffus,l_dt=.true.)
+          if (idiag_dtdiffus2/=0) call max_mn_name(maxdiffus2*cdtv21,idiag_dtdiffus2,l_dt=.true.)
+          if (idiag_dtdiffus3/=0) call max_mn_name(maxdiffus3*cdtv31,idiag_dtdiffus3,l_dt=.true.)
 !
 !  Regular and hyperdiffusive mesh Reynolds numbers
 !
@@ -1283,7 +1283,7 @@ module Equ
 !
 !  z-dependent timestep constraints
 !
-          call xymax_mn_name_z(maxadvec/cdt,idiag_dtvmaxz,l_dt=.true.)
+          call xymax_mn_name_z(maxadvec*cdt1,idiag_dtvmaxz,l_dt=.true.)
         endif
 !
     endsubroutine timestep_diagnostics
@@ -2019,15 +2019,15 @@ module Equ
 !
 !  Timestep constraint from advective terms.
 !
-        dt1_advec = maxadvec/cdt
+        dt1_advec = maxadvec*cdt1
 !
 !  Timestep constraint from diffusive terms.
 !
-        dt1_diffus = maxdiffus/cdtv + maxdiffus2/cdtv2 + maxdiffus3/cdtv3
+        dt1_diffus = maxdiffus*cdtv1 + maxdiffus2*cdtv21 + maxdiffus3*cdtv31
 !
 !  Timestep constraint from source terms.
 !
-        dt1_src = maxsrc/cdtsrc
+        dt1_src = maxsrc*cdtsrc1
 !
 !  Timestep combination from advection, diffusion and "source".
 !  Alternatively, we could use the maxima of all three contributions.
@@ -2040,7 +2040,7 @@ module Equ
 !
 !  time step constraint from the coagulation kernel
 !
-        if (ldustdensity) dt1_max_loc = max(dt1_max_loc,reac_dust/cdtc)
+        if (ldustdensity) dt1_max_loc = max(dt1_max_loc,reac_dust*cdtc1)
 !
 !  time step constraint from speed of chemical reactions
 !
