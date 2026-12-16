@@ -3139,6 +3139,8 @@ module Radiation
     call copy_addr(rad2max,p_par(80))           ! int dconst
     call copy_addr(cdtradpress,p_par(81))
 
+    call copy_addr(tcutoff,p_par(82))
+    call copy_addr(dtcutoff,p_par(83))
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Radiation
