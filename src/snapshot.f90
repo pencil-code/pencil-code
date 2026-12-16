@@ -868,8 +868,6 @@ module Snapshot
       use Sub, only: read_snaptime, update_snaptime
 !
       logical, save :: lfirst_call=.true.
-      !logical :: existed=.false.
-      logical :: existed
       character (len=fnlen) :: file
       integer, save :: nspec
       real, save :: tspec_next
@@ -879,19 +877,6 @@ module Snapshot
 !  File keeps the information about time of last snapshot.
 !
       file=trim(datadir)//'/tspec.dat'
-!
-!  At first call, need to initialize tspec.
-!  tspec calculated in read_snaptime, but only available to root processor.
-!  We now set lfirst_call=.false. after having worked on select case (trigger_spec),
-!  because tspec_next would, in general, be wrong unless trigger_spec='code_time'.
-!
-      if (lfirst_call) then
-        !call read_snaptime(file,tspec_next,nspec,dspec,t,existed=existed)
-! 2026-jul-19/axel: the line above causes restart problems. Disable for now.
-        call read_snaptime(file,tspec_next,nspec,dspec,t)
-! 2026-aug-11/axel: the negative lspec etc don't currently work unless wer put lset_lfirst_call_early=T
-        if (lset_lfirst_call_early) lfirst_call=.false.
-      endif
 !
 !  The output time for spectra was always too late by dt, so therefore,
 !  as an option (not the default), we add dt to the current time, so
@@ -916,17 +901,21 @@ module Snapshot
           call fatal_error('powersnap_prepare','no such trigger_spec='//trim(trigger_spec))
       end select
 !
+!  At first call, need to initialize tspec.
+!  tspec calculated in read_snaptime, but only available to root processor.
+!  We now set lfirst_call=.false. after having worked on select case (trigger_spec),
+!  because tspec_next would, in general, be wrong unless trigger_spec='code_time'.
+!
 !  Use here the opportunity to set tspec_next. We did this only if the relevant
 !  t*.dat file did not yet exist. This is important if trigger_spec is not the code_time.
 !  Set tspec_next = max(tspec_next, t_trigger), which works with trigger_spec='lnascale'
 !  and lset_lfirst_call_early=F (which is the default).
 !
       if (lfirst_call) then
-        if (.not. existed) then
-          tspec_next = max(tspec_next, t_trigger)
-          if (trigger_spec == 'code_time') then
-            tspec_next=tspec_next + dspec
-          endif
+        call read_snaptime(file,tspec_next,nspec,dspec,t)
+        tspec_next = t_trigger
+        if (trigger_spec == 'code_time') then
+          tspec_next=tspec_next + abs(dspec)
         endif
         lfirst_call=.false.
       endif
