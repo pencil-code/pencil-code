@@ -6800,7 +6800,7 @@ module Initcond
     endsubroutine power_randomphase_hel
 !***********************************************************************
     subroutine bunch_davies(f,i1a,i1b,i2a,i2b,ampl,kpeak,deriv_prefactor, &
-        lappy_BD_k1D_factor,lapply_BD_kNy_factor,linv,mass,ksteepness,kpow)
+        lappy_BD_k1D_factor,lapply_BD_kNy_factor,linv,mass,ksteepness,kpow,ltransverse)
 !
 !  21-mar-25/axel: adapted from power_randomphase_hel
 !  21-may-25/axel: when kpeak<0, interpret is as sharp cutoff; powerlaw otherwise.
@@ -6808,6 +6808,10 @@ module Initcond
 !  17-nov-26/TP: optional mass, omega=sqrt(k^2+mass^2) instead of k and optional steepness of the window, default the old 5
 !  23-nov-26/oksana: optional kpow: extra factor k^kpow in the amplitude (kpow=(3-d)/2 gives the 3-D vacuum
 !                    spectrum on a d-dimensional lattice, see lBD_box_normalization in backreact_infl).
+!  25-nov-26/oksana: optional ltransverse: remove the longitudinal part of a vector field,
+!                    u -> u - keff (keff.u)/|keff|^2 with keff the effective wavenumber of the centred
+!                    first derivative (as in init_aae of disp_current). A and E then have only the two
+!                    helicities, with unchanged amplitude, and the discrete div A = div E = 0 at t=0.
 !
       use Fourier, only: fft_xyz_parallel
       use General, only: loptest, roptest
@@ -6819,8 +6823,12 @@ module Initcond
       real, dimension (:), allocatable :: kx, ky, kz
       real :: ampl, ampl_scaled, kpeak, deriv_prefactor, scale_factor=1., steepness
       real :: kNy_x, kNy_y, kNy_z
-      logical, optional :: lappy_BD_k1D_factor,lapply_BD_kNy_factor,linv
+      logical, optional :: lappy_BD_k1D_factor,lapply_BD_kNy_factor,linv,ltransverse
       real, optional :: mass, ksteepness, kpow
+      real, dimension (nx) :: kex
+      real, dimension (ny) :: key
+      real, dimension (nz) :: kez
+      real :: kv(3), k2e, kdotu_re, kdotu_im
 !
       steepness=roptest(ksteepness,5.)
 !
@@ -6946,11 +6954,41 @@ module Initcond
           u_re(:,:,:,i)=u_re(:,:,:,i)*k1**kpow
           u_im(:,:,:,i)=u_im(:,:,:,i)*k1**kpow
         endif
-        if (i2a>0) then
+      enddo
+!
+!  Optionally remove the longitudinal part (vector fields only). The projection of an isotropic
+!  Gaussian 3-vector onto the plane normal to keff leaves two independent components with the
+!  same variance, i.e. the two helicities with amplitude ampl. Modes with keff=0 (k=0, and
+!  Nyquist-only modes, which the derivatives cannot see) are set to zero, as in init_aae.
+!
+      if (loptest(ltransverse)) then
+        if (ndim_u/=3) call fatal_error('bunch_davies','ltransverse needs a vector field')
+        do ikx=1,nx; kex(ikx)=keff_der1(kx(ikx+ipx*nx)/scale_factor,nxgrid,dx); enddo
+        do iky=1,ny; key(iky)=keff_der1(ky(iky+ipy*ny)/scale_factor,nygrid,dy); enddo
+        do ikz=1,nz; kez(ikz)=keff_der1(kz(ikz+ipz*nz)/scale_factor,nzgrid,dz); enddo
+        do ikz=1,nz; do iky=1,ny; do ikx=1,nx
+          kv=(/kex(ikx),key(iky),kez(ikz)/)
+          k2e=sum(kv**2)
+          if (k2e>0.) then
+            kdotu_re=sum(kv*u_re(ikx,iky,ikz,:))
+            kdotu_im=sum(kv*u_im(ikx,iky,ikz,:))
+            u_re(ikx,iky,ikz,:)=u_re(ikx,iky,ikz,:)-kv*kdotu_re/k2e
+            u_im(ikx,iky,ikz,:)=u_im(ikx,iky,ikz,:)-kv*kdotu_im/k2e
+          else
+            u_re(ikx,iky,ikz,:)=0.
+            u_im(ikx,iky,ikz,:)=0.
+          endif
+        enddo; enddo; enddo
+      endif
+!
+!  Time derivative, i*omega*u.
+!
+      if (i2a>0) then
+        do i=1,1+i1b-i1a
           v_re(:,:,:,i)=-r*u_im(:,:,:,i)
           v_im(:,:,:,i)=+r*u_re(:,:,:,i)
-        endif
-      enddo
+        enddo
+      endif
 !
 !  Fourier transform to real space.
 !
@@ -6978,6 +7016,27 @@ module Initcond
       if (allocated(ky)) deallocate(ky)
       if (allocated(kz)) deallocate(kz)
 !
+    contains
+!------------------------------------------------------------------------
+      real function keff_der1(rk,ngrid,dxx)
+!
+!  Effective wavenumber of the 2nd/4th/6th-order centred first derivative for
+!  the wavenumber index rk (same formula as keff in init_aae of disp_current).
+!
+        real, intent(in) :: rk, dxx
+        integer, intent(in) :: ngrid
+        real :: th
+!
+        if (ngrid==1) then; keff_der1=0.; return; endif
+        th=2.*pi*rk/ngrid
+        select case (nghost)
+          case (1); keff_der1=sin(th)/dxx
+          case (2); keff_der1=(4./3.*sin(th)-1./6.*sin(2*th))/dxx
+          case default; keff_der1=(1.5*sin(th)-0.3*sin(2*th)+sin(3*th)/30.)/dxx
+        endselect
+!
+      endfunction keff_der1
+!------------------------------------------------------------------------
     endsubroutine bunch_davies
 !***********************************************************************
     subroutine random_isotropic_KS(initpower,f,i1,N_modes)

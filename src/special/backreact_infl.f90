@@ -170,6 +170,8 @@ module Special
   logical :: lBD_scaling_wHubble=.true.            !PAR_DOC: Bunch-Davies scaling with Hubble (true for backward compatibility, but should be false to be correct)
   logical :: lBD_box_normalization=.false.  !PAR_DOC: BD amplitude from the box: amplphi=amplee_BD_prefactor=1 give the 3-D vacuum (also in 1-D, 2-D);
                                             !PAR_DOC: do not combine with lapply_BD_kNy_factor=T, lappy_BD_k1D_factor=T or linv_BD=F
+  logical :: lBD_transverse_ee=.false.      !PAR_DOC: BD gauge field transverse (two helicities only, no longitudinal A, E;
+                                            !PAR_DOC: discrete div E = 0 at t=0), with or without Schwinger current
   logical :: lold_lrho_chi_dtconstraint=.true.     !PAR_DOC: old lrho_chi dt constraint (use false for new and correct version)
   logical :: linclude_rhokin_in_a2rho=.false.      !PAR_DOC: include rhokin in a2rho
   logical :: linclude_rho_EB_in_wstate=.false.     !PAR_DOC: include rhoE and rhoB, but not rhokin in wstate
@@ -212,7 +214,7 @@ module Special
       lsolve_for_phi_always, lsolve_for_phi_switch, &
       heating_choice, ldefine_a2rhopm_without_Vpotential, la2rhop_wrong_factor, &
       lappy_BD_k1D_factor, lapply_BD_kNy_factor, linv_BD, lBD_scaling_wHubble, lHubble_ini_with_a, &
-      lBD_box_normalization
+      lBD_box_normalization, lBD_transverse_ee
 !
   namelist /special_run_pars/ &
       initspecial, phi0, dphi0, axionmass, eps, ascale_ini, &
@@ -602,12 +604,14 @@ module Special
                   call bunch_davies(f,iax,iaz,iex,iez, &
                     amplee_BD,kpeak_phi,deriv_prefactor, &
                     lappy_BD_k1D_factor=lappy_BD_k1D_factor, &
-                    lapply_BD_kNy_factor=lapply_BD_kNy_factor, linv=linv_BD, kpow=BD_kpow)
+                    lapply_BD_kNy_factor=lapply_BD_kNy_factor, linv=linv_BD, kpow=BD_kpow, &
+                    ltransverse=lBD_transverse_ee)
                 else
                   call bunch_davies(f,iax,iaz,iex,iez, &
                     amplee_BD,kpeak_phi,deriv_prefactor, &
                     lappy_BD_k1D_factor=lappy_BD_k1D_factor, &
-                    lapply_BD_kNy_factor=lapply_BD_kNy_factor, linv=linv_BD)
+                    lapply_BD_kNy_factor=lapply_BD_kNy_factor, linv=linv_BD, &
+                    ltransverse=lBD_transverse_ee)
                 endif
               else
                 deriv_prefactor=0.
