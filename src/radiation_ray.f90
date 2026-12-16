@@ -102,6 +102,8 @@ module Radiation
           zclip_dwn=-max_real,zclip_up=max_real,kappa_ceiling=max_real
   real :: Qderfact, Qfact, Q2fact
   real :: Tcutoff=1.0e4, DTcutoff=2.0
+  real :: tau_hybrid_min=0.1
+  real :: tau_hybrid_max=10.0
 !
   integer :: radx=0, rady=0, radz=1, rad2max=1, nnu=1
   integer, dimension (maxdir,3) :: dir
@@ -125,6 +127,7 @@ module Radiation
   logical :: lintrinsic=.true., lcommunicate=.true., lrevision=.true.
   logical :: lradpressure=.false., lradpress=.false., lradflux=.false., lsingle_ray=.false.
   logical :: lrad_cool_diffus=.false., lrad_pres_diffus=.false.
+  logical :: lrad_hybrid=.false.
   logical :: lcheck_tau_division=.false., lread_source_function=.false.
   logical :: lcutoff_opticallythin=.false.,lcutoff_zconst=.false.
   logical :: lcdtrad_old=.true.
@@ -170,7 +173,7 @@ module Radiation
       lcutoff_zconst,z_cutoff,cool_wid, TT_bump, sigma_bump, ampl_bump, &
       kappa_ceiling, ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max
 !
   namelist /radiation_run_pars/ &
       radx, rady, radz, rad2max, bc_rad, lrad_debug, kapparho_cst, &
@@ -195,7 +198,7 @@ module Radiation
       zclip_up, TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
       ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max
 !
   real :: gamma
   real, dimension(nx) :: dt1_rad, diffus_chi
@@ -734,7 +737,7 @@ module Radiation
 !  Identifier.
 !
       if (ldebug.and.headt) print*, 'radtransfer'
-      lno_rays = lrad_cool_diffus.or.lrad_pres_diffus
+      lno_rays=((lrad_cool_diffus.or.lrad_pres_diffus) .and. .not.lrad_hybrid)
 !
 !  Continue only if we either have more than a single ray, or, if we do have a
 !  single ray, when also lvideo.and.lfirst are true so that the result is used
@@ -1884,7 +1887,10 @@ module Radiation
       real, dimension (nx) :: cgam, ell, chi, dtrad_thick, dtrad_thin
       real, dimension (nx) :: dt1rad_cgam
       real, dimension (nx) :: Qrad_diffus
+      real, dimension (nx) :: qrad_ray, qrad_diff
+      real, dimension (nx) :: local_optical_depth, weight_diff
       real :: kapparho2
+      real :: tau_fraction
       integer :: l
 !
 !  Add radiative cooling, either from the intensity or in the diffusion
@@ -2983,7 +2989,7 @@ module Radiation
 !  Calculate Qrad = div(K*gradT) = KT*[del2lnTT + (4*glnTT-glnrho).glnTT].
 !  Note: this is only correct for constant kappa (and here kappa=kappa_es)
 !
-      if (lrad_cool_diffus.and.lcooling) then
+      if ((lrad_cool_diffus.or.lrad_hybrid).and.lcooling) then
         call dot(4*p%glnTT-p%glnrho,p%glnTT,g2)
         Qrad_diffus=Krad*p%TT*(p%del2lnTT+g2)
       endif
