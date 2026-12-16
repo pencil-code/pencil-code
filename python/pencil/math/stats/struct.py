@@ -43,6 +43,14 @@ def fit_expm1(t, sigma, L0):
 
 # ------------------------------------------------------------------------------
 # standard exponential fitting function
+def fit_gaussexp(t, sigma, L0, L1):
+    """Fit for 2nd order structure function, Eq. 5 DOI 10.3847/1538-4357/aa93e7
+    correlation length = L0
+    """
+    return sigma * np.exp(-0.5*t**2*L1**2) * np.exp(-t*L0)
+
+# ------------------------------------------------------------------------------
+# standard exponential fitting function
 def fit_exp(t, sigma, L0):
     """Fit for 2nd order structure function, Eq. 5 DOI 10.3847/1538-4357/aa93e7
     correlation length = L0
@@ -57,6 +65,16 @@ def fit_power(t, sigma, L0):
     """
     #return sigma + L0*np.log10(t)
     return sigma * t**L0
+
+# ------------------------------------------------------------------------------
+# standard linear fit
+def fit_powerexp(t, sigma, beta, L):
+    """Fit for 2nd order structure function, Eq. 5 DOI 10.3847/1538-4357/aa93e7
+    correlation length = L0
+    """
+
+    return (sigma + t)**(-beta) * np.exp(-L*t)
+
 
 # ------------------------------------------------------------------------------
 # standard linear fit
