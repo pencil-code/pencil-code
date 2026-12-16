@@ -3147,6 +3147,7 @@ module Radiation
 
     call copy_addr(tcutoff,p_par(82))
     call copy_addr(dtcutoff,p_par(83))
+    call copy_addr(lrad_hybrid,p_par(84)) ! bool
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Radiation
