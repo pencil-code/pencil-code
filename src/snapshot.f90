@@ -918,13 +918,12 @@ module Snapshot
 !
 !  Use here the opportunity to set tspec_next. We did this only if the relevant
 !  t*.dat file did not yet exist. This is important if trigger_spec is not the code_time.
+!  Set tspec_next = max(tspec_next, t_trigger), which works with trigger_spec='lnascale'
+!  and lset_lfirst_call_early=F (which is the default).
 !
       if (lfirst_call) then
         if (.not. existed) then
-          tspec_next = t_trigger
-          !tspec_next = -int(exp(.5*log(huge1))/dspec)*dspec  !(AXEL)
-          !2026-Nov-12/Kishore: commented out below and restored above to fix power spectra output in the helical-MHDturb sample. Axel, please check.
-          !tspec_next = -int(100./dspec)*dspec  !(AXEL)
+          tspec_next = max(tspec_next, t_trigger)
           if (trigger_spec == 'code_time') then
             tspec_next=tspec_next + dspec
           endif
