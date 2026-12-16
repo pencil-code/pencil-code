@@ -101,6 +101,7 @@ module Radiation
   real :: z_cutoff=impossible,cool_wid=impossible, qrad_max=0.0,  &
           zclip_dwn=-max_real,zclip_up=max_real,kappa_ceiling=max_real
   real :: Qderfact, Qfact, Q2fact
+  real :: Tcutoff=1.0e4, DTcutoff=2.0
 !
   integer :: radx=0, rady=0, radz=1, rad2max=1, nnu=1
   integer, dimension (maxdir,3) :: dir
@@ -168,7 +169,8 @@ module Radiation
       lread_source_function, kapparho_floor,lcutoff_opticallythin, &
       lcutoff_zconst,z_cutoff,cool_wid, TT_bump, sigma_bump, ampl_bump, &
       kappa_ceiling, ldoppler_rad, ldoppler_rad_includeQ, &
-      ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact
+      ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
+      Tcutoff, DTcutoff
 !
   namelist /radiation_run_pars/ &
       radx, rady, radz, rad2max, bc_rad, lrad_debug, kapparho_cst, &
@@ -192,7 +194,8 @@ module Radiation
       lcutoff_zconst,z_cutoff,cool_wid,lno_rad_heating,qrad_max,zclip_dwn, &
       zclip_up, TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
       ldoppler_rad, ldoppler_rad_includeQ, &
-      ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact
+      ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
+      Tcutoff, DTcutoff
 !
   real :: gamma
   real, dimension(nx) :: dt1_rad, diffus_chi
@@ -1932,13 +1935,8 @@ module Radiation
                 dt1_rad(l)=dt1_rad(l)*dxyz_2(l)/kapparho2
               endif
               dt1_rad(l)=dt1_rad(l)/cdtrad
-!             if (z_cutoff/=impossible .and. cool_wid/=impossible) &
-!             dt1_rad(l)=0.5*dt1_rad(l)*(1.-tanh((z(n)-z_cutoff)/cool_wid))
-              if (z_cutoff/=impossible .and. cool_wid/=impossible) then
-                if(z(n) .gt. z_cutoff) then
-                  dt1_rad(l)=0.5*dt1_rad(l)*(1.-tanh((p%lnTT(l)-log(1.0e4))/log(2.0)))
-                endif
-              endif
+              if (z_cutoff/=impossible .and. cool_wid/=impossible .and. z(n) .gt. z_cutoff) &
+                dt1_rad(l)=0.5*dt1_rad(l)*(1.-tanh((p%lnTT(l)-log(Tcutoff))/log(DTcutoff)))
             enddo
           else
             cgam=16.*sigmaSB*p%TT**3*p%rho1*p%cp1
@@ -2081,34 +2079,15 @@ module Radiation
         if (lcutoff_opticallythin) then
 !
 ! This works for stratification in the z-direction
-!!
-!          z_cutoff1=z_cutoff
-!          if (.not. lcutoff_zconst) then
-!            do l=l1-radx,l2+radx 
-!            do m=m1-rady,m2+rady
-!            do n=n1-radz,n2+radz
-!!
-!! Put Srad smoothly to zero for z above which the
-!! photon mean free path kappa*rho > 1/(1000*dz) 
-!!
-!              if (abs(f(l,m,n,ikapparho)-1.0e-3*dz_1(n)) < epsi) then
-!                z_cutoff1(l,m)=min(max(z(n),zclip_dwn),zclip_up)
-!                exit
-!              endif
-!            enddo
-!            enddo
-!            enddo
-!          endif
           do n=n1-radz,n2+radz
           do m=m1-rady,m2+rady
             call eoscalc(f,mx,lnTT=lnTT)
-!            do l=l1-radx,l2+radx
-!              Srad(l,m,n)=arad*exp(4*lnTT(l))*scalefactor_Srad(inu)* &
-!                        0.5*(1.-tanh((z(n)-z_cutoff1(l,m))/cool_wid))
-!            enddo
-            Srad(:,m,n)=arad*exp(4*lnTT)*scalefactor_Srad(inu)
-            if (z(n) > z_cutoff) &
-              Srad(:,m,n)=Srad(:,m,n)*0.5*(1.-tanh((lnTT-log(1.0d4))/log(2.0)))
+            if (z(n) .gt. z_cutoff) then
+               Srad(:,m,n)=arad*exp(4*lnTT)*scalefactor_Srad(inu)* &
+                       0.5*(1.-tanh((lnTT-log(Tcutoff))/log(DTcutoff)))
+            else
+               Srad(:,m,n)=arad*exp(4*lnTT)*scalefactor_Srad(inu)
+            endif            
           enddo
           enddo
         else
@@ -2204,7 +2183,7 @@ module Radiation
       real, dimension(mx) :: kappa_rad,kappa_cond,kappa_tot
       real :: kappa0, kappa0_cgs
       logical, save :: lfirst=.true.
-      integer :: inu
+      integer :: inu, i
 !
       select case (opacity_type)
 !
@@ -2237,11 +2216,12 @@ module Radiation
           kappa_cond=2.6d-7*unit_length*unit_temperature**2*exp(2*lnTT)*exp(-lnrho)
           kappa_rad=kapparho_floor+1./(1./(kappa1+kappae)+1./kappa2)
           kappa_tot=1./(1./kappa_rad+1./kappa_cond)
-!          if (lcutoff_opticallythin) kappa_tot=0.5*(1.-tanh((z(n)-0.5*z_cutoff)/(2*cool_wid)))/ &
-!                                               (1./kappa_rad+1./kappa_cond)
-          if (lcutoff_opticallythin .and. z(n) > z_cutoff) &
-             kappa_tot=0.5*(1.-tanh((lntt-log(1.0d4))/log(2.0)))/(1./kappa_rad+1./kappa_cond)
-          kappa_tot = min(kappa_tot,kappa_ceiling)
+          if (lcutoff_opticallythin .and. z(n) .gt. z_cutoff) &
+             kappa_tot=0.5*(1.-tanh((lntt-log(Tcutoff))/(log(DTcutoff))))/ &
+                                               (1./kappa_rad+1./kappa_cond)     
+          do i=1,mx
+            kappa_tot(i)=min(kappa_tot(i),kappa_ceiling)
+          enddo
           f(:,m,n,ikapparho)=exp(lnrho)*kappa_tot*scalefactor_kappa(inu)
         enddo
         enddo
