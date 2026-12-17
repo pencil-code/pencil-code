@@ -1896,7 +1896,36 @@ module Radiation
 !  Add radiative cooling, either from the intensity or in the diffusion
 !  approximation (if either lrad_cool_diffus=F or lrad_pres_diffus=F).
 !
-      if (lrad_cool_diffus.or.lrad_pres_diffus) then
+      if (lrad_hybrid .and. lcooling) then
+
+!  Save the radiative heating rate obtained from ray tracing.
+!
+        qrad_ray=f(l1:l2,m,n,iQrad)
+
+!  Calculate the radiative heating rate in the diffusion approximation.
+!
+        call calc_rad_diffusion(f,p,Qrad_diffus)
+        qrad_diff=Qrad_diffus
+
+!  Calculate local optical depth across a characteristic grid scale.
+!
+        local_optical_depth=dxmax_pencil*f(l1:l2,m,n,ikapparho)
+
+!  Construct a smooth transition between ray tracing and diffusion.
+!
+        do l=1,nx
+          if (local_optical_depth(l)<=tau_hybrid_min) then
+            weight_diff(l)=0.0
+          else if (local_optical_depth(l)>=tau_hybrid_max) then
+            weight_diff(l)=1.0
+          else
+            tau_fraction=log(local_optical_depth(l)/tau_hybrid_min)/ &
+                         log(tau_hybrid_max/tau_hybrid_min)
+            weight_diff(l)=0.5*(1.0-cos(acos(-1.0)*tau_fraction))
+          endif
+        enddo
+      else if (lrad_cool_diffus.or.lrad_pres_diffus) then
+
         call calc_rad_diffusion(f,p,Qrad_diffus)
         f(l1:l2,m,n,iQrad) = Qrad_diffus
       endif
@@ -1904,10 +1933,12 @@ module Radiation
 !  Add radiative cooling.
 !
       if (lcooling) then
-        if (lrad_cool_diffus.or.lrad_pres_diffus) then
-                cooling=Qrad_diffus
+        if (lrad_hybrid) then
+          cooling=(1.0-weight_diff)*qrad_ray + weight_diff*qrad_diff
+        else if (lrad_cool_diffus.or.lrad_pres_diffus) then
+          cooling=Qrad_diffus
         else
-                cooling=f(l1:l2,m,n,iQrad)
+          cooling=f(l1:l2,m,n,iQrad)
         endif
 !
 !  Possibility of rescaling the radiative cooling term.
@@ -2593,7 +2624,7 @@ module Radiation
           lpenc_requested(i_cv)=.true.
           lpenc_requested(i_TT)=.true.
         endif
-        if (lrad_cool_diffus.or.lrad_pres_diffus) then
+        if (lrad_cool_diffus.or.lrad_pres_diffus.or.lrad_hybrid) then
           lpenc_requested(i_glnrho)=.true.
           lpenc_requested(i_TT)=.true.
           lpenc_requested(i_cp1)=.true.
@@ -2974,6 +3005,7 @@ module Radiation
       real, dimension (nx) :: Krad,chi_rad,g2
       real, dimension (nx) :: local_optical_depth,opt_thin,opt_thick
       real, dimension (nx) :: Qrad_diffus
+      real, dimension (nx,3) :: glnkapparho      
       real :: fact
       integer :: j,k
 !
@@ -2985,14 +3017,23 @@ module Radiation
 !
       fact=16.*sigmaSB/3.
       Krad=fact*p%TT**3/f(l1:l2,m,n,ikapparho)
+!      
+!  Calculate gradient of ln(kapparho).
 !
-!  Calculate Qrad = div(K*gradT) = KT*[del2lnTT + (4*glnTT-glnrho).glnTT].
+      call grad(f,ikapparho,glnkapparho)
+      do j=1,3
+        glnkapparho(:,j)=glnkapparho(:,j)/ &
+                         f(l1:l2,m,n,ikapparho)
+      enddo      
+!
+!  Calculate Qrad = div(K*gradT) = KT*[del2lnTT + (4*glnTT-glnkapparho).glnTT].
 !  Note: this is only correct for constant kappa (and here kappa=kappa_es)
+!  PC: this now is correct for general kappa dependent on TT and rho
 !
       if ((lrad_cool_diffus.or.lrad_hybrid).and.lcooling) then
-        call dot(4*p%glnTT-p%glnrho,p%glnTT,g2)
+        call dot(4*p%glnTT-glnkapparho,p%glnTT,g2)
         Qrad_diffus=Krad*p%TT*(p%del2lnTT+g2)
-      endif
+      endif      
 !
 !  Radiative flux, Frad = -K*gradT; note that -div(Frad)=Qrad.
 !
