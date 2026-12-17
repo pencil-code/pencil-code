@@ -662,6 +662,7 @@ module Magnetic
   integer :: idiag_azm=0        ! DIAG_DOC:
   integer :: idiag_a2m=0        ! DIAG_DOC: $\left<\Av^2\right>$
   integer :: idiag_arms=0       ! DIAG_DOC: $\left<\Av^2\right>^{1/2}$
+  integer :: idiag_acrms=0      ! DIAG_DOC: $\left<\Av{_\mathrm{c}^2\right>^{1/2}$
   integer :: idiag_az2m=0       ! DIAG_DOC: $\left<A_z^2\right>$
   integer :: idiag_amax=0       ! DIAG_DOC: $\max(|\Av|)$
   integer :: idiag_divarms=0    ! DIAG_DOC: $\langle(\nabla\cdot\Av)^2\rangle^{1/2}$
@@ -3386,7 +3387,7 @@ module Magnetic
       if (idiag_StokesU1mxy/=0) lpenc_diagnos2d(i_StokesU1)=.true.
       if (idiag_beta1mxy/=0) lpenc_diagnos2d(i_beta1)=.true.
 !
-      if (idiag_a2m/=0 .or. idiag_arms/=0 .or. idiag_amax/=0 &
+      if (idiag_a2m/=0 .or. idiag_arms/=0 .or. idiag_acrms/=0 .or. idiag_amax/=0 &
           .or. idiag_a2b2m/=0 &
           ) lpenc_diagnos(i_a2)=.true.
       if (idiag_divarms /= 0) lpenc_diagnos(i_diva) = .true.
@@ -4943,6 +4944,7 @@ module Magnetic
         if (ascale==1.) then
           p%va2=p%b2*mu01*p%rho1
         else
+!AB: need to switch, (alpha+Hubble)*u
           if (lbaryons) then
             p%va2=ascale**(2.*nconformal-3.)*p%b2*mu01*p%rho1
           else
@@ -6463,8 +6465,6 @@ print*,'AXEL2: should not be here (eta) ... '
           endif
         enddo
       endif
-!test
-      !if (laa_cou_as_aux) f(l1:l2,m,n,iacoux:iacouz)=p%aa+p%gLam
 !
       call calc_2d_diagnostics_magnetic(p)
       call calc_1d_diagnostics_magnetic(p)
@@ -6964,6 +6964,17 @@ print*,'AXEL2: should not be here (eta) ... '
       call sum_mn_name(p%a2,idiag_a2m)
       call sum_mn_name(p%a2,idiag_arms,lsqrt=.true.)
       call max_mn_name(p%a2,idiag_amax,lsqrt=.true.)
+!
+!  Anastrophy in Coulomb gauge (this requires that laa_cou_as_aux=T)
+!
+      if (idiag_acrms/=0) then
+        if (laa_cou_as_aux) then
+          call dot2(f(l1:l2,m,n,iacoux:iacouz),tmp)
+          call sum_mn_name(tmp,idiag_acrms,lsqrt=.true.)
+        else
+          call fatal_error('calc_0d_diagnostics_magnetic', 'laa_cou_as_aux=T is needed')
+        endif
+      endif
 !
 !  Divergence of A
 !
@@ -10592,8 +10603,8 @@ print*,'AXEL2: should not be here (eta) ... '
         idiag_dtFr=0;idiag_dtHr=0;idiag_dtBr=0;
         idiag_bbxmax=0; idiag_bbymax=0; idiag_bbzmax=0
         idiag_jxmax=0; idiag_jymax=0; idiag_jzmax=0
-        idiag_a2m=0; idiag_arms=0; idiag_az2m=0; idiag_amax=0; idiag_beta1m=0; idiag_beta1mz=0
-        idiag_divarms = 0
+        idiag_a2m=0; idiag_arms=0; idiag_acrms=0; idiag_az2m=0; idiag_amax=0
+        idiag_beta1m=0; idiag_beta1mz=0; idiag_divarms = 0
         idiag_bij_cov_diffmax=0
         idiag_beta1max=0; idiag_bxm=0; idiag_bym=0; idiag_bzm=0; idiag_axm=0
         idiag_jxm=0; idiag_jym=0; idiag_jzm=0
@@ -10851,6 +10862,7 @@ print*,'AXEL2: should not be here (eta) ... '
         call parse_name(iname,cname(iname),cform(iname),'azm',idiag_azm)
         call parse_name(iname,cname(iname),cform(iname),'a2m',idiag_a2m)
         call parse_name(iname,cname(iname),cform(iname),'arms',idiag_arms)
+        call parse_name(iname,cname(iname),cform(iname),'acrms',idiag_acrms)
         call parse_name(iname,cname(iname),cform(iname),'az2m',idiag_az2m)
         call parse_name(iname,cname(iname),cform(iname),'amax',idiag_amax)
         call parse_name(iname,cname(iname),cform(iname),'divarms',idiag_divarms)

@@ -24,7 +24,7 @@
         if (.not.file_exists(trim(directory_snap)//'/'//trim(filename)//'.bck')) then
           if (.not.file_exists(trim(directory_snap)//'/'//trim(filename)//'.bck.1')) then
             call fatal_error('gen_filename','neither snapshot file '//trim(filename)// &
-		             ' nor backup file '//trim(filename)//'.bck[.1] exists')
+                            ' nor backup file '//trim(filename)//'.bck[.1] exists')
           else
             filename=trim(filename)//'.bck.1'
           endif
