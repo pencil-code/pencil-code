@@ -2036,6 +2036,7 @@ module Special
 !
       use Fourier, only: fft_xyz_parallel
       use Sub, only: curl
+      use Deriv, only: keff_der1
 !
       real, dimension (mx,my,mz,mfarray), intent(inout) :: f
       real, dimension (:,:,:,:), allocatable :: pre, pim, cre, cim
@@ -2060,9 +2061,9 @@ module Special
         call fft_xyz_parallel(pre(:,:,:,j),pim(:,:,:,j))
       enddo
 
-      do i=1,nx; ik=ipx*nx+i-1; if (ik>nxgrid/2) ik=ik-nxgrid; kex(i)=keff(ik,nxgrid,dx); enddo
-      do i=1,ny; ik=ipy*ny+i-1; if (ik>nygrid/2) ik=ik-nygrid; key(i)=keff(ik,nygrid,dy); enddo
-      do i=1,nz; ik=ipz*nz+i-1; if (ik>nzgrid/2) ik=ik-nzgrid; kez(i)=keff(ik,nzgrid,dz); enddo
+      do i=1,nx; ik=ipx*nx+i-1; if (ik>nxgrid/2) ik=ik-nxgrid; kex(i)=keff_der1(real(ik),nxgrid,dx); enddo
+      do i=1,ny; ik=ipy*ny+i-1; if (ik>nygrid/2) ik=ik-nygrid; key(i)=keff_der1(real(ik),nygrid,dy); enddo
+      do i=1,nz; ik=ipz*nz+i-1; if (ik>nzgrid/2) ik=ik-nzgrid; kez(i)=keff_der1(real(ik),nzgrid,dz); enddo
 
       cre=0.; cim=0.
       do iz=1,nz; do iy=1,ny; do i=1,nx
@@ -2099,27 +2100,6 @@ module Special
         enddo
       enddo; enddo
 !
-    contains
-!------------------------------------------------------------------------
-      real function keff(ik,ngrid,dxx)
-!
-!  Effective wavenumber of the 2nd/4th/6th-order centred first derivative.
-!
-        integer, intent(in) :: ik, ngrid
-        real, intent(in) :: dxx
-        real :: th
-!
-        if (ngrid==1) then; keff=0.; return; endif
-        th=2.*pi*ik/ngrid
-
-        select case (nghost)
-          case (1); keff=sin(th)/dxx
-          case (2); keff=(4./3.*sin(th)-1./6.*sin(2*th))/dxx
-          case default; keff=(1.5*sin(th)-0.3*sin(2*th)+sin(3*th)/30.)/dxx
-        endselect
-
-      endfunction keff
-
     endsubroutine init_aae
 !***********************************************************************
     subroutine special_after_boundary(f)

@@ -745,4 +745,13 @@ module Deriv
 !
     endsubroutine bval_from_4th_arr
 !***********************************************************************
+  real function keff_der1(ik,ngrid,dxx)
+!
+!  Effective wavenumber of the centred first derivative.
+!
+
+     keff_der1=0.0
+
+  endfunction keff_der1
+!***********************************************************************
  endmodule Deriv

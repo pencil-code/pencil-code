@@ -1508,4 +1508,17 @@ module Deriv
 !
     endsubroutine bval_from_4th_arr
 !***********************************************************************
+  real function keff_der1(ik,ngrid,dxx)
+!
+!  Effective wavenumber of the centred first derivative.
+!
+     real , intent(in) :: ik
+     integer ::  ngrid
+     real, intent(in) :: dxx
+     real :: th
+
+     th=2.*pi*ik/ngrid
+     keff_der1=(4./3.*sin(th)-1./6.*sin(2*th))/dxx
+  endfunction keff_der1
+!***********************************************************************
  endmodule Deriv

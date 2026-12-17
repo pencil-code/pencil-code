@@ -10179,5 +10179,4 @@ subroutine get_astaroth_field_name(j,vnm,nc,ncomps,na_)
 
 endsubroutine get_astaroth_field_name
 !***********************************************************************
-!
 endmodule Sub

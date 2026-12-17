@@ -2771,4 +2771,16 @@ module Deriv
 
     endsubroutine bval_from_4th_arr
 !***********************************************************************
+  real function keff_der1(ik,ngrid,dxx)
+!
+!  Effective wavenumber of the centred first derivative.
+!
+     real , intent(in) :: ik
+     integer ::  ngrid
+     real, intent(in) :: dxx
+
+     call fatal_error('keff_der1','Not implemented for der_8th')
+
+  endfunction keff_der1
+!***********************************************************************
 endmodule Deriv

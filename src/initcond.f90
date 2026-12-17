@@ -6815,6 +6815,7 @@ module Initcond
 !
       use Fourier, only: fft_xyz_parallel
       use General, only: loptest, roptest
+      use Deriv, only: keff_der1
 !
       real, contiguous, dimension(:,:,:,:) :: f
       integer :: i, i1a, i1b, i2a, i2b, ikx, iky, ikz, stat, ndim_u, ndim_v
@@ -7016,27 +7017,6 @@ module Initcond
       if (allocated(ky)) deallocate(ky)
       if (allocated(kz)) deallocate(kz)
 !
-    contains
-!------------------------------------------------------------------------
-      real function keff_der1(rk,ngrid,dxx)
-!
-!  Effective wavenumber of the 2nd/4th/6th-order centred first derivative for
-!  the wavenumber index rk (same formula as keff in init_aae of disp_current).
-!
-        real, intent(in) :: rk, dxx
-        integer, intent(in) :: ngrid
-        real :: th
-!
-        if (ngrid==1) then; keff_der1=0.; return; endif
-        th=2.*pi*rk/ngrid
-        select case (nghost)
-          case (1); keff_der1=sin(th)/dxx
-          case (2); keff_der1=(4./3.*sin(th)-1./6.*sin(2*th))/dxx
-          case default; keff_der1=(1.5*sin(th)-0.3*sin(2*th)+sin(3*th)/30.)/dxx
-        endselect
-!
-      endfunction keff_der1
-!------------------------------------------------------------------------
     endsubroutine bunch_davies
 !***********************************************************************
     subroutine random_isotropic_KS(initpower,f,i1,N_modes)
