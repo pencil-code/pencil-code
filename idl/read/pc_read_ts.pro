@@ -63,6 +63,7 @@ COMPILE_OPT IDL2,HIDDEN
 ;
 ;  Return 1 if label is contained in list, else 0.
 ;
+  if not is_defined(list) then return, 0
   return, (list_idx(label,list)+1) ne 0
 end
 ; ---------------------------------------------------------------------- ;
@@ -224,7 +225,7 @@ COMPILE_OPT IDL2,HIDDEN
     data = input_table(fullfilename,double=double, stop_at=newheader, $
            fileposition=fileposition,verbose=verbose,inds_compl=inds_compl,inds_posit=inds_posit,sepminus=sepminus)
 
-    nlabs=n_elements(labels) & intlabel_inds=[]  ; intlabels contains indices of integer slots
+    nlabs=n_elements(labels) & intlabel_inds=[-1]  ; intlabels_inds contains indices of integer slots
     for i=0,nlabs-1 do $
       if strcmp(labels[i], 'it', /fold_case) then intlabel_inds=[i]   ; hardcoded for 'it'
 ;
@@ -277,7 +278,7 @@ COMPILE_OPT IDL2,HIDDEN
     end else begin
 
       col_index=intarr(ncols) 
-      full_intlabel_inds=[]    ; for each subtable, full_intlabel_inds is build anew
+      full_intlabel_inds=[-1]    ; for each subtable, full_intlabel_inds is build anew
       for i=0,ncols-1 do begin
 
         if (not in_list(labels[i],full_labels)) then begin  ; a label is new
@@ -291,9 +292,7 @@ COMPILE_OPT IDL2,HIDDEN
           col_index[i]=old_ncols
         endif else $
           col_index[i]=list_idx(labels[i],full_labels)
-
-        if where(intlabel_inds eq i) ne -1 then full_intlabel_inds = [full_intlabel_inds,col_index[i]]
-
+        if (where(intlabel_inds eq i) ne -1) then full_intlabel_inds = [full_intlabel_inds,col_index[i]]
       endfor
          
       old_ncols=(size(full_data))[1]
