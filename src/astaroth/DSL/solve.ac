@@ -1,11 +1,13 @@
 #include "../preamble.h"
 
 Kernel twopass_solve_intermediate(PC_SUB_STEP_NUMBER step_num, real AC_dt__mod__cdata, real AC_t__mod__cdata,bool AC_lrmv__mod__cdata){
+	assume(step_num < AC_num_substeps__mod__cdata)
   #include "rhs.h"
   #include "../handwritten_end.h"
 }
 
 Kernel kinematic_flow(PC_SUB_STEP_NUMBER step_num, real AC_dt__mod__cdata, real AC_t__mod__cdata,bool AC_lrmv__mod__cdata){
+	assume(step_num < AC_num_substeps__mod__cdata)
 #if Lhydro_kinematic_MODULE
   #include "rhs.h"
   if(AC_lkinflow_as_aux__mod__cdata)
@@ -35,6 +37,7 @@ const bool AC_lrmv__mod__cdata = false
 
 fixed_boundary Kernel twopass_solve_final(PC_SUB_STEP_NUMBER step_num, real AC_t__mod__cdata, real dt)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	if(lcourant_dt)
 	{
                 real updated_rho = 1.0
