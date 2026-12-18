@@ -256,7 +256,7 @@ else
   REAL_PRECISION_COMM = single
   $(shell bash -c 'rm -f general.local.inc')
 endif
-$(shell bash -c 'touch --reference=$(PENCIL_HOME)/src/general.inc general.local.inc')
+$(shell bash -c 'touch -r $(PENCIL_HOME)/src/general.inc general.local.inc')
 #
 # Fortran 2018 standard compilation settings.
 #
