@@ -649,12 +649,14 @@ contains
                                            child_mech=2)
               endif
             else
-!  Not enough stripped mass yet - keep accumulating.
-              fp(k,iap)   = 0.5 * dp_new
+!  Not enough stripped mass yet - keep accumulating.  The mother keeps
+!  its diameter until the stripped mass is handed to a child parcel
+!  ("do nothing" in Algorithm 2 of Aguerre & Nigro).  The emission
+!  branch above takes ms_new out of mp_old, so reducing the radius here
+!  as well would remove the stripped mass from the mother twice.
               fp(k,imshg) = ms_new
-!  Mother is being shrunk by HG; tag as HG mother.
+!  Mother is being stripped by HG; tag as HG mother.
               fp(k,imech) = 1
-              call update_particle_mass_fields(fp,k)
             endif
           else
 !  Parcel diameter has reached 2*L_A: HG is exhausted; mark and release.
