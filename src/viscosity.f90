@@ -676,12 +676,17 @@ module Viscosity
         if (lvisc_spitzer.and.nu_spitzer==0.0) &
              call fatal_error('initialize_viscosity','Viscosity coefficient nu_spitzer is zero')
 
-        if ( (lvisc_hyper3_rho_nu_const_aniso.or.lvisc_hyper3_nu_const_aniso).and. &
-             ((nu_aniso_hyper3(1)==0. .and. nxgrid/=1 ).or. &
-              (nu_aniso_hyper3(2)==0. .and. nygrid/=1 ).or. &
-              (nu_aniso_hyper3(3)==0. .and. nzgrid/=1 )) ) &
-            call fatal_error('initialize_viscosity','A viscosity coefficient of nu_aniso_hyper3 is zero')
-
+        if (lvisc_hyper3_rho_nu_const_aniso .or. lvisc_hyper3_nu_const_aniso) then
+          if (all(nu_aniso_hyper3==0.)) then
+            call warning('initialize_viscosity', &
+                   'all coefficients of nu_aniso_hyper3 are zero - lvisc_hyper3_*nu_const_aniso switched off')
+            lvisc_hyper3_rho_nu_const_aniso=.false.; lvisc_hyper3_nu_const_aniso=.false.
+          elseif ((nu_aniso_hyper3(1)==0. .and. nxgrid/=1 ).or. &
+                  (nu_aniso_hyper3(2)==0. .and. nygrid/=1 ).or. &
+                  (nu_aniso_hyper3(3)==0. .and. nzgrid/=1 )    ) then
+            call warning('initialize_viscosity','a coefficient of nu_aniso_hyper3 is zero')
+          endif
+        endif
         if ( (lvisc_smag.or.lvisc_smag_simplified.or.lvisc_smag_cross_simplified) .and. C_smag==0.0 ) &
             call fatal_error('initialize_viscosity','Viscosity coefficient C_smag is zero')
 

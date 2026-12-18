@@ -131,8 +131,6 @@ module Sub
   public :: get_astaroth_field_name
 
   public :: tensor_product
-
-
 !
   interface poly                ! Overload the `poly' function
     module procedure poly_0
@@ -739,7 +737,7 @@ module Sub
         do j=1,3
           ij=ij+1
           mm(i,j) = aa(ij)
-       enddo
+        enddo
       enddo
 !
     endsubroutine linarray2matrix
@@ -751,19 +749,21 @@ module Sub
       real,dimension(3,3), intent(in) :: A
       real, intent(out) :: QQ
 !
-      QQ =   A(1,1)*A(2,2)  &
-            + A(2,2)*A(3,3)  &
-            + A(1,1)*A(3,2)  &
-            - A(1,2)*A(2,1)  &
-            - A(2,3)*A(3,2)  &
-            - A(1,3)*A(3,1)
+      QQ =  A(1,1)*A(2,2) &
+          + A(2,2)*A(3,3) &
+          + A(1,1)*A(3,2) &
+          - A(1,2)*A(2,1) &
+          - A(2,3)*A(3,2) &
+          - A(1,3)*A(3,1)
       
     endsubroutine Inv2_3X3mat
 !***********************************************************************
     subroutine ScalarTripleProduct(A,B,C,product)
+!
       real, dimension(3), intent(in) :: A,B,C
       real :: product
       real,dimension(3,3) :: Mat
+!
       Mat(:,1) = A
       Mat(:,2) = B
       Mat(:,3) = C
@@ -778,12 +778,12 @@ module Sub
       real,dimension(3,3), intent(in) :: A
       real, intent(out) :: det
 
-      det =   A(1,1)*A(2,2)*A(3,3)  &
-            - A(1,1)*A(2,3)*A(3,2)  &
-            - A(1,2)*A(2,1)*A(3,3)  &
-            + A(1,2)*A(2,3)*A(3,1)  &
-            + A(1,3)*A(2,1)*A(3,2)  &
-            - A(1,3)*A(2,2)*A(3,1)
+      det =  A(1,1)*A(2,2)*A(3,3) &
+           - A(1,1)*A(2,3)*A(3,2) &
+           - A(1,2)*A(2,1)*A(3,3) &
+           + A(1,2)*A(2,3)*A(3,1) &
+           + A(1,3)*A(2,1)*A(3,2) &
+           - A(1,3)*A(2,2)*A(3,1)
 
     endsubroutine det3X3mat
 !***********************************************************************
@@ -1314,6 +1314,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
         S_upper(:,k,j)=S(:,ij_table(1,j))*g_upper(:,ij_table(k,1))+S(:,ij_table(2,j))*g_upper(:,ij_table(k,2)) &
                       +S(:,ij_table(3,j))*g_upper(:,ij_table(k,3))
       enddo; enddo
+!
     endsubroutine raise_first_index
 !***********************************************************************
     subroutine raise_second_index(S,g_upper,S_upper)
@@ -1331,9 +1332,11 @@ subroutine dot_mn_sv_pencil(a,b,c)
         S_upper(:,ij_table(j,k))=S(:,j,1)*g_upper(:,ij_table(1,k))+S(:,j,2)*g_upper(:,ij_table(2,k)) &
                       +S(:,j,3)*g_upper(:,ij_table(3,k))
       enddo; enddo
+!
     endsubroutine raise_second_index
 !***********************************************************************
     subroutine lower_first_index(S,g,S_lower)
+!
       real, dimension(nx,3,3) :: S
       real, dimension(nx,6) :: g,S_lower
 
@@ -1344,6 +1347,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
        S_lower(:,ij_table(i,j)) = S(:,1,i)*g(:,ij_table(1,j))+S(:,2,i)*g(:,ij_table(2,j))+S(:,3,i)*g(:,ij_table(3,j))
       enddo
       enddo
+!
     endsubroutine
 !***********************************************************************
     subroutine multmv_mn(a,b,c,ladd)
@@ -1516,7 +1520,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       real, optional :: coeff
       integer :: i
 !
-      if(present(coeff)) then
+      if (present(coeff)) then
         do i=1,3
           c(:,i)=c(:,i)+coeff*a*b(:,i)
         enddo
@@ -1653,7 +1657,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       intent(in) :: f,k
       intent(out) :: g
 !
-      if(nder /= 6 .and. loptest(ignoredx)) then
+      if (nder /= 6 .and. loptest(ignoredx)) then
         call fatal_error("gij","ignoredx implemented only for nder==6")
       endif
       k1=k-1
@@ -1703,6 +1707,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       g(:,3,1) = vij(:,3,1)*s + v(:,3)*grads(:,1)
       g(:,3,2) = vij(:,3,2)*s + v(:,3)*grads(:,2)
       g(:,3,3) = vij(:,3,3)*s + v(:,3)*grads(:,3)
+!
     endsubroutine gij_v_times_s
 !***********************************************************************
     subroutine gijl_symmetric(f,k,gijl)
@@ -1914,14 +1919,13 @@ subroutine dot_mn_sv_pencil(a,b,c)
     endsubroutine div
 !***********************************************************************
     subroutine div_tensor(f,divergence,itensor,lyz_first,lfull)
-      !Calculates the divergence of a symmetric tensor
-      !Assumes the tensor is symmetric and that indices are in the following increasing order:
-      !itensor=xx,yy,zz,xy,xz,yz or optionally xx,yy,zz,xy,yz,xz
-
+!
+!  Calculates the divergence of a symmetric tensor
+!  Assumes the tensor is symmetric and that indices are in the following increasing order:
+!  itensor=xx,yy,zz,xy,xz,yz or optionally xx,yy,zz,xy,yz,xz
 !
 ! 19-Oct-26/TP: added support for non-symmetric (full) tensors with the lfull flag
 !
-
       use Deriv, only: der
       use General, only: loptest
 
@@ -1939,7 +1943,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       real, dimension(nx) :: d13_1, d23_2, d33_3
       real, dimension(nx) :: f11,f12,f13,f22,f23,f33
 
-      if(loptest(lfull)) then
+      if (loptest(lfull)) then
         i11 = itensor 
         i12 = itensor+1
         i13 = itensor+2
@@ -1958,7 +1962,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
         i21 = i12
         i22 = itensor+1
 
-        if(loptest(lyz_first)) then
+        if (loptest(lyz_first)) then
           i23 = itensor+4
           i13 = itensor+5
         else
@@ -2011,12 +2015,9 @@ subroutine dot_mn_sv_pencil(a,b,c)
              +2.0*r1_mn*cotth(m)*f23
       endif
       if (lcylindrical_coords) then
-         divergence(:,1) = divergence(:,1) &
-                 + rcyl_mn1*(f11-f22)
-         divergence(:,2) = divergence(:,2) &
-                 + 2*rcyl_mn1*(f12)
-         divergence(:,3) = divergence(:,2) &
-                 + rcyl_mn1*f13
+         divergence(:,1) = divergence(:,1) +   rcyl_mn1*(f11-f22)
+         divergence(:,2) = divergence(:,2) + 2*rcyl_mn1*f12
+         divergence(:,3) = divergence(:,2) +   rcyl_mn1*f13
       endif
 
     endsubroutine div_tensor
@@ -2546,7 +2547,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       logical :: lgr
       integer :: i,j
 !
-      if(loptest(lgr)) then
+      if (loptest(lgr)) then
         call grad(f,k,df)
         call g2ij(f,k,d2f)
         do j=1,3; do i=1,j
@@ -3710,20 +3711,19 @@ subroutine dot_mn_sv_pencil(a,b,c)
       intent(out) :: del6f
 !
       real, contiguous, dimension(:,:,:,:) :: f
-      real, dimension (nx) :: del6f,d6fdx,d6fdy,d6fdz
+      real, dimension (nx) :: del6f,d6fd
       real, dimension (3) :: vec
       integer :: k
-!
-      call der6(f,k,d6fdx,1)
-      call der6(f,k,d6fdy,2)
-      call der6(f,k,d6fdz,3)
-      del6f = vec(1)*d6fdx + vec(2)*d6fdy + vec(3)*d6fdz
 !
 !  Exit if this is requested for non-cartesian runs.
 !
       if (lcylindrical_coords.or.lspherical_coords) &
-          call fatal_error('del6fj', &
-          'not implemented for non-cartesian coordinates')
+          call not_implemented('del6fj','for non-cartesian coordinates')
+!
+      del6f = 0.
+      if (vec(1)/=0.) then; call der6(f,k,d6fd,1); del6f = del6f + vec(1)*d6fd; endif
+      if (vec(2)/=0.) then; call der6(f,k,d6fd,2); del6f = del6f + vec(2)*d6fd; endif
+      if (vec(3)/=0.) then; call der6(f,k,d6fd,3); del6f = del6f + vec(3)*d6fd; endif
 !
     endsubroutine del6fj
 !***********************************************************************
@@ -3740,21 +3740,18 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !
       real, contiguous, dimension(:,:,:,:) :: f
       real, dimension (nx,3) :: del6f
-      real, dimension (nx) :: tmp
       integer :: i,k,k1
       real, dimension (3) :: vec
-!
-      k1=k-1
-      do i=1,3
-        call del6fj(f,vec,k1+i,tmp)
-        del6f(:,i)=tmp
-      enddo
 !
 !  Exit if this is requested for non-cartesian runs.
 !
       if (lcylindrical_coords.or.lspherical_coords) &
-          call fatal_error('del2fjv', &
-          'not implemented for non-cartesian coordinates')
+          call not_implemented('del2fjv','for non-cartesian coordinates')
+!
+      k1=k-1
+      do i=1,3
+        call del6fj(f,vec,k1+i,del6f(:,i))
+      enddo
 !
     endsubroutine del6fjv
 !***********************************************************************
@@ -4525,7 +4522,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !    When using the GPU the timestep has already been reduced across ranks.
 !    Basically we try to squeeze out a bit of performance by overlapping the reduction
 !    with some computations
-      if(lgpu) then
+      if (lgpu) then
         dt1 = dt1_local
       else
         call mpiallreduce_max(dt1_local,dt1,MPI_COMM_PENCIL)
@@ -4888,7 +4885,7 @@ subroutine dot_mn_sv_pencil(a,b,c)
       character (len=*) :: varname_input
       integer :: idx
 !
-      if(idx /= 0) then
+      if (idx /= 0) then
         write(*,'(A,A10,",  x: <",A8,">, y: <",A8,">,  z: <",A8,">")') &
              'Bcs for ', varname_input, &
              trim(bcx(idx)), trim(bcy(idx)), trim(bcz(idx))
@@ -9745,7 +9742,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
       logical :: lread=.false.
       integer :: iline
 
-      if(lread) return
+      if (lread) return
 
       open(9,file='../profiles/ell_gamma_lna.csv',status='old')
       read(9,*) header
@@ -9758,6 +9755,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
       dlna=(lna_table_max-lna_table_min)/(nline-1)
       lread = .true.
 1000  format(1p,e19.12,3(1x,e18.12))
+
     endsubroutine read_ell_file_to_table
 !***********************************************************************
     subroutine read_ell_from_table(ascale,ell_gam)
@@ -10006,8 +10004,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
       logical, optional, intent(in) :: ladd
       integer :: i,j
 !
-
-      if(loptest(ladd)) then
+      if (loptest(ladd)) then
         do i=1,3; do j=i,3
           Sij(:,ij_table(i,j))=Sij(:,ij_table(i,j))+q(:,i)*q(:,j)
         enddo; enddo
@@ -10021,7 +10018,7 @@ if (notanumber(f(ll,mm,2:mz-2,iff))) print*, 'DIFFZ:k,ll,mm=', k,ll,mm
 !***********************************************************************
 subroutine solve3x3(A, b, x)
 !
-! Solves a 3x3 matrix.
+! Solves a 3x3 equation system with matrix A and rhs b.
 ! 28-jul-26/TP: Coded
 !
 
@@ -10127,8 +10124,9 @@ subroutine box_muller_transform(res)
   do i = 1,size(res),2
     j = (i+1)/2
     res(i)   = r(j)*sin(2*pi*u2(j))
-    if(i+1 <= n) res(i+1) = r(j+1)*cos(2*pi*u2(j+1))
+    if (i+1 <= n) res(i+1) = r(j+1)*cos(2*pi*u2(j+1))
   enddo
+
 endsubroutine box_muller_transform
 !***********************************************************************
 subroutine get_astaroth_field_name(j,vnm,nc,ncomps,na_)
@@ -10151,7 +10149,7 @@ subroutine get_astaroth_field_name(j,vnm,nc,ncomps,na_)
   vnm=''
   na = ioptest(na_,1)
   vname=farray_get_name(j-(nc-1)-ncomps*(na-1),narray=narray)
-  if(narray > 1) then
+  if (narray > 1) then
     !-1 for going from Fortran to C indexing
     counter = itoa(na-1)
     vnm1 = trim(vname)//'_'//trim(counter)
