@@ -102,8 +102,9 @@ module Radiation
           zclip_dwn=-max_real,zclip_up=max_real,kappa_ceiling=max_real
   real :: Qderfact, Qfact, Q2fact
   real :: Tcutoff=1.0e4, DTcutoff=2.0
-  real :: tau_hybrid_min=0.1
-  real :: tau_hybrid_max=10.0
+  real :: tau_hybrid_min=1.0
+  real :: tau_hybrid_max=25.0
+  real :: kapparho_min_diffus = 1.e-10
 !
   integer :: radx=0, rady=0, radz=1, rad2max=1, nnu=1
   integer, dimension (maxdir,3) :: dir
@@ -173,7 +174,7 @@ module Radiation
       lcutoff_zconst,z_cutoff,cool_wid, TT_bump, sigma_bump, ampl_bump, &
       kappa_ceiling, ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus
 !
   namelist /radiation_run_pars/ &
       radx, rady, radz, rad2max, bc_rad, lrad_debug, kapparho_cst, &
@@ -198,7 +199,7 @@ module Radiation
       zclip_up, TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
       ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus
 !
   real :: gamma
   real, dimension(nx) :: dt1_rad, diffus_chi
@@ -1911,8 +1912,17 @@ module Radiation
 !
         local_optical_depth=dxmax_pencil*f(l1:l2,m,n,ikapparho)
 
-!  Construct a smooth transition between ray tracing and diffusion.
-!
+!  PC: Smooth transition between ray-tracing and diffusion cooling.
+!  The transition is defined in logarithmic local optical depth.
+!  tau_hybrid_min and tau_hybrid_max specify the lower and upper
+!  limits of the transition, respectively.
+!  The midpoint (weight_diff=0.5) occurs at the geometric mean:
+!       tau_mid = sqrt(tau_hybrid_min*tau_hybrid_max).
+!  A larger ratio tau_hybrid_max/tau_hybrid_min gives a broader
+!  transition in logarithmic optical depth.
+!  weight_diff=0 corresponds to pure ray tracing, while
+!  weight_diff=1 corresponds to pure diffusion.
+
         do l=1,nx
           if (local_optical_depth(l)<=tau_hybrid_min) then
             weight_diff(l)=0.0
@@ -1980,10 +1990,14 @@ module Radiation
             ell=1./f(l1:l2,m,n,ikapparho)
             chi=cgam*ell/3.
             dtrad_thick=cdtrad_thick/(dxyz_2*chi*dimensionality)
-            !dtrad_cgam=cdtrad_cgam/(sqrt(dxyz_2)*cgam)
             dt1rad_cgam=sqrt(dxyz_2)*cgam/cdtrad_cgam
             dtrad_thin=cdtrad_thin*ell/cgam
-            dt1_rad=1./(dtrad_thick+dtrad_thin)
+            if (lrad_hybrid) then
+              dt1_rad=(1.0-weight_diff)/dtrad_thin + &
+                       weight_diff/dtrad_thick
+            else
+              dt1_rad=1./(dtrad_thick+dtrad_thin)
+            endif            
           endif
           dt1_max=max(dt1_max,dt1_rad)
           !dt1_max=max(dt1_max,dt1_rad,dt1rad_cgam)
@@ -3006,8 +3020,8 @@ module Radiation
       real, dimension (nx) :: local_optical_depth,opt_thin,opt_thick
       real, dimension (nx) :: Qrad_diffus
       real, dimension (nx,3) :: glnkapparho      
-      real :: fact
-      integer :: j,k
+      real :: fact,tau_fraction
+      integer :: j,k      
 !
       intent(inout) :: f
       intent(in) :: p
@@ -3016,7 +3030,19 @@ module Radiation
 !  Calculate diffusion coefficient, Krad=16*sigmaSB*T^3/(3*kappa*rho).
 !
       fact=16.*sigmaSB/3.
-      Krad=fact*p%TT**3/f(l1:l2,m,n,ikapparho)
+
+!  Check non positivity and smallness of kapparho before calculating the diffusion coefficient.
+!
+      if (any(f(l1:l2,m,n,ikapparho)<=0.0)) then
+        call fatal_error('calc_rad_diffusion', &
+             'Non-positive kapparho encountered')
+      endif
+!      
+      if (any(f(l1:l2,m,n,ikapparho)<kapparho_min_diffus)) then
+        call fatal_error('calc_rad_diffusion', &
+             'Extremely small kapparho encountered')
+      endif      
+      Krad=fact*p%TT**3/f(l1:l2,m,n,ikapparho)      
 !      
 !  Calculate gradient of ln(kapparho).
 !
@@ -3069,9 +3095,25 @@ module Radiation
 !
 !  Calculate switches for optically thin/thick regions
 !
-          local_optical_depth=dxmax_pencil*f(l1:l2,m,n,ikapparho)
-          opt_thick=sign(.5,local_optical_depth-1.)+.5
-          opt_thin=1.-opt_thick
+          local_optical_depth=dxmax_pencil* &
+                              f(l1:l2,m,n,ikapparho)
+          if (lrad_hybrid) then
+            do j=1,nx
+              if (local_optical_depth(j)<=tau_hybrid_min) then
+                opt_thick(j)=0.0
+              else if (local_optical_depth(j)>=tau_hybrid_max) then
+                opt_thick(j)=1.0
+              else
+                tau_fraction=log(local_optical_depth(j)/tau_hybrid_min)/ &
+                             log(tau_hybrid_max/tau_hybrid_min)
+                opt_thick(j)=0.5*(1.0-cos(acos(-1.0)*tau_fraction))
+              endif
+            enddo
+            opt_thin=1.0-opt_thick
+          else
+            opt_thick=sign(.5,local_optical_depth-1.)+.5
+            opt_thin=1.-opt_thick
+          endif          
 !
 !--       rho_max=maxval(p%rho)
 !--       dl_max=max(dx,dy,dz)
@@ -3083,7 +3125,9 @@ module Radiation
 !--       diffus_chi1=real(sigmaSB*kappa_es*p%TT**3*p%cv1/cdtrad)
 !--       diffus_chi=max(diffus_chi,diffus_chi1)
 !
-          dt1_rad=opt_thin*sigmaSB*kappa_es*p%TT**3*p%cv1/cdtrad_thin
+!--          dt1_rad=opt_thin*sigmaSB*kappa_es*p%TT**3*p%cv1/cdtrad_thin
+          dt1_rad=opt_thin*sigmaSB*f(l1:l2,m,n,ikapparho)* &
+                  p%rho1*p%TT**3*p%cv1/cdtrad_thin          
           dt1_max=max(dt1_max,dt1_rad)
           diffus_chi=max(diffus_chi,opt_thick*gamma*chi_rad*dxyz_2/cdtrad_thick)
 !
