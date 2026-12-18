@@ -750,6 +750,12 @@ module Deriv
 !  Effective wavenumber of the centred first derivative.
 !
 
+     integer, intent(in) :: ngrid
+     real, intent(in) :: ik,dxx
+     
+     call keep_compiler_quiet(ik)
+     call keep_compiler_quiet(ngrid)
+     call keep_compiler_quiet(dxx)
      keff_der1=0.0
 
   endfunction keff_der1
