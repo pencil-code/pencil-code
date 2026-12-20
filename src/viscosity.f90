@@ -2235,44 +2235,37 @@ module Viscosity
         if (ldiffus_total3) p%diffus_total3=p%diffus_total3+nu_hyper3
       endif
 !
+      if (lvisc_hyper3_rho_nu_const_aniso .or. lvisc_hyper3_nu_const_aniso) then
+!
+        call del6fjv(f,nu_aniso_hyper3,iuu,tmp)
+!
+        if (lvisc_hyper3_rho_nu_const_aniso) then
+!
 !  viscous force: f_i = mu_i/rho*del6u
 !  Used for non-cubic cells
 !
-      if (lvisc_hyper3_rho_nu_const_aniso) then
-        call del6fjv(f,nu_aniso_hyper3,iuu,tmp)
-        do i=1,3
-          fvisc3(:,i)=fvisc3(:,i)+tmp(:,i)*p%rho1
-        enddo
+          do i=1,3
+            fvisc3(:,i)=fvisc3(:,i)+tmp(:,i)*p%rho1
+          enddo
 !
-        if (lpencil(i_visc_heat)) then
-          if (headtt) call warning('calc_pencils_viscosity', 'viscous heating '// &
-                                   'not implemented for lvisc_hyper3_rho_nu_const_aniso')
-        endif
-!
-        if (ldiffus_total3) p%diffus_total3=p%diffus_total3 + &
-             (nu_aniso_hyper3(1)*dline_1(:,1)**6 + &
-              nu_aniso_hyper3(2)*dline_1(:,2)**6 + &
-              nu_aniso_hyper3(3)*dline_1(:,3)**6)/dxyz_6
-      endif
+        elseif (lvisc_hyper3_nu_const_aniso) then
 !
 !  viscous force: f_i = (nu_j.del6)u_i + nu_j.uij5.glnrho
 !  Used for non-cubic cells
 !
-      if (lvisc_hyper3_nu_const_aniso) then
-        call del6fjv(f,nu_aniso_hyper3,iuu,tmp)
+          do i=1,3
+            tmp3=0.
+            do j=1,3
+              if (nu_aniso_hyper3(j)/=0.) tmp3=tmp3+p%uij(:,i,j)*p%glnrho(:,j)*nu_aniso_hyper3(j)
+            enddo
 !
-        do i=1,3
-          tmp3=0.
-          do j=1,3
-            tmp3=tmp3+p%uij(:,i,j)*p%glnrho(:,j)*nu_aniso_hyper3(j)
+            fvisc3(:,i)=fvisc3(:,i)+tmp(:,i)+tmp3
           enddo
-!
-          fvisc3(:,i)=fvisc3(:,i)+tmp(:,i)+tmp3
-        enddo
+        endif
 !
         if (lpencil(i_visc_heat)) then
           if (headtt) call warning('calc_pencils_viscosity', 'viscous heating '// &
-                                   'not implemented for lvisc_hyper3_nu_const_aniso')
+                                   'not implemented for lvisc_hyper3_[rho_]nu_const_aniso')
         endif
 !
 ! diffusion time: it will be multiplied by dxyz_2 again further down
