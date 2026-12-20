@@ -99,7 +99,7 @@ module Radiation
   real :: lnTT_table0=0.0, dlnTT_table=0.0, kapparho_floor=0.0
   real :: TT_bump=0.0, sigma_bump=1.0, ampl_bump=0.0
   real :: z_cutoff=impossible,cool_wid=impossible, qrad_max=0.0,  &
-          zclip_dwn=-max_real,zclip_up=max_real,kappa_ceiling=max_real
+          kappa_ceiling=max_real
   real :: Qderfact, Qfact, Q2fact
   real :: Tcutoff=1.0e4, DTcutoff=2.0
   real :: tau_hybrid_min=1.0
@@ -195,8 +195,8 @@ module Radiation
       scalefactor_cooling, scalefactor_radpressure, &
       scalefactor_radpressure1, scalefactor_radpressure2, &
       lread_source_function, kapparho_floor, lcutoff_opticallythin, &
-      lcutoff_zconst,z_cutoff,cool_wid,lno_rad_heating,qrad_max,zclip_dwn, &
-      zclip_up, TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
+      lcutoff_zconst,z_cutoff,cool_wid,lno_rad_heating,qrad_max, &
+      TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
       ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
       Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus

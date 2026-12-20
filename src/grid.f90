@@ -843,6 +843,25 @@ module Grid
           zprim2=    Lz*(g3der2*a**2)/(g3up-g3lo)
           g3proc = z00 + Lz * (g3proc - g3lo) / (g3up - g3lo)
 !
+        case ('linear+exp')
+          ! Grid function decreases exponentially at lower boundary and then becomes linear
+          ! near upper boundary. Suitable for solar convection zone
+          a=-4.0/float(64) ! Change a suitably to define the grid number at
+                           ! which transition takes place.
+                           ! Here the 64 is used for nzgrid=256
+          b=0
+          c=50.0
+!
+          call grid_profile(a*(xi3-b)  ,grid_func(3),g3,g3der1,g3der2,param=c)
+          call grid_profile(a*(xi3lo-b),grid_func(3),g3lo,param=c)
+          call grid_profile(a*(xi3up-b),grid_func(3),g3up,param=c)
+          call grid_profile(a * (xi3proc - b), grid_func(3), g3proc, param=c)
+!
+          z     =z00+Lz*(g3  -  g3lo)/(g3up-g3lo)
+          zprim =    Lz*(g3der1*a   )/(g3up-g3lo)
+          zprim2=    Lz*(g3der2*a**2)/(g3up-g3lo)
+          g3proc = z00 + Lz * (g3proc - g3lo) / (g3up - g3lo)
+!          
         case ('squared')
           ! Grid distance increases linearily
           a=max(nzgrid,1)
@@ -2526,6 +2545,17 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
           if (present(gder1)) gder1=  g
           if (present(gder2)) gder2=  g
         endif
+!
+      case ('linear+exp')
+        ! Grid distance is equidistant near upper boundary and then
+        ! increases exp
+          g=1-exp(xi)-xi/param
+          if (present(gder1)) then
+              gder1= -exp(xi)-1/param
+          endif
+          if (present(gder2)) then
+              gder2 = -exp(xi)
+          endif
 !
       case ('power-law')
         ! Grid distance increases according to a power-law
