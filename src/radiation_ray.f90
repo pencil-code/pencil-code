@@ -827,7 +827,7 @@ module Radiation
 ! Upper limit radiative heating by qrad_max
 !
       if (lno_rad_heating .and. (qrad_max > 0)) &
-         f(l1-radx:l2+radx,m,n,iQrad) = min(f(l1-radx:l2+radx,m,n,iQrad),qrad_max)
+         f(l1:l2,m1:m2,n1:n2,iQrad) = min(f(l1:l2,m1:m2,n1:n2,iQrad),qrad_max)
 
     endsubroutine radtransfer
 !***********************************************************************
@@ -2235,12 +2235,23 @@ module Radiation
       real :: kappa0, kappa0_cgs
       logical, save :: lfirst=.true.
       integer :: inu, i
+      integer :: nlo_op, nhi_op, mlo_op, mhi_op
+!
+!  Ray tracing needs kapparho in only radz (radx, rady) ghost layers,
+!  but calc_rad_diffusion takes grad(kapparho), whose stencil needs all
+!  nghost layers. In diffusion or hybrid mode, fill the full ghost zones.
+!
+      if (lrad_hybrid .or. lrad_cool_diffus .or. lrad_pres_diffus) then
+        nlo_op=1; nhi_op=mz; mlo_op=1; mhi_op=my
+      else
+        nlo_op=n1-radz; nhi_op=n2+radz; mlo_op=m1-rady; mhi_op=m2+rady
+      endif
 !
       select case (opacity_type)
 !
       case ('Hminus')
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,kapparho=tmp)
           f(:,m,n,ikapparho)=kapparho_floor+tmp*scalefactor_kappa(inu)
         enddo
@@ -2255,8 +2266,8 @@ module Radiation
 !  kappa_rad=1/(1/kappa2+1/kappa1)
 !  kappa=1/(1/kappa_rad+1/kappa3)
 !
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho)
           call eoscalc(f,mx,lntt=lntt)
           kappa1=4.0d25*1.7381*0.0135*unit_density**2*unit_length* &
@@ -2278,16 +2289,16 @@ module Radiation
         enddo
 !
       case ('kappa_es')
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho)
           f(:,m,n,ikapparho)=kapparho_floor+kappa_es*exp(lnrho)
         enddo
         enddo
 !
       case ('kappa_cst')
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho)
           f(:,m,n,ikapparho)=kapparho_floor+kappa_cst(inu)*exp(lnrho)
 !print*,'AXEL m,n,kappa_cst(inu),exp(lnrho)=',m,n,kappa_cst(inu),exp(lnrho)
@@ -2300,8 +2311,8 @@ module Radiation
 !print*,'AXEL f(:,4,4,ilnrho)=',inu,kappa_cst(inu),f(:,4,4,ilnrho)
 !
       case ('kapparho_cst')
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           f(:,m,n,ikapparho)=kapparho_floor+kapparho_cst
         enddo
         enddo
@@ -2311,8 +2322,8 @@ module Radiation
 !
       case ('kappa_Kconst')
         kappa0=16./3.*sigmaSB/kappa_Kconst
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnTT=lnTT)
           TT=exp(lnTT)
           f(:,m,n,ikapparho)=kapparho_floor+kappa0*TT**3
@@ -2322,7 +2333,7 @@ module Radiation
 !  Rescaled (generalized) Kramers opacity
 !
       case ('kappa_power_law')
-        do n=n1-radz,n2+radz; do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op; do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,lnTT=lnTT)
           rho=exp(lnrho)
           TT=exp(lnTT)
@@ -2351,7 +2362,7 @@ module Radiation
 !  and kappa2 corresponds to exponents for Kramers
 !
       case ('kappa_double_power_law')
-        do n=n1-radz,n2+radz; do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op; do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,lnTT=lnTT)
           rho=exp(lnrho)
           TT=exp(lnTT)
@@ -2367,8 +2378,8 @@ module Radiation
       case ('Tsquare') !! Morfill et al. 1985
         kappa0_cgs=2e-4 ! 2e-6 in D'Angelo 2003 (wrong!)
         kappa0=kappa0_cgs!!*unit_density*unit_length
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,lnTT=lnTT)
           f(:,m,n,ikapparho)=kapparho_floor+exp(lnrho)*kappa0*((exp(lnTT))**2)
         enddo
@@ -2377,16 +2388,16 @@ module Radiation
       case ('Kramers') !! as in Frank et al. 1992 (D'Angelo 2003)
          kappa0_cgs=6.6e22 !! (7.5e22 in Prialnik)
          kappa0=kappa0_cgs!!*unit_density*unit_length
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,lnTT=lnTT)
           f(:,m,n,ikapparho)=kapparho_floor+kappa0*(exp(lnrho)**2)*(exp(lnTT))**(-3.5)
         enddo
         enddo
 !
       case ('dust-infrared')
-        do n=n1-radz,n2+radz
-        do m=m1-rady,m2+rady
+        do n=nlo_op,nhi_op
+        do m=mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,lnTT=lnTT)
           where (exp(lnTT) <= 150)
               tmp=2e-4*exp(lnTT)**2
@@ -2423,8 +2434,8 @@ module Radiation
       ! TODO: The code still needs to be able to calculate the right
       ! ionization fraction for this. This does not work right without it,
       ! but does no harm either to anyone else. - mvaisala
-        do n= n1-radz, n2+radz
-        do m= m1-rady, m2+rady
+        do n= nlo_op,nhi_op
+        do m= mlo_op,mhi_op
           call eoscalc(f,mx,lnrho=lnrho,yH=yH)
           f(:,m,n,ikapparho)=kapparho_floor+ sigmaH_*(1 - yH)*exp(2*lnrho+log(m_H))
         enddo
