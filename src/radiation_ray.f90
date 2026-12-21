@@ -393,6 +393,18 @@ module Radiation
 !  Total number of directions; correct for latest idir+1 operation.
 !
       ndir=idir-1
+!  
+!  The hybrid ray-tracing/diffusion scheme is only allowed with rays along
+!  the coordinate axes: diagonal rays get their direction, mu and length
+!  from the mean dx, dy, dz, which is wrong on a non-equidistant grid.
+!  
+      if (lrad_hybrid) then
+        do idir=1,ndir
+          if (count(dir(idir,:)/=0)>1) call fatal_error('initialize_radiation', &
+              'lrad_hybrid=T needs rays along the coordinate axes only (rad2max=1)')
+        enddo
+      endif
+      
       if (allocated(dlength)) deallocate(dlength)
       allocate(dlength(mz,ndir))
 !
