@@ -105,6 +105,7 @@ module Radiation
   real :: tau_hybrid_min=1.0
   real :: tau_hybrid_max=25.0
   real :: kapparho_min_diffus = 1.e-10
+  real :: z_hybrid=impossible, w_hybrid=0.2  
 !
   integer :: radx=0, rady=0, radz=1, rad2max=1, nnu=1
   integer, dimension (maxdir,3) :: dir
@@ -174,7 +175,8 @@ module Radiation
       lcutoff_zconst,z_cutoff,cool_wid, TT_bump, sigma_bump, ampl_bump, &
       kappa_ceiling, ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus, &
+      z_hybrid, w_hybrid
 !
   namelist /radiation_run_pars/ &
       radx, rady, radz, rad2max, bc_rad, lrad_debug, kapparho_cst, &
@@ -199,7 +201,8 @@ module Radiation
       TT_bump, sigma_bump, ampl_bump, kappa_ceiling, &
       ldoppler_rad, ldoppler_rad_includeQ, &
       ldoppler_rad_includeQder, ldoppler_rad_includeQfact, ldoppler_rad_includeQ2fact, &
-      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus
+      Tcutoff, DTcutoff, lrad_hybrid, tau_hybrid_min, tau_hybrid_max, kapparho_min_diffus, &
+      z_hybrid, w_hybrid
 !
   real :: gamma
   real, dimension(nx) :: dt1_rad, diffus_chi
@@ -1946,6 +1949,8 @@ module Radiation
             weight_diff(l)=0.5*(1.0-cos(acos(-1.0)*tau_fraction))
           endif
         enddo
+        if (z_hybrid/=impossible) &
+          weight_diff=weight_diff*0.5*(1.0-tanh((z(n)-z_hybrid)/w_hybrid))        
       else if (lrad_cool_diffus.or.lrad_pres_diffus) then
 
         call calc_rad_diffusion(f,p,Qrad_diffus)
@@ -3132,6 +3137,8 @@ module Radiation
                 opt_thick(j)=0.5*(1.0-cos(acos(-1.0)*tau_fraction))
               endif
             enddo
+            if (z_hybrid/=impossible) &
+              opt_thick=opt_thick*0.5*(1.0-tanh((z(n)-z_hybrid)/w_hybrid))
             opt_thin=1.0-opt_thick
           else
             opt_thick=sign(.5,local_optical_depth-1.)+.5
