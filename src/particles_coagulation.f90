@@ -3,6 +3,16 @@
 !  This modules takes care of instantaneous coagulation, shattering,
 !  erosion, and bouncing of superparticles.
 !
+!  For droplets (ldroplet_coagulation, droplet_coagulation_model='shima') a
+!  sampled collision can be given an outcome other than coalescence:
+!  impact_efficiency_model='schuch-loeffler' lets a small droplet miss a large
+!  one, and collision_outcome_model='water' or 'water-bounce' decides between
+!  coalescence, stretching separation, bouncing and reflexive separation from
+!  the Weber number, the size ratio and a random impact parameter. A collision
+!  that does not coalesce changes nothing. The diagnostic ncoagpm then counts
+!  the coalescences only; nmisspm, nstretchpm, nbouncepm and nreflexpm count
+!  the other outcomes. See droplet_collision_outcome.
+!
 !** AUTOMATIC CPARAM.INC GENERATION ****************************
 ! Declare (for generation of cparam.inc) the number of f array
 ! variables and auxiliary variables added by this module
@@ -59,6 +69,20 @@ module Particles_coagulation
   logical :: lbrownian_coag_correction=.true.  ! use thermal (coalescence) velocity in the Brownian kernel
   character (len=labellen) :: droplet_coagulation_model='standard'
 !
+!  Outcome of droplet collisions (see droplet_collision_outcome).
+!
+!  Both models draw from the intrinsic random generator, which follows the
+!  seed of the code only for random_gen='system'.
+!
+  character (len=labellen) :: impact_efficiency_model='none'  !PAR_DOC: 'schuch-loeffler': a small droplet can miss a large one
+  character (len=labellen) :: collision_outcome_model='none'  !PAR_DOC: 'water', 'water-bounce': collision map for droplets
+  real :: sigma_liq=0.0       !PAR_DOC: surface tension of the droplets; needed by collision_outcome_model
+  real :: rho_gas_coag=0.0    !PAR_DOC: gas density for the impact efficiency
+  real :: mu_gas_coag=0.0     !PAR_DOC: dynamic viscosity of the gas for the impact efficiency
+  real :: estrade_shape=3.351 !PAR_DOC: shape factor (>=3) of the bouncing line of Estrade et al. (1999)
+  logical :: loutcome=.false., limpact_efficiency=.false.
+  logical :: loutcome_map=.false., lbounce_below=.false.
+!
   real, dimension(:,:), allocatable :: r_ik_mat, cum_func_sec_ik
   real, dimension(:), allocatable :: r_i_tot, cum_func_first_i
   real :: r_total = 0.0
@@ -68,6 +92,8 @@ module Particles_coagulation
   real :: rdifference = 1.0
 !
   integer :: idiag_ncoagpm=0, idiag_ncoagpartpm=0, idiag_dt1_coag_par=0
+  integer :: idiag_nmisspm=0, idiag_nstretchpm=0, idiag_nbouncepm=0
+  integer :: idiag_nreflexpm=0
 !
   real :: deltad = 1., a0 = 1.
   real :: r1=0., r2=0., r3=0., r4=0., r5=0., r6=0., r7=0., r8=0., r_diff=0.
@@ -96,7 +122,9 @@ module Particles_coagulation
       sphericalKernel, normal_coagulation, tstart_droplet_coagulation, &
       lcheck_reference_radius, reference_radius, &
       lremove_particle_phys, lremove_particle, lremove_particle2, &
-      lcollision_output_swapped, part_melt_temp, lbrownian_coag_correction
+      lcollision_output_swapped, part_melt_temp, lbrownian_coag_correction, &
+      impact_efficiency_model, collision_outcome_model, sigma_liq, &
+      rho_gas_coag, mu_gas_coag, estrade_shape
 !
   contains
 !***********************************************************************
@@ -107,6 +135,7 @@ module Particles_coagulation
 !
 !  24-nov-10/anders: coded
 !  15-nov-12/KWJ: modified
+!  19-dec-26/nils: switches and checks for the outcome of droplet collisions
 !
       use SharedVariables, only: get_shared_variable
 !
@@ -183,6 +212,55 @@ module Particles_coagulation
         allocate(cum_func_first_i(mpar_loc))
         allocate(cum_func_sec_ik(mpar_loc,mpar_loc))
       end if
+!
+!  Outcome of droplet collisions: impact efficiency and collision map. The
+!  outcome is found from the two radii and |v_j-v_k| of a sampled collision
+!  and from one number of the intrinsic random generator, so it needs the
+!  sampling of the 'shima' model and a relative speed that is |v_j-v_k|.
+!
+      select case (impact_efficiency_model)
+      case ('none'); limpact_efficiency=.false.
+      case ('schuch-loeffler'); limpact_efficiency=.true.
+      case default
+        call fatal_error('initialize_particles_coag', &
+            'no such impact_efficiency_model: '//trim(impact_efficiency_model))
+      endselect
+      select case (collision_outcome_model)
+      case ('none'); loutcome_map=.false.; lbounce_below=.false.
+      case ('water'); loutcome_map=.true.; lbounce_below=.false.
+      case ('water-bounce'); loutcome_map=.true.; lbounce_below=.true.
+      case default
+        call fatal_error('initialize_particles_coag', &
+            'no such collision_outcome_model: '//trim(collision_outcome_model))
+      endselect
+      loutcome=limpact_efficiency.or.loutcome_map
+!
+      if (loutcome) then
+        if (.not.(lcoag_simultaneous .and. lparticles_number .and. &
+            droplet_coagulation_model=='shima')) call fatal_error( &
+            'initialize_particles_coag','impact_efficiency_model and '// &
+            'collision_outcome_model need lcoag_simultaneous=T, '// &
+            'droplet_coagulation_model=shima and particles_number')
+        if (lkernel_test .or. sphericalKernel .or. lzsomdullemond .or. &
+            lbrownian_coag_correction) call fatal_error( &
+            'initialize_particles_coag','impact_efficiency_model and '// &
+            'collision_outcome_model are not implemented for kernel '// &
+            'tests, sphericalKernel, lzsomdullemond or the Brownian '// &
+            'coagulation correction')
+        if (lglobal_random_numbers .or. luser_random_number_wrapper) &
+            call fatal_error('initialize_particles_coag', &
+            'impact_efficiency_model and collision_outcome_model are '// &
+            'not implemented for lglobal_random_numbers or '// &
+            'luser_random_number_wrapper')
+        if (limpact_efficiency .and. &
+            (rho_gas_coag<=0.0 .or. mu_gas_coag<=0.0)) call fatal_error( &
+            'initialize_particles_coag','impact_efficiency_model needs '// &
+            'positive rho_gas_coag and mu_gas_coag')
+        if (loutcome_map .and. (sigma_liq<=0.0 .or. estrade_shape<3.0)) &
+            call fatal_error('initialize_particles_coag', &
+            'collision_outcome_model needs positive sigma_liq and '// &
+            'estrade_shape>=3')
+      endif
 !
 
       call keep_compiler_quiet(f)
@@ -308,6 +386,8 @@ module Particles_coagulation
 !
 !  24-nov-10/anders: coded
 !  15-nov-12/KWJ: modified
+!  18-dec-26/nils: the parcel that takes the place of a removed one keeps its nearest grid point
+!  19-dec-26/nils: a sampled droplet collision can have an outcome other than coalescence
 !
       use Diagnostics
       use General, only: random_number_wrapper
@@ -321,9 +401,11 @@ module Particles_coagulation
       real :: npswarmj, npswarmk
       logical :: lbrown_jk
       integer :: l, j, k, ncoll, ncoll_par, npart_par
+      integer :: ioutcome
+      integer, dimension (0:4) :: noutcome
+      logical :: lcollide
 !
-      intent (in) :: ineargrid
-      intent (inout) :: fp
+      intent (inout) :: fp, ineargrid
 !
       real, dimension (10,10) :: kernel_array
       real, dimension (10) :: radius_all
@@ -393,6 +475,7 @@ module Particles_coagulation
               endif
               npart_par=0
               ncoll_par=0
+              noutcome=0
 !
               k100_100=0; k100_80=0; k100_60=0; k100_50=0; k100_40=0; k100_30=0; k100_20=0; k100_10=0
               k80_80=0; k80_60=0; k80_50=0; k80_40=0; k80_30=0; k80_20=0; k80_10=0
@@ -586,7 +669,17 @@ module Particles_coagulation
                         call random_number(rran(1))
                       endif
                     endif
-                    if (rran(irran)<=prob) then
+                    lcollide=rran(irran)<=prob
+!
+!  Outcome of a sampled droplet collision: only coalescence (0) goes on.
+!
+                    if (lcollide .and. loutcome .and. ldroplet_coagulation) then
+                      call droplet_collision_outcome(fp(j,iap),fp(k,iap), &
+                          deltavjk,ioutcome)
+                      noutcome(ioutcome)=noutcome(ioutcome)+1
+                      lcollide=ioutcome==0
+                    endif
+                    if (lcollide) then
 !
                       call coagulation_fragmentation(fp,j,k,deltavjk, &
                           xpj,xpk,vpj,vpk)
@@ -824,6 +917,14 @@ module Particles_coagulation
                     call sum_par_name((/real(npart_par)/),idiag_ncoagpartpm)
                 if (idiag_dt1_coag_par/=0) &
                     call sum_par_name((/real(ncoll_par)/),idiag_dt1_coag_par)
+                if (idiag_nmisspm/=0) &
+                    call sum_par_name((/real(noutcome(1))/),idiag_nmisspm)
+                if (idiag_nstretchpm/=0) &
+                    call sum_par_name((/real(noutcome(2))/),idiag_nstretchpm)
+                if (idiag_nbouncepm/=0) &
+                    call sum_par_name((/real(noutcome(3))/),idiag_nbouncepm)
+                if (idiag_nreflexpm/=0) &
+                    call sum_par_name((/real(noutcome(4))/),idiag_nreflexpm)
                 if (idiag_k100_100/=0) &        
                           call sum_par_name((/real(k100_100)/),idiag_k100_100) 
                 if (idiag_k100_80/=0) & 
@@ -893,6 +994,14 @@ module Particles_coagulation
               call sum_par_name(fp(1:npar_loc,ixp),idiag_ncoagpartpm)
           if (idiag_dt1_coag_par/=0) &
               call sum_par_name(fp(1:npar_loc,ixp),idiag_dt1_coag_par)
+          if (idiag_nmisspm/=0) &
+              call sum_par_name(fp(1:npar_loc,ixp),idiag_nmisspm)
+          if (idiag_nstretchpm/=0) &
+              call sum_par_name(fp(1:npar_loc,ixp),idiag_nstretchpm)
+          if (idiag_nbouncepm/=0) &
+              call sum_par_name(fp(1:npar_loc,ixp),idiag_nbouncepm)
+          if (idiag_nreflexpm/=0) &
+              call sum_par_name(fp(1:npar_loc,ixp),idiag_nreflexpm)
         endif
       endif
 !
@@ -904,7 +1013,7 @@ module Particles_coagulation
       do while (.true.)
         if (fp(k,iap)<0.0 .and. k<=npar_loc) then
           fp(k,iap)=-fp(k,iap)          
-          call remove_particle(fp,ipar,k)
+          call remove_particle(fp,ipar,k,ineargrid=ineargrid)
         else
           k=k+1
           if (k>npar_loc) exit
@@ -932,6 +1041,183 @@ module Particles_coagulation
       call keep_compiler_quiet(ineargrid)
 !
     endsubroutine particles_coagulation_blocks
+!***********************************************************************
+    subroutine droplet_collision_outcome(apj,apk,deltavjk,ioutcome)
+!
+!  Outcome of a sampled collision between two droplets of radii apj and apk
+!  with the relative speed deltavjk:
+!
+!    0  coalescence
+!    1  missed: the small droplet follows the gas around the large one
+!    2  stretching separation
+!    3  bouncing
+!    4  reflexive separation
+!
+!  The impact parameter B (lateral offset of the centres divided by the sum
+!  of the radii) is drawn so that xi=B^2 is uniformly distributed between 0
+!  and 1, i.e. uniformly over the cross-section of the collision cylinder.
+!  The number is taken from the intrinsic generator, like the one that
+!  decides whether the collision takes place; it follows the seed of the
+!  code only for random_gen='system'.
+!
+!  With lcollision_output every call is written to collision_outcomes.dat in
+!  the snapshot directory of the processor: t, apj, apk, deltavjk, xi and the
+!  outcome.
+!
+!  19-dec-26/nils: coded
+!
+      real, intent(in) :: apj, apk, deltavjk
+      integer, intent(out) :: ioutcome
+!
+      real :: xi
+!
+      call random_number(xi)
+      call droplet_collision_outcome_xi(apj,apk,deltavjk,xi,ioutcome)
+!
+      if (lcollision_output) then
+        open(99,POSITION='append', &
+            FILE=trim(directory_snap)//'/collision_outcomes.dat')
+        write(99,"(1p,5e25.16,i3)") t,apj,apk,deltavjk,xi,ioutcome
+        close(99)
+      endif
+!
+    endsubroutine droplet_collision_outcome
+!***********************************************************************
+    subroutine droplet_collision_outcome_xi(apj,apk,deltavjk,xi,ioutcome,terms)
+!
+!  Outcome of a droplet collision with a
+!  given xi=B^2. With ds and dl the diameters of the smaller and the larger
+!  droplet, Delta=ds/dl and u=deltavjk:
+!
+!  Impact efficiency (impact_efficiency_model='schuch-loeffler'; Schuch and
+!  Loeffler 1978 as given by Ho and Sommerfeld, Chem. Eng. Sci. 57, 3073,
+!  2002, and Lain and Sommerfeld, Int. J. Multiphase Flow 132, 103392, 2020):
+!  the small droplet hits only from the inner part xi<eta of the collision
+!  cylinder,
+!
+!    eta=(St/(St+a))^b,  St=rhopmat*ds^2*u/(18*mu_gas_coag*dl),
+!
+!  where a and b depend on the Reynolds number of the larger droplet,
+!  Re=rho_gas_coag*dl*u/mu_gas_coag:
+!
+!    Re<1: 0.65, 3.7;  1-20: 1.24, 1.95;  20-40: 1.03, 2.07;
+!    40-80: 0.506, 1.84;  >=80: 0.25, 2.0.
+!
+!  Collision map (collision_outcome_model), with We=rhopmat*ds*u^2/sigma_liq:
+!
+!  - stretching separation above the line of Brazier-Smith et al. (Proc. R.
+!    Soc. Lond. A 326, 393, 1972) in the form of O'Rourke (1981),
+!    xi*We>=4.8*f, f=g^3-2.4*g^2+2.7*g, g=1/Delta;
+!  - bouncing above the line of Estrade et al. (Int. J. Heat Fluid Flow 20,
+!    486, 1999), We*chi*(1-xi)<Delta*(1+Delta^2)*(4*estrade_shape-12), with
+!    tau=(1-B)*(1+Delta) and chi=1-(2-tau)^2*(1+tau)/4 for tau>1,
+!    chi=tau^2*(3-tau)/4 otherwise (as printed; the two are the same
+!    polynomial); estrade_shape=3 gives no bouncing;
+!  - reflexive separation beyond the line of Ashgriz and Poo (J. Fluid Mech.
+!    221, 183, 1990), We*(Delta^6*eta1+eta2)>3*(7*(1+Delta^3)^(2/3)-
+!    4*(1+Delta^2))*Delta*(1+Delta^3)^2 where the bracket on the left is
+!    positive, eta1=2*(1-x)^2*sqrt(1-x^2)-1, eta2=2*(Delta-x)^2*
+!    sqrt(Delta^2-x^2)-Delta^3, x=B*(1+Delta)/2.
+!
+!  'water': above the stretching line the collision bounces if it is also
+!  above the bouncing line and separates otherwise; below the stretching
+!  line the droplets coalesce unless they separate reflexively (the map for
+!  water of Lain and Sommerfeld 2020). 'water-bounce': in addition bouncing
+!  wherever the collision is above the bouncing line.
+!  In the figure of Lain and Sommerfeld the bouncing line ends where it
+!  meets the stretching line, and at lower Weber numbers everything above
+!  the stretching line is stretching separation. Here such a collision
+!  counts as bouncing. Which collisions coalesce is the same; the split
+!  between nbouncepm and nstretchpm is not that of their tables.
+!
+!  19-dec-26/nils: coded
+!
+      real, intent(in) :: apj, apk, deltavjk, xi
+      integer, intent(out) :: ioutcome
+      real, dimension(11), intent(out), optional :: terms
+!
+      real :: ds, dl, delta, weber, stokes, reynolds, eta_imp, coef_a, coef_b
+      real :: bimp, tau, chi, xr, eta1, eta2
+      real :: stretch_l, stretch_r, bounce_l, bounce_r, reflex_l, reflex_r
+      logical :: lstretch, lbounce, lreflex
+!
+      ds=2*min(apj,apk)
+      dl=2*max(apj,apk)
+      delta=ds/dl
+      bimp=sqrt(xi)
+!
+!  Impact efficiency.
+!
+      stokes=0.0; reynolds=0.0; eta_imp=1.0
+      if (limpact_efficiency) then
+        stokes=rhopmat*ds**2*deltavjk/(18*mu_gas_coag*dl)
+        reynolds=rho_gas_coag*dl*deltavjk/mu_gas_coag
+        if (reynolds<1.0) then
+          coef_a=0.65; coef_b=3.7
+        elseif (reynolds<20.0) then
+          coef_a=1.24; coef_b=1.95
+        elseif (reynolds<40.0) then
+          coef_a=1.03; coef_b=2.07
+        elseif (reynolds<80.0) then
+          coef_a=0.506; coef_b=1.84
+        else
+          coef_a=0.25; coef_b=2.0
+        endif
+        eta_imp=(stokes/(stokes+coef_a))**coef_b
+      endif
+!
+!  Collision map.
+!
+      weber=0.0
+      stretch_l=0.0; stretch_r=0.0; bounce_l=0.0; bounce_r=0.0
+      reflex_l=0.0; reflex_r=0.0
+      lstretch=.false.; lbounce=.false.; lreflex=.false.
+      if (loutcome_map) then
+        weber=rhopmat*ds*deltavjk**2/sigma_liq
+!
+        stretch_l=xi*weber
+        stretch_r=4.8*((dl/ds)**3-2.4*(dl/ds)**2+2.7*(dl/ds))
+        lstretch=stretch_l>=stretch_r
+!
+        tau=(1-bimp)*(1+delta)
+        if (tau>1.0) then
+          chi=1-0.25*(2-tau)**2*(1+tau)
+        else
+          chi=0.25*tau**2*(3-tau)
+        endif
+        bounce_l=weber*chi*(1-xi)
+        bounce_r=delta*(1+delta**2)*(4*estrade_shape-12)
+        lbounce=bounce_l<bounce_r
+!
+        xr=0.5*bimp*(1+delta)
+        eta1=2*(1-xr)**2*sqrt(max(1-xr**2,0.0))-1
+        eta2=2*(delta-xr)**2*sqrt(max(delta**2-xr**2,0.0))-delta**3
+        reflex_l=weber*(delta**6*eta1+eta2)
+        reflex_r=3*(7*(1+delta**3)**(2.0/3.0)-4*(1+delta**2))*delta* &
+            (1+delta**3)**2
+        lreflex=(delta**6*eta1+eta2)>0.0 .and. reflex_l>reflex_r
+      endif
+!
+      if (limpact_efficiency .and. xi>=eta_imp) then
+        ioutcome=1
+      elseif (lstretch) then
+        if (lbounce) then
+          ioutcome=3
+        else
+          ioutcome=2
+        endif
+      elseif (lreflex) then
+        ioutcome=4
+      elseif (lbounce_below .and. lbounce) then
+        ioutcome=3
+      else
+        ioutcome=0
+      endif
+!
+      if (present(terms)) terms=(/delta,weber,stokes,reynolds,eta_imp, &
+          stretch_l,stretch_r,bounce_l,bounce_r,reflex_l,reflex_r/)
+!
+    endsubroutine droplet_collision_outcome_xi
 !***********************************************************************
     subroutine coagulation_fragmentation(fp,j,k,deltavjk,xpj,xpk,vpj,vpk)
 !
@@ -1714,6 +2000,7 @@ module Particles_coagulation
 !  Read and register diagnostic parameters.
 !
 !  28-mar-09/anders: adapted
+!  19-dec-26/nils: nmisspm, nstretchpm, nbouncepm, nreflexpm
 !
       use Diagnostics
 !
@@ -1724,6 +2011,8 @@ module Particles_coagulation
 !
       if (lreset) then
         idiag_ncoagpm=0; idiag_ncoagpartpm=0; idiag_dt1_coag_par=0
+        idiag_nmisspm=0; idiag_nstretchpm=0; idiag_nbouncepm=0
+        idiag_nreflexpm=0
         idiag_k100_100=0; idiag_k100_80=0; idiag_k100_60=0; idiag_k100_50=0
         idiag_k100_40=0; idiag_k100_30=0; idiag_k100_20=0; idiag_k100_10=0
         idiag_k80_80=0; idiag_k80_60=0; idiag_k80_50=0; idiag_k80_40=0
@@ -1742,6 +2031,10 @@ module Particles_coagulation
         call parse_name(iname,cname(iname),cform(iname), &
             'ncoagpartpm',idiag_ncoagpartpm)
         call parse_name(iname,cname(iname),cform(iname),'dt1_coag_par',idiag_dt1_coag_par)
+        call parse_name(iname,cname(iname),cform(iname),'nmisspm',idiag_nmisspm)
+        call parse_name(iname,cname(iname),cform(iname),'nstretchpm',idiag_nstretchpm)
+        call parse_name(iname,cname(iname),cform(iname),'nbouncepm',idiag_nbouncepm)
+        call parse_name(iname,cname(iname),cform(iname),'nreflexpm',idiag_nreflexpm)
         call parse_name(iname,cname(iname),cform(iname),'k100_100',idiag_k100_100)
         call parse_name(iname,cname(iname),cform(iname),'k100_80',idiag_k100_80)
         call parse_name(iname,cname(iname),cform(iname),'k100_60',idiag_k100_60)
