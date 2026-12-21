@@ -194,7 +194,7 @@ module Special
       if (lroot) call svn_id( &
            "$Id$")
 !
-      if (lslope_limited_special) then
+      if (lslope_limited_special .and. lmagnetic) then
         call register_report_aux('specaux',ispecaux,ispecauxx,ispecauxy, &
             ispecauxz,communicated=.true.)
         if (lroot) print*, 'naux=',naux,'naux_com=', naux_com, 'maux=', maux,'maux_com=', maux_com
@@ -309,7 +309,7 @@ module Special
       if (lslope_limited_special) then
         if (lroot) print*,'initialize_special: Set up half grid x12, y12, z12'
         call generate_halfgrid(x12,y12,z12)
-        f(:,:,:,ispecauxx  :ispecauxz)=0.0
+        if (lmagnetic) f(:,:,:,ispecauxx  :ispecauxz)=0.0
         if (ladd_extfield_to_charspeed) then
           call get_shared_variable('B_ext', B_ext,ierr)
           if (ierr/=0) call fatal_error('initialize_special:',&
@@ -335,9 +335,9 @@ module Special
             enddo
           enddo
         endif
+        call initiate_isendrcv_bdry(f,ispecauxx,ispecauxz)
+        call finalize_isendrcv_bdry(f,ispecauxx,ispecauxz)
       endif
-      call initiate_isendrcv_bdry(f,ispecauxx,ispecauxz)
-      call finalize_isendrcv_bdry(f,ispecauxx,ispecauxz)
 !
       if (ivid_rtv/=0) &
         call alloc_slice_buffers(rtv_xy,rtv_xz,rtv_yz,rtv_xy2,rtv_xy3,rtv_xy4,rtv_xz2,rtv_r)
