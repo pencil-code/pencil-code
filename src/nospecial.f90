@@ -715,6 +715,22 @@ module Special
 !
     endsubroutine special_insert_particles
 !***********************************************************************
+    subroutine special_particles_insert_rate(rate_runin,rate)
+!
+!  Insertion rate for initxxp='special': a special module may set rate
+!  (parcels per unit time; particles_insert_rate must then be unset in run.in);
+!  left untouched, particles_insert_rate of run.in (rate_runin) is used.
+!
+!  18-dec-26/nils: coded
+!
+      real, intent(in) :: rate_runin
+      real, intent(inout) :: rate
+!
+      call keep_compiler_quiet(rate_runin)
+      call keep_compiler_quiet(rate)
+!
+    endsubroutine special_particles_insert_rate
+!***********************************************************************
     subroutine set_init_parameters(Ntot,dsize,init_distr,init_distr2)
 !
 !  Possibility to modify the f and df after df is updated.
@@ -819,6 +835,7 @@ module Special
       procedure(iface_special_particles_bfre_bdary), pointer :: p15
       procedure(iface_special_particles_after_dtsub), pointer :: p16
       procedure(iface_special_insert_particles), pointer :: p27
+      procedure(iface_special_particles_insert_rate), pointer :: p28
       procedure(iface_special_boundary), pointer :: p17
       procedure(iface_special_boundconds), pointer :: p18
       procedure(iface_special_after_timestep), pointer :: p19
@@ -856,6 +873,7 @@ module Special
       p15 => special_particles_bfre_bdary
       p16 => special_particles_after_dtsub
       p27 => special_insert_particles
+      p28 => special_particles_insert_rate
       p17 => special_before_boundary
       p17 => special_before_boundary_diagnostics
       p17 => special_before_boundary_shared

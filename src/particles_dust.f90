@@ -2239,7 +2239,7 @@ module Particles
       use General, only: random_number_wrapper, normal_deviate
       use Particles_diagnos_state, only: insert_particles_diagnos_state
       use Mpicomm, only: mpireduce_sum_int
-      use Special, only: special_insert_particles
+      use Special, only: special_insert_particles, special_particles_insert_rate
       use Particles_number, only: set_particle_number
 !
       real, dimension(mx,my,mz,mfarray) :: f
@@ -2252,6 +2252,7 @@ module Particles
       real :: xx0, yy0, r2, r, tmp
       integer :: j, k, n_insert, npar_loc_old, iii
       integer (kind=8) :: particles_insert_rate_tmp
+      real :: insert_rate, insert_rate_special
       real, pointer :: gravr
 !
 ! Insertion of particles is stopped when maximum number of particles is reached,
@@ -2263,10 +2264,25 @@ module Particles
 ! npar_loc + n_insert < mpar_loc
 ! so that a processor can not exceed its maximum number of particles.
 !
+!  For initxxp='special' the special module may provide the insertion rate;
+!  particles_insert_rate must then not be set as well.
+!
+      insert_rate = particles_insert_rate
+      if (any(initxxp == 'special')) then
+        insert_rate_special = -1.0
+        call special_particles_insert_rate(particles_insert_rate,insert_rate_special)
+        if (insert_rate_special >= 0.0) then
+          if (particles_insert_rate /= 0.0) call fatal_error('insert_particles', &
+              'particles_insert_rate is set in run.in, but the special module provides '// &
+              'the insertion rate; remove particles_insert_rate from run.in')
+          insert_rate = insert_rate_special
+        endif
+      endif
+!
       if (t >= tstart_insert_particles+particles_insert_ramp_time) then
-        particles_insert_rate_tmp = particles_insert_rate
+        particles_insert_rate_tmp = insert_rate
       else
-        particles_insert_rate_tmp = int(real(particles_insert_rate) &
+        particles_insert_rate_tmp = int(real(insert_rate) &
             *(t-tstart_insert_particles)/particles_insert_ramp_time)
       endif
       call mpireduce_sum_int(npar_loc,npar_total)

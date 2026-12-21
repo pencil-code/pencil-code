@@ -39,6 +39,7 @@
   public :: special_after_timestep
   public :: special_particles_bfre_bdary
   public :: special_insert_particles
+  public :: special_particles_insert_rate
   public :: special_particles_after_dtsub
   
   public :: set_init_parameters
