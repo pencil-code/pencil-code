@@ -3267,6 +3267,7 @@ module Radiation
     call copy_addr(tau_hybrid_max,p_par(86))
     call copy_addr(z_hybrid,p_par(87))
 
+    call copy_addr(w_hybrid,p_par(88))
     endsubroutine pushpars2c
 !***********************************************************************
 endmodule Radiation
