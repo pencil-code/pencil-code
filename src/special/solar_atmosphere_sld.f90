@@ -112,7 +112,7 @@ module Special
       lemerg_profx,lheatcond_cutoff,nwave,w_ff,z_ff,lset_boundary_emf,uu_tau1_quench, &
       lset_hotplate_lnTT,lnTT_hotplate_tau,lconv_vel_set_to_zero,ldispersion_acoustic, &
       lnrho_max,zt_cutoff,zt_width,llimit_boundary_uz,uzthresh, Tcutoff, DTcutoff, &
-      lset_limit_lnTT,lnTT_limit_tau, TTlim, ladd_extfield_to_charspeed
+      lset_limit_lnTT,lnTT_limit_tau, TTlim, ladd_extfield_to_charspeed, nlf
 !
   integer :: idiag_dtvel=0     ! DIAG_DOC: Velocity driver time step
   integer :: idiag_dtnewt=0    ! DIAG_DOC: Radiative cooling time step
