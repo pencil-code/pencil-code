@@ -849,6 +849,7 @@ module Special
         lpenc_requested(i_TT1) = .true.
         lpenc_requested(i_cp1) = .true.
         lpenc_requested(i_cv1) = .true.
+        lpenc_requested(i_cs2) = .true. ! Needed by charateristic speed
       endif
 !
     endsubroutine pencil_criteria_special
@@ -1507,7 +1508,7 @@ module Special
 
       if (lset_hotplate_lnTT .and. lcartesian_coords) then
           border_width=border_frac_z(2)*Lxyz(3)/2
-          uborder=xyz1(3)-1.1*border_width
+          uborder=max(xyz1(3)-1.1*border_width, zt_cutoff)
         call get_shared_variable('TTtop',TTtop,ierr)
         if (ierr/=0) call fatal_error('special_after_timestep:',&
              'failed to get TTtop from eos_temperature_ionization')
@@ -4373,7 +4374,7 @@ module Special
             bbx = bbx - fac * &
                 ( 45.0*(f(l1:l2,m1:m2,irefz+1,iay)-f(l1:l2,m1:m2,irefz-1,iay)) &
                 -  9.0*(f(l1:l2,m1:m2,irefz+2,iay)-f(l1:l2,m1:m2,irefz-2,iay)) &
-                +      (f(l1:l2,m1:m2,irefz+3,iay)-f(l1:l2,m1:m2,irefz-2,iay)) )
+                +      (f(l1:l2,m1:m2,irefz+3,iay)-f(l1:l2,m1:m2,irefz-3,iay)) )
             bby = bby + fac * &
                 ( 45.0*(f(l1:l2,m1:m2,irefz+1,iax)-f(l1:l2,m1:m2,irefz-1,iax)) &
                 -  9.0*(f(l1:l2,m1:m2,irefz+2,iax)-f(l1:l2,m1:m2,irefz-2,iax)) &
@@ -4640,7 +4641,7 @@ module Special
       real, dimension (nx) :: fim1,fip1,rfac,q1
       real :: alpha=1.25
       type (pencil_case), intent(in) :: p
-      integer :: j,k
+      integer :: j,k,ix
       real, dimension (nx), optional, intent(out) :: heat
       logical :: lvar_nolog
 !
