@@ -4663,31 +4663,6 @@ module Special
 !
         call slope_lim_lin_interpol(f,j,fim12_l,fim12_r,fip12_l,fip12_r,&
                                    fim1,fip1,k,lvar_nolog)      
-! DEBUG
-        if (.not. all(ieee_is_finite(fim12_l))) then
-          print *, 'NaN in fim12_l at variable', j
-          print *, 'iproc,it,m,n=',iproc,it,m,n
-          stop
-        endif
-
-        if (.not. all(ieee_is_finite(fim12_r))) then
-          print *, 'NaN in fim12_r at variable', j
-          print *, 'iproc,it,m,n=',iproc,it,m,n
-          stop
-        endif
-
-        if (.not. all(ieee_is_finite(fip12_l))) then
-          print *, 'NaN in fip12_l at variable', j
-          print *, 'iproc,it,m,n=',iproc,it,m,n
-          stop
-        endif
-
-        if (.not. all(ieee_is_finite(fip12_r))) then
-          print *, 'NaN in fip12_r at variable', j
-          print *, 'iproc,it,m,n=',iproc,it,m,n
-          stop
-        endif
-! DEBUG
         call characteristic_speed(f,p,cmax_im12,cmax_ip12,k)
         do ix=1,nx
           if (lvar_nolog) then
@@ -4711,33 +4686,6 @@ module Special
           q1(ix)=(min1(1.0,alpha*rfac(ix)))**nlf
         enddo
         flux_ip12(:,k)=0.5*cmax_ip12(:,k)*q1*(fip12_r-fip12_l)
-      enddo
-!
-! Now calculate the 2nd order divergence
-!
-      if (lspherical_coords) then
-        div_flux=0.0
-        div_flux=div_flux+(x12(l1:l2)**2*flux_ip12(:,1)-x12(l1-1:l2-1)**2*flux_im12(:,1))&
-                 /(x(l1:l2)**2*(x12(l1:l2)-x12(l1-1:l2-1))) &
-        +(sin(y(m)+0.5*dy)*flux_ip12(:,2)-&
-                sin(y(m)-0.5*dy)*flux_im12(:,2))/(x(l1:l2)*sin(y(m))*dy) &
-            +(flux_ip12(:,3)-flux_im12(:,3))/(x(l1:l2)*sin(y(m))*dz)
-      else if (lcartesian_coords) then
-        div_flux=0.0
-        if (nygrid == 1) then
-          div_flux=div_flux+(flux_ip12(:,1)-flux_im12(:,1))&
-                   /(x12(l1:l2)-x12(l1-1:l2-1)) &
-              +(flux_ip12(:,3)-flux_im12(:,3))/(z12(n)-z12(n-1))
-        else
-          div_flux=div_flux+(flux_ip12(:,1)-flux_im12(:,1))&
-                   /(x12(l1:l2)-x12(l1-1:l2-1)) &
-          +(flux_ip12(:,2)-flux_im12(:,2))/(y12(m)-y12(m-1)) &
-            +(flux_ip12(:,3)-flux_im12(:,3))/(z12(n)-z12(n-1))
-        endif
-       else
-         call fatal_error('solar_corona:div_diff_flux','Not coded for cylindrical')
-       endif
-
 !   Calculating heating
 !
         if (present(heat)) then
@@ -4798,7 +4746,33 @@ module Special
                                           /(z(n+1)-z(n))
               endif
         endif
+      enddo
 !
+!
+!
+      if (lspherical_coords) then
+        div_flux=0.0
+        div_flux=div_flux+(x12(l1:l2)**2*flux_ip12(:,1)-x12(l1-1:l2-1)**2*flux_im12(:,1))&
+                 /(x(l1:l2)**2*(x12(l1:l2)-x12(l1-1:l2-1))) &
+        +(sin(y(m)+0.5*dy)*flux_ip12(:,2)-&
+                sin(y(m)-0.5*dy)*flux_im12(:,2))/(x(l1:l2)*sin(y(m))*dy) &
+            +(flux_ip12(:,3)-flux_im12(:,3))/(x(l1:l2)*sin(y(m))*dz)
+      else if (lcartesian_coords) then
+        div_flux=0.0
+        if (nygrid == 1) then
+          div_flux=div_flux+(flux_ip12(:,1)-flux_im12(:,1))&
+                   /(x12(l1:l2)-x12(l1-1:l2-1)) &
+              +(flux_ip12(:,3)-flux_im12(:,3))/(z12(n)-z12(n-1))
+        else
+          div_flux=div_flux+(flux_ip12(:,1)-flux_im12(:,1))&
+                   /(x12(l1:l2)-x12(l1-1:l2-1)) &
+          +(flux_ip12(:,2)-flux_im12(:,2))/(y12(m)-y12(m-1)) &
+            +(flux_ip12(:,3)-flux_im12(:,3))/(z12(n)-z12(n-1))
+        endif
+       else
+         call fatal_error('solar_corona:div_diff_flux','Not coded for cylindrical')
+       endif
+
 !
     endsubroutine div_diff_flux
 !*******************************************************************************
