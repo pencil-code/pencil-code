@@ -4975,8 +4975,8 @@ module Special
             cmax_im12(:,1)=sqrt(b1_xtmp(0:nx-1)**2+b2_xtmp(0:nx-1)**2+b3_xtmp(0:nx-1)**2)/sqrt(mu0*rho_xtmp(0:nx-1))+sqrt(p%cs2)
             cmax_ip12(:,1)=sqrt(b1_xtmp(1:nx)**2+b2_xtmp(1:nx)**2+b3_xtmp(1:nx)**2)/sqrt(mu0*rho_xtmp(1:nx))+sqrt(p%cs2)
           else
-            cmax_im12(:,1)=sqrt(p%cs2)
-            cmax_ip12(:,1)=sqrt(p%cs2)
+            cmax_im12(:,1)=sqrt(p%cs2)+0.5*(abs(f(l1-1:l2-1,m,n,iux))+abs(f(l1:l2,m,n,iux)))
+            cmax_ip12(:,1)=sqrt(p%cs2)+0.5*(abs(f(l1:l2,m,n,iux))+abs(f(l1+1:l2+1,m,n,iux)))            
           endif
         case(2)
           ! y-component
@@ -4989,9 +4989,9 @@ module Special
             else
               rho_tmp=0.5*(exp(f(l1:l2,m-1,n,ilnrho))+exp(f(l1:l2,m,n,ilnrho)))
             endif
-            cmax_im12(:,2)=sqrt(b1_tmp**2+b2_tmp**2+b3_tmp**2)/sqrt(mu0*rho_tmp)+sqrt(p%cs2)
+              cmax_im12(:,2)=sqrt(b1_tmp**2+b2_tmp**2+b3_tmp**2)/sqrt(mu0*rho_tmp)+sqrt(p%cs2)
             else
-            cmax_im12(:,2)=sqrt(p%cs2)
+              cmax_im12(:,2)=sqrt(p%cs2)+0.5*(abs(f(l1:l2,m-1,n,iuy))+abs(f(l1:l2,m,n,iuy)))
             endif
           if (lmagnetic) then
             b1_tmp=0.5*(f(l1:l2,m,n,ispecauxx)+f(l1:l2,m+1,n,ispecauxx))
@@ -5004,7 +5004,7 @@ module Special
             endif
             cmax_ip12(:,2)=sqrt(b1_tmp**2+b2_tmp**2+b3_tmp**2)/sqrt(mu0*rho_tmp)+sqrt(p%cs2)
           else
-            cmax_ip12(:,2)=sqrt(p%cs2)
+            cmax_ip12(:,2)=sqrt(p%cs2)+0.5*(abs(f(l1:l2,m,n,iuy))+abs(f(l1:l2,m+1,n,iuy)))        
           endif
         case(3)
           ! z-component
@@ -5028,7 +5028,8 @@ module Special
             endif
             cmax_ip12(:,3)=sqrt(b1_tmp**2+b2_tmp**2+b3_tmp**2)/sqrt(mu0*rho_tmp)+sqrt(p%cs2)
           else
-            cmax_ip12(:,3)=sqrt(p%cs2)
+            cmax_ip12(:,3)=sqrt(p%cs2)+0.5*(abs(f(l1:l2,m,n,iuz))+abs(f(l1:l2,m,n+1,iuz)))            
+            cmax_im12(:,3)=sqrt(p%cs2)+0.5*(abs(f(l1:l2,m,n-1,iuz))+abs(f(l1:l2,m,n,iuz)))            
           endif
         endselect
     endsubroutine characteristic_speed
