@@ -3375,14 +3375,12 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !  15-oct-26/TP: coded
 !
 !
-      real, contiguous, dimension(:,:,:,:) :: f
-      real, dimension (:,:,:,:) :: g
-      integer :: k
+      real, contiguous, dimension(:,:,:,:), intent(in) :: f
+      integer, intent(in) :: k
+      real, dimension (:,:,:,:), intent(out) :: g
 !
-      intent(in) :: f,k
-      intent(out) :: g
-
       integer :: k_i
+!
       do k_i=1,size(g,2)
         call g2ij_scal(f,k-1+k_i,g(:,k_i,:,:))
       enddo
