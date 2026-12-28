@@ -98,8 +98,8 @@ module Radiation
   real :: ampl_Isurf=0.0, radius_Isurf=0.0
   real :: lnTT_table0=0.0, dlnTT_table=0.0, kapparho_floor=0.0
   real :: TT_bump=0.0, sigma_bump=1.0, ampl_bump=0.0
-  real :: z_cutoff=impossible,cool_wid=impossible, qrad_max=0.0,  &
-          kappa_ceiling=max_real
+  real, target :: z_cutoff=impossible,cool_wid=impossible
+  real :: qrad_max=0.0, kappa_ceiling=max_real
   real :: Qderfact, Qfact, Q2fact
   real :: Tcutoff=1.0e4, DTcutoff=2.0
   real :: tau_hybrid_min=1.0
