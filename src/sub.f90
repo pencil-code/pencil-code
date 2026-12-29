@@ -3375,14 +3375,23 @@ subroutine dot_mn_sv_pencil(a,b,c)
 !  15-oct-26/TP: coded
 !
 !
+      use Deriv, only: der2,derij
+
       real, contiguous, dimension(:,:,:,:), intent(in) :: f
       integer, intent(in) :: k
-      real, dimension (:,:,:,:), intent(out) :: g
+      integer :: i,j
+      real, contiguous ,dimension (:,:,:,:), intent(out) :: g
+      real, dimension (nx) :: tmp
 !
       integer :: k_i
 !
       do k_i=1,size(g,2)
-        call g2ij_scal(f,k-1+k_i,g(:,k_i,:,:))
+        do j=1,3
+          call der2 (f,k-1+k_i,tmp,j); g(:,k_i,j,j)=tmp
+          do i=j+1,3
+            call derij(f,k-1+k_i,tmp,i,j); g(:,k_i,i,j)=tmp; g(:,k_i,j,i)=tmp
+          enddo
+        enddo
       enddo
 !
     endsubroutine g2ij_vec
