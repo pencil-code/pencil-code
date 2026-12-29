@@ -55,7 +55,7 @@ module Pencil_check
       real, dimension (nx) :: dt1_max_ref
       real, dimension (mvar) :: df_scale, df_scale_loc, df_dev
       real :: dt1_scale
-      integer :: i,j,k,penc,iv,nite,k_fail,k_fail_allproc
+      integer :: i,k,penc,iv,nite,k_fail,k_fail_allproc
       integer, dimension (mseed) :: iseed_org
       logical, dimension (mfarray) :: lfound_nan
       logical, dimension (mfarray) :: lfound_nan_loc
