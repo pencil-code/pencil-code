@@ -187,7 +187,7 @@ module Special
 !
       real, contiguous, dimension(:,:,:,:) :: f
 !
-      integer :: i, imin, nfound
+      integer :: i, imin
       real, dimension(3) :: e
 !
       if (.not.lcartesian_coords) call fatal_error('initialize_special', &
@@ -250,8 +250,11 @@ module Special
       real, dimension(mx,6) :: g, Kij, gt, At
       real, dimension(mx,3) :: Gam
       real, dimension(mx) :: alp, chi, Kh
-      real, dimension(mx,my,mz) :: noise
+      real, allocatable, dimension(:,:,:) :: noise
       integer :: mm, nn, i
+
+
+      allocate(noise(mx,my,mz))
 !
       do nn=1,mz; do mm=1,my
         call exact_adm(x,y(mm),z(nn),real(0.),g,Kij,alp,Gam)
@@ -869,7 +872,7 @@ module Special
       real, contiguous, dimension(:,:,:,:) :: df
       type(pencil_case), intent(in) :: p
 
-      real, dimension(nx) :: EE, rhs, tmp
+      real, dimension(nx) :: rhs
       integer :: i, j, k
 !
       do i=1,3
@@ -909,8 +912,7 @@ module Special
       real, dimension(nx) :: rhs
 !
       real, dimension(nx,3) :: Su
-      real, dimension(nx) :: tmp,divFgrE
-      integer :: i, j, k
+      integer :: j, k
 !
       call raise_index(p%gr_gamu,f(l1:l2,m,n,iux:iuz),Su)
 !
