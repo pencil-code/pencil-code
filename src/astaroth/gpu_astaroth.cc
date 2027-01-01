@@ -96,6 +96,7 @@ const bool performance_logs = false;
   #define chi_hyper3 chi_hyper3__mod__energy
 
   #define lmorton_curve lmorton_curve__mod__cdata
+  #define lprocz_slowest lprocz_slowest__mod__cdata
   #define ltest_bcs     ltest_bcs__mod__gpu
   #define num_substeps  num_substeps__mod__cdata
   #define ldt ldt__mod__cdata
@@ -530,7 +531,10 @@ void setupConfig(AcMeshInfo& config)
   PCLoad(config, AC_skip_single_gpu_optim, true);
 
   PCLoad(config,AC_decompose_strategy,AC_DECOMPOSE_STRATEGY_EXTERNAL);
-  PCLoad(config,AC_proc_mapping_strategy,lmorton_curve ? AC_PROC_MAPPING_STRATEGY_MORTON : AC_PROC_MAPPING_STRATEGY_LINEAR);
+  //Has to match find_proc in general.f90: lprocz_slowest=T is x fastest, then y, then z; lprocz_slowest=F is x, then z, then y
+  PCLoad(config,AC_proc_mapping_strategy,lmorton_curve  ? AC_PROC_MAPPING_STRATEGY_MORTON :
+                                         lprocz_slowest ? AC_PROC_MAPPING_STRATEGY_LINEAR :
+                                                          AC_PROC_MAPPING_STRATEGY_LINEAR_Y_SLOWEST);
 
   PCLoad(config, AC_include_3d_halo_corners, ltraining);
   PCLoad(config,AC_MPI_comm_strategy,AC_MPI_COMM_STRATEGY_DUP_USER);
