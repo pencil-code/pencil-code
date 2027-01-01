@@ -535,6 +535,7 @@ contains
     call copy_addr(cdtv21,p_par(1467))    ! real dconst
     call copy_addr(cdtv31,p_par(1468))    ! real dconst
     call copy_addr(cdtsrc1,p_par(1469))   ! real dconst
+    call copy_addr(lprocz_slowest,p_par(1470)) ! bool
     call copy_addr(mxhalo,p_par(1471))    ! int (2)
   endsubroutine pushpars2c
 !***********************************************************************
