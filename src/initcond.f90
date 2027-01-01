@@ -27,7 +27,7 @@ module Initcond
   public :: sph_constb,tanh_hyperbola,sech2x,coalesce_tubes,coalesce_tubes_not_smooth,coalesce_tubes_chi,coalesce_tubes_pe
   public :: gaunoise, gaunoise_lnrho, posnoise, posnoise_rel
   public :: gaunoise_rprof, gaunoise_nolog
-  public :: gaussian, gaussian3d, gaussianpos
+  public :: gaussian, gaussian3d, gaussianpos, gaussian_blob
   public :: ABC_field, beltrami, bessel_x, bessel_az_x
   public :: beltramik_general, beltrami_general, beltrami_complex
   public :: beltrami_old, bhyperz, bihelical
@@ -90,6 +90,10 @@ module Initcond
   interface gaunoise_rprof      ! Overload the `gaunoise_rprof' function
     module procedure gaunoise_rprof_vect
     module procedure gaunoise_rprof_scal
+  endinterface
+!  
+  interface gaussian_blob
+    module procedure gaussian_blob_vec
   endinterface
 !
   character(LEN=labellen) :: wave_fmt1='(1x,a,e9.2,3f8.2)'
@@ -8993,5 +8997,42 @@ module Initcond
       close(19)
 !
     endsubroutine read_outside_vec_array
+!***********************************************************************
+    subroutine gaussian_blob_vec(ampl,width,dir,pos,f)
+!
+!  Adds ampl*dir*exp(-|X-pos|^2/(2*width^2)) to a vector, where dir is a weight for each independent direction.
+!  Converted to the spherical components in spherical coordinates.
+!
+!  04-dec-26/TP: coded
+!
+      real, intent(in) :: ampl, width
+      real, dimension(3), intent(in) :: dir, pos
+      real, contiguous, dimension(:,:,:,:) :: f
+!
+      real, dimension(nx) :: xc, yc, zc, prof
+      real :: sth, cth, sph, cph
+!
+      if (.not.(lcartesian_coords.or.lspherical_coords)) call fatal_error('gaussian_blob_cart', &
+          'only for Cartesian or spherical coordinates')
+      do n=n1,n2; do m=m1,m2
+        if (lspherical_coords) then
+          sth=sin(y(m)); cth=cos(y(m)); sph=sin(z(n)); cph=cos(z(n))
+          xc=x(l1:l2)*sth*cph; yc=x(l1:l2)*sth*sph; zc=x(l1:l2)*cth
+        else
+          xc=x(l1:l2); yc=y(m); zc=z(n)
+        endif
+        prof=ampl*exp(-((xc-pos(1))**2+(yc-pos(2))**2+(zc-pos(3))**2)/(2.*width**2))
+        if (lspherical_coords) then
+          f(l1:l2,m,n,iax)=f(l1:l2,m,n,iax)+prof*(dir(1)*sth*cph+dir(2)*sth*sph+dir(3)*cth)
+          f(l1:l2,m,n,iay)=f(l1:l2,m,n,iay)+prof*(dir(1)*cth*cph+dir(2)*cth*sph-dir(3)*sth)
+          f(l1:l2,m,n,iaz)=f(l1:l2,m,n,iaz)+prof*(-dir(1)*sph+dir(2)*cph)
+        else
+          f(l1:l2,m,n,iax)=f(l1:l2,m,n,iax)+prof*dir(1)
+          f(l1:l2,m,n,iay)=f(l1:l2,m,n,iay)+prof*dir(2)
+          f(l1:l2,m,n,iaz)=f(l1:l2,m,n,iaz)+prof*dir(3)
+        endif
+      enddo; enddo
+!
+    endsubroutine gaussian_blob_vec
 !***********************************************************************
 endmodule Initcond

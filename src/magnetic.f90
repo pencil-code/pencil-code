@@ -2347,6 +2347,8 @@ module Magnetic
         case ('random_isotropic_shell')
           call random_isotropic_shell(f,iax,amplaa(j),z1_aa,z2_aa)
         case ('gaussian-noise'); call gaunoise(amplaa(j),f,iax,iaz)
+        case ('gaussian-blob')
+          call gaussian_blob(amplaa(j),widthaa(1),real(coefaa),(/center1_x,center1_y,center1_z/),f,iaa)
         case ('gaussian-noise-z'); call gaunoise(amplaa(j),f,iaz,iaz)
         case ('gaussian-noise-rprof')
           call gaunoise_rprof(amplaa(j),f,iax,iaz,rnoise_int,rnoise_ext)
@@ -6258,7 +6260,7 @@ module Magnetic
           endif
         enddo
         if (lentropy) then
-          ssmax = max(ssmax,abs(df(l1:l2,m,n,iss))*p%cv1/cdts)
+          ssmax = max(ssmax,abs(df(l1:l2,m,n,iss))*p%cv1*cdts1)
           dt1_max=max(dt1_max,ssmax)
         endif
       endif
@@ -6320,14 +6322,6 @@ module Magnetic
           diffus_eta3 = diffus_eta3 * sum(dline_1,2)      !MR: Why 1/dx + 1/dy + 1/dz ?
         else
           diffus_eta3 = diffus_eta3*dxyz_6
-        endif
-!
-        if (lpole(2) .and. lcoarse) then
-
-          diffus_eta =diffus_eta *nphis2(m)            !/nphi**2
-          diffus_eta2=diffus_eta2*nphis2(m)**2         !/nphi**4
-!
-          if (.not.(ldynamical_diffusion .and. lresi_hyper3_mesh)) diffus_eta3 = diffus_eta3*nphis2(m)**3
         endif
 !
         if (headtt.or.ldebug) then
