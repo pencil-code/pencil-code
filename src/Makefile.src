@@ -3278,7 +3278,7 @@ $(DSL_WORKDIR)/boundconds.h: cparam.inc
 	rm -f astaroth/DSL/local/boundconds.h
 	mkdir -p astaroth/DSL/local
 	touch astaroth/DSL/local/boundconds.h
-	@scripts/bc2ast 1> astaroth/DSL/local/boundconds.h
+	@scripts/bc2ast 1> astaroth/DSL/local/boundconds.h || { rm -f astaroth/DSL/local/boundconds.h; exit 1; }
 
 $(LIBGPU): $(CUDA_INCDIR)/PC_moduleflags.h $(CUDA_MAKEDIR)/Makefile.vendor FORCE_GPU_MAKE $(DSL_WORKDIR)/boundconds.h $(COALA_OBJ)
 	@echo "Building Astaroth and interface libraries - see src/astaroth/ac_build.log!"
