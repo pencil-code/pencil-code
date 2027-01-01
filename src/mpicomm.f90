@@ -369,6 +369,7 @@ module Mpicomm
       use General, only: itoa, find_proc, find_proc_coords
 
       integer :: nprocs_penc, nprocs_foreign
+      integer :: irank, px, py, pz
 
       if (lroot) print *, 'initialize_mpicomm: enabled MPI'
       if (tag_foreign>0) lforeign=.true.
@@ -442,6 +443,26 @@ module Mpicomm
 !  x is fastest direction, z slowest (this is the default)
 !
       call find_proc_coords(iproc,ipx,ipy,ipz)
+!
+!  The Morton (Z-order) mapping is a bijection between the ranks 0..ncpus-1 and the
+!  processor grid only if nprocx, nprocy, nprocz match the Morton decomposition of ncpus
+!  (e.g. 1x1x2, 1x2x2, 2x2x2, ...). Check it once, so that a wrong layout stops here
+!  instead of sending messages to non-existing ranks.
+!
+      if (lmorton_curve) then
+        do irank=0,ncpus-1
+          call find_proc_coords(irank,px,py,pz)
+          if (px<0 .or. px>=nprocx .or. py<0 .or. py>=nprocy .or. pz<0 .or. pz>=nprocz) then
+            if (lroot) print*, 'initialize_mpicomm: rank ',irank,' maps to processor coordinates ', &
+                               px,py,pz,' outside of nprocx,nprocy,nprocz= ',nprocx,nprocy,nprocz
+            call stop_it('initialize_mpicomm: processor layout incompatible with lmorton_curve=T')
+          endif
+          if (find_proc(px,py,pz)/=irank) then
+            if (lroot) print*, 'initialize_mpicomm: Morton mapping is not invertible for rank ',irank
+            call stop_it('initialize_mpicomm: processor layout incompatible with lmorton_curve=T')
+          endif
+        enddo
+      endif
       !if (lprocz_slowest) then
       !  ipx = modulo(iproc, nprocx)
       !  ipy = modulo(iproc/nprocx, nprocy)
