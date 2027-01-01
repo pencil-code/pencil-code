@@ -34,7 +34,7 @@ module Grid
   public :: grid_bound_data
   public :: set_coorsys_dimmask
   public :: construct_serial_arrays
-  public :: coarsegrid_interp
+  public :: coarsegrid_interp, coarse_row_nphi
 !
   public :: find_star
   public :: calc_bound_coeffs
@@ -1512,6 +1512,20 @@ module Grid
         if (mexts_n(1)<=mexts_n(2)) mexts=mexts_n
         if (mexts_s(1)<=mexts_s(2)) mexts=mexts_s
       endif
+!
+!  mxhalo: local range of the rows whose mixed y-z derivatives reach coarsened rows (also as y ghost rows),
+!  i.e., the coarsened rows and nghost rows on either side; for them coarse_xhalo is set (boundcond:
+!  coarse_cross_halo). May be non-empty on processors without coarsened rows.
+!
+      mxhalo=(/0,-1/)
+      if (lcoarse) then
+        mexts_n=(/m1,min(m2,coarse_local_m(ncoarse_rows+nghost))/)
+        mexts_s=(/max(m1,coarse_local_m(nygrid-ncoarse_rows+1-nghost)),m2/)
+        if (mexts_n(1)<=mexts_n(2).and.mexts_s(1)<=mexts_s(2)) call fatal_error('initialize_grid', &
+            'rows next to the coarsened rows of both poles on one processor: reduce ncoarse or increase nprocy')
+        if (mexts_n(1)<=mexts_n(2)) mxhalo=mexts_n
+        if (mexts_s(1)<=mexts_s(2)) mxhalo=mexts_s
+      endif
 
       if (lcoarse.and.mexts(1)<=mexts(2)) then
 
@@ -1582,6 +1596,13 @@ module Grid
         lcoarse=.false.    ! now processor-dependent!
         mexts=(/0,-1/)     ! empty loops over the coarsened rows
       endif
+!
+!  GPU tables for the uncoarsened rows next to coarsened ones (also on processors without coarsened rows).
+!
+      if (mxhalo(1)<=mxhalo(2)) call coarse_gpu_tables_neighbors
+      if (lgpu.and.ncoarse>1.and.nprocz>1.and.lroot) call warning('initialize_grid', &
+          'GPU with grid coarsening and nprocz>1: mixed theta-phi derivatives (deryz) in and next to the '// &
+          'coarsened rows are inaccurate within nghost coarse-grid points of the z boundaries')
 !
 !  Print the value for which output is being produced.
 !  (Have so far only bothered about single processor output.)
@@ -1701,6 +1722,28 @@ module Grid
 
     endfunction coarse_local_m
 !***********************************************************************
+    integer function coarse_row_nphi(mm)
+!
+!  Coarsening factor of the local row mm, also for the y ghost rows (1 if not coarsened); beyond
+!  a pole, the ghost row 1-k (in global theta index) mirrors row k.
+!
+      integer, intent(in) :: mm
+      integer :: iyglob, k
+!
+      coarse_row_nphi=1
+      if (ncoarse<=1) return
+      iyglob=ipy*ny+mm-m1+1
+      if (iyglob<1) then
+        k=1-iyglob
+      elseif (iyglob>nygrid) then
+        k=iyglob-nygrid
+      else
+        k=min(iyglob,nygrid-iyglob+1)
+      endif
+      coarse_row_nphi=coarse_nphi(k)
+!
+    endfunction coarse_row_nphi
+!***********************************************************************
     integer function coarse_pole_distance(mm)
 !
 !  Distance (in rows, 1 for the row next to the pole) of the local row mm from the nearer pole.
@@ -1727,6 +1770,11 @@ module Grid
       iv1=ioptest(ivar1,1)
       iv2=ioptest(ivar2,size(f,4))
 
+!
+!  Also in the x ghost zones, which are set before (boundconds_x precedes the communication):
+!  otherwise they would hold, at the points not belonging to the coarse grid, values computed
+!  from the previous update, which the mixed x-y derivatives of the neighboring rows read.
+!
       do mm=mexts(1),mexts(2)
 
         do nn=n1,n2
@@ -1735,7 +1783,7 @@ module Grid
 !  Interpolation neighbors and weights (should be precalculated):
 !
             call coarse_interp_stencil(mm,nn,neighs,ws)
-            do ll=l1,l2
+            do ll=1,mx
               do iv=iv1,iv2
                 f(ll,mm,nn,iv) = sum(ws*f(ll,mm,neighs,iv))
 !if (ll==0.and.iv==5) then
@@ -1842,6 +1890,27 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
       enddo
 
     endsubroutine coarse_gpu_tables
+!***********************************************************************
+    subroutine coarse_gpu_tables_neighbors
+!
+!  coarse_zinds for the uncoarsened rows in mxhalo (within nghost rows of coarsened ones), used by the
+!  mixed y-z derivatives on the GPU also in the rows m+-j: for nprocz=1 the plain z neighbors periodically
+!  remapped into the interior (where the coarsened rows m+-j hold the values at these z positions, unlike
+!  in their z ghost zones), otherwise left as they are (see AC_COARSE_Z_CROSS_ROW in Astaroth).
+!
+      integer :: mm,nn,k
+!
+      if (nprocz/=1) return
+      do mm=mxhalo(1),mxhalo(2)
+        if (lcoarse.and.mm>=mexts(1).and.mm<=mexts(2)) cycle
+        do nn=n1,n2
+          do k=-nghost,nghost
+            coarse_zinds(nghost+1+k,mm,nn-nghost)=n1+modulo(nn+k-n1,nz)
+          enddo
+        enddo
+      enddo
+!
+    endsubroutine coarse_gpu_tables_neighbors
 !***********************************************************************
 !TP: on comment since not used (to suppress compiler warnings)
 !    subroutine quintic_interp(nn,a,ninds,dc)

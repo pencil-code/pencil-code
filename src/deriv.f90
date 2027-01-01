@@ -1389,6 +1389,8 @@ module Deriv
       intent(out) :: df
 !
       real :: facs
+      integer :: ii,jj
+      real, dimension(3), parameter :: dcoef6=(/45.,-9.,1./), dcoef6b=(/270.,-27.,2./)
 !
 ! crash if this is called with i=j
 !
@@ -1397,7 +1399,11 @@ module Deriv
 !debug      if (loptimise_ders) der_call_count(k,icount_derij,i,j) = & !DERCOUNT
 !debug                          der_call_count(k,icount_derij,i,j) + 1 !DERCOUNT
 !
-      if (lbidiagonal_derij .and. .not.lcoarse_mn) then
+!
+!  In the coarsened rows (lcoarse_mn) only the mixed derivatives involving z need the coarse
+!  stencils of the non-bidiagonal branch; x-y stays bidiagonal (as in deriv_12th.f90 and on the GPU).
+!
+      if (lbidiagonal_derij .and. (.not.lcoarse_mn .or. i+j==3)) then
         !
         ! Use bidiagonal mixed-derivative operator, i.e.
         ! employ only the three neighbouring points on each of the four
@@ -1422,6 +1428,17 @@ module Deriv
         elseif (i+j==5) then
           if (nygrid/=1.and.nzgrid/=1) then
             facs=(1./720.)*dy_1(m)*dz_1(n)
+            if (mxhalo(1)<=m.and.m<=mxhalo(2)) then
+!
+!  Next to coarsened rows: values of the rows m+jj beyond the z boundary from coarse_xhalo.
+!
+              df=0.
+              do ii=1,3
+                df=df+dcoef6b(ii)*( coarse_yz_val(f,k, ii, ii)-coarse_yz_val(f,k,-ii, ii) &
+                                   +coarse_yz_val(f,k,-ii,-ii)-coarse_yz_val(f,k, ii,-ii))
+              enddo
+              df=facs*df
+            else
             df=facs*( &
                         270.*( f(l1:l2,m+1,n+1,k)-f(l1:l2,m+1,n-1,k)  &
                               +f(l1:l2,m-1,n-1,k)-f(l1:l2,m-1,n+1,k)) &
@@ -1430,6 +1447,7 @@ module Deriv
                        +  2.*( f(l1:l2,m+3,n+3,k)-f(l1:l2,m+3,n-3,k)  &
                               +f(l1:l2,m-3,n-3,k)-f(l1:l2,m-3,n+3,k)) &
                     )
+            endif
           else
             df=0.
             if (ip<=5) print*, 'derij: Degenerate case in y- or z-direction'
@@ -1485,28 +1503,20 @@ module Deriv
         elseif (i+j==5) then
           if (nygrid/=1.and.nzgrid/=1) then
             facs=(1./3600)*dy_1(m)*dz_1(n)
-            if (lcoarse_mn) then
-              facs=facs*nphis1(m)
-              df=facs*( &
-                45.*((45.*(f(l1:l2,m+1,ninds(+1,m,n),k)-f(l1:l2,m-1,ninds(+1,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(+1,m,n),k)-f(l1:l2,m-2,ninds(+1,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(+1,m,n),k)-f(l1:l2,m-3,ninds(+1,m,n),k))) &
-                    -(45.*(f(l1:l2,m+1,ninds(-1,m,n),k)-f(l1:l2,m-1,ninds(-1,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(-1,m,n),k)-f(l1:l2,m-2,ninds(-1,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(-1,m,n),k)-f(l1:l2,m-3,ninds(-1,m,n),k))))&
-                -9.*((45.*(f(l1:l2,m+1,ninds(+2,m,n),k)-f(l1:l2,m-1,ninds(+2,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(+2,m,n),k)-f(l1:l2,m-2,ninds(+2,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(+2,m,n),k)-f(l1:l2,m-3,ninds(+2,m,n),k))) &
-                    -(45.*(f(l1:l2,m+1,ninds(-2,m,n),k)-f(l1:l2,m-1,ninds(-2,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(-2,m,n),k)-f(l1:l2,m-2,ninds(-2,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(-2,m,n),k)-f(l1:l2,m-3,ninds(-2,m,n),k))))&
-                   +((45.*(f(l1:l2,m+1,ninds(+3,m,n),k)-f(l1:l2,m-1,ninds(+3,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(+3,m,n),k)-f(l1:l2,m-2,ninds(+3,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(+3,m,n),k)-f(l1:l2,m-3,ninds(+3,m,n),k))) &
-                    -(45.*(f(l1:l2,m+1,ninds(-3,m,n),k)-f(l1:l2,m-1,ninds(-3,m,n),k))  &
-                      -9.*(f(l1:l2,m+2,ninds(-3,m,n),k)-f(l1:l2,m-2,ninds(-3,m,n),k))  &
-                         +(f(l1:l2,m+3,ninds(-3,m,n),k)-f(l1:l2,m-3,ninds(-3,m,n),k))))&
-                    )
+            if (lcoarse_mn.or.(mxhalo(1)<=m.and.m<=mxhalo(2))) then
+              if (lcoarse_mn) facs=facs*nphis1(m)
+!
+!  Coarse grid of row m also in the rows m+jj; their values beyond the z boundary from coarse_xhalo
+!  (also in the rows next to the coarsened ones, whose stencils reach coarsened rows).
+!
+              df=0.
+              do ii=1,3
+                do jj=1,3
+                  df=df+dcoef6(ii)*dcoef6(jj)*( coarse_yz_val(f,k, jj, ii)-coarse_yz_val(f,k,-jj, ii) &
+                                               -coarse_yz_val(f,k, jj,-ii)+coarse_yz_val(f,k,-jj,-ii))
+                enddo
+              enddo
+              df=facs*df
             else
               df=facs*( &
                 45.*((45.*(f(l1:l2,m+1,n+1,k)-f(l1:l2,m-1,n+1,k))  &
@@ -6115,5 +6125,38 @@ module Deriv
       endif
 
     endsubroutine bval_from_4th_arr
+!***********************************************************************
+    function coarse_yz_val(f,k,jj,ii) result(fv)
+!
+!  Grid coarsening near the poles, mixed y-z derivatives in row m (coarsened or within nghost rows of
+!  the coarsened ones): value of f(:,m+jj,:,k) at the z position of the ii-th (coarse-)grid neighbor of
+!  the point (m,n). If it lies in the z ghost zone, the ghost zone of row m+jj (jj/=0) holds the coarse-grid
+!  points of row m+jj, not those of row m; the value is then taken from coarse_xhalo (set by
+!  coarse_cross_halo in boundcond).
+!
+      real, contiguous, dimension(:,:,:,:) :: f
+      integer :: k,jj,ii
+      real, dimension(nx) :: fv
+!
+      integer :: nn
+!
+      if (lcoarse_mn) then
+        nn=ninds(ii,m,n)
+      else
+        nn=n+ii
+      endif
+      if (jj/=0.and.(nn<n1.or.nn>n2).and.m>=mxhalo(1).and.m<=mxhalo(2).and.allocated(coarse_xhalo)) then
+        if (k<=size(coarse_xhalo,5)) then
+          if (nn<n1) then
+            fv=coarse_xhalo(l1:l2,jj,nn,m,k)
+          else
+            fv=coarse_xhalo(l1:l2,jj,nn-n2+nghost,m,k)
+          endif
+          return
+        endif
+      endif
+      fv=f(l1:l2,m+jj,nn,k)
+!
+    endfunction coarse_yz_val
 !***********************************************************************
  endmodule Deriv

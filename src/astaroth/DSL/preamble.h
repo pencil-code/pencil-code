@@ -95,6 +95,7 @@ const int prof_nz = 150
 #define AC_COARSE_Z_POINT pc_coarse_z_point()
 #define AC_COARSE_Z_IDX(k) (PC_COARSE_TABLE(AC_coarse_zinds__mod__cdata,NGHOST+(k))-1)
 #define AC_COARSE_Z_FAC AC_nphis1__mod__cdata[AC_m__mod__cdata-1]
+#define AC_COARSE_Z_CROSS_ROW pc_coarse_cross_row()
 #define AC_RK_SKIP_POINT pc_coarse_skip_point()
 #define AC_COARSE_Z_ACTIVE (AC_ncoarse__mod__cdata > 1)
 #define AC_COARSE_Z_SKIP_POINT pc_coarse_skip_point()

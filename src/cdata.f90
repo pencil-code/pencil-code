@@ -35,6 +35,7 @@ module Cdata
   integer :: icoarse_rule=0, ncoarse_rows=0
   logical :: lcoarse=.false., lcoarse_mn=.false.
   integer, dimension(2) :: mexts=(/-1,-1/)
+  integer, dimension(2) :: mxhalo=(/0,-1/)
   integer, dimension(:), allocatable :: nphis
   real, dimension(:), allocatable :: nphis1, nphis2
   real(KIND=rkind8) :: t=0., toutoff=0.
@@ -93,6 +94,14 @@ module Cdata
 !
   integer, dimension(:,:,:), allocatable :: coarse_zinds, coarse_ipol_inds
   real, dimension(:,:,:), allocatable :: coarse_ipol_ws
+!
+!  coarse_xhalo(:,jj,iz,mm,ivar), jj=-nghost..nghost, mm=mxhalo(1)..mxhalo(2): values of the row mm+jj
+!  at the z positions of the z ghost-zone points iz (1..nghost: lower ghost zone n=iz,
+!  nghost+1..2*nghost: upper ghost zone n=n2+iz-nghost) of row mm, i.e., at the (coarse-)grid points
+!  of row mm beyond the z boundary. Used by the mixed y-z derivatives (derij), as the z ghost zones
+!  of the rows mm+jj hold the coarse-grid points of these rows (boundcond: coarse_cross_halo).
+!
+  real, dimension(:,:,:,:,:), allocatable :: coarse_xhalo
   logical :: lfirstpoint=.false.
 !
 !  Cartesian coordinate system.

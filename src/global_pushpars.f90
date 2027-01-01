@@ -520,11 +520,11 @@ contains
     call copy_addr(icoarse_rule,p_par(1460)) ! int
 
     call copy_addr(ipy,p_par(1448)) ! int
-    call copy_addr(qshear,p_par(1449))
-    call copy_addr(iuxb,p_par(1450))      ! int
-    call copy_addr(iugb,p_par(1451))      ! int
-    call copy_addr(ibgu,p_par(1452))      ! int
-    call copy_addr(ibdivu,p_par(1453))    ! int
+    call copy_addr(qshear,p_par(1472))
+    call copy_addr(iuxb,p_par(1473))      ! int
+    call copy_addr(iugb,p_par(1474))      ! int
+    call copy_addr(ibgu,p_par(1475))      ! int
+    call copy_addr(ibdivu,p_par(1476))    ! int
 
     call copy_addr(iproc_world,p_par(1461)) ! int
     call copy_addr(cdt1,p_par(1462))      ! real dconst
@@ -535,6 +535,7 @@ contains
     call copy_addr(cdtv21,p_par(1467))    ! real dconst
     call copy_addr(cdtv31,p_par(1468))    ! real dconst
     call copy_addr(cdtsrc1,p_par(1469))   ! real dconst
+    call copy_addr(mxhalo,p_par(1471))    ! int (2)
   endsubroutine pushpars2c
 !***********************************************************************
 endmodule Global_pushpars

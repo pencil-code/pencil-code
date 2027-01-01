@@ -35,6 +35,18 @@ pc_coarse_skip_point()
 {
 	return pc_coarse_row() && PC_COARSE_TABLE(AC_coarse_zinds__mod__cdata,NGHOST) == 0
 }
+// Row whose mixed y-z derivatives reach coarsened rows (mxhalo in grid.f90: the coarsened rows and NGHOST
+// rows on either side, possibly on a processor without coarsened rows), at a point which is evolved (not a
+// point of a coarsened row outside the coarse grid). There deryz uses the z indices of coarse_zinds of the
+// current row also in the rows y+-j (hook AC_COARSE_Z_CROSS_ROW in stdlib/general_derivs.h); for nprocz=1
+// they are periodically remapped into the interior, where the rows y+-j hold the values at these z positions.
+pc_coarse_cross_row()
+{
+	return AC_ncoarse__mod__cdata > 1
+	       && vertexIdx.z >= NGHOST && vertexIdx.z < NGHOST+AC_nz
+	       && AC_m__mod__cdata >= AC_mxhalo__mod__cdata[0] && AC_m__mod__cdata <= AC_mxhalo__mod__cdata[1]
+	       && PC_COARSE_TABLE(AC_coarse_zinds__mod__cdata,NGHOST) > 0
+}
 
 // Interpolation at the points of the coarsened rows which do not belong to the coarse grid (as
 // coarsegrid_interp in grid.f90): indices and weights for the kernel coarse_z_interp in Astaroth's

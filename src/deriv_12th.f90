@@ -1035,7 +1035,8 @@ module Deriv
 !
 !  calculate 2nd derivative with respect to two different directions
 !  input: scalar, output: scalar
-!  accurate to 6th order, explicit, periodic
+!  accurate to 12th order, explicit, periodic
+!  Grid coarsening near the poles (lcoarse_mn): coarse z stencils, radius 6.
 !
 !   8-sep-01/axel: coded
 !  25-jun-04/tobi+wolf: adapted for non-equidistant grids
@@ -1079,7 +1080,28 @@ module Deriv
         elseif ((i==2.and.j==3).or.(i==3.and.j==2)) then
           if (nygrid/=1.and.nzgrid/=1) then
             df=0.
-            if (lbidiagonal_derij) then
+            if (lbidiagonal_derij.and..not.lcoarse_mn.and.mxhalo(1)<=m.and.m<=mxhalo(2)) then
+!
+!  Next to coarsened rows: values of the rows m+ii beyond the z boundary from coarse_xhalo.
+!
+              do ii=1,6
+                df=df+0.25*der2_coef(ii)*( coarse_yz_val(f,k, ii, ii)-coarse_yz_val(f,k,-ii, ii) &
+                                          +coarse_yz_val(f,k,-ii,-ii)-coarse_yz_val(f,k, ii,-ii))
+              enddo
+            elseif (lcoarse_mn.or.(.not.lbidiagonal_derij.and.mxhalo(1)<=m.and.m<=mxhalo(2))) then
+!
+!  Coarse grid near the poles: z stencil over the coarse grid of row m, also in the rows m+jj
+!  (their values beyond the z boundary from coarse_xhalo, also in the rows next to the coarsened ones);
+!  no bidiagonal variant in the coarsened rows.
+!
+              do jj=1,6
+                do ii=1,6
+                  df=df+d1(ii)*d1(jj)*( coarse_yz_val(f,k, ii, jj)-coarse_yz_val(f,k,-ii, jj) &
+                                       +coarse_yz_val(f,k,-ii,-jj)-coarse_yz_val(f,k, ii,-jj))
+                enddo
+              enddo
+              if (lcoarse_mn) df=df*nphis1(m)
+            elseif (lbidiagonal_derij) then
               do ii=1,6
                 df=df+0.25*der2_coef(ii)*( f(l1:l2,m+ii,n+ii,k)-f(l1:l2,m-ii,n+ii,k) &
                                           +f(l1:l2,m-ii,n-ii,k)-f(l1:l2,m+ii,n-ii,k))
@@ -1099,7 +1121,19 @@ module Deriv
         elseif ((i==3.and.j==1).or.(i==1.and.j==3)) then
           if (nzgrid/=1.and.nxgrid/=1) then
             df=0.
-            if (lbidiagonal_derij) then
+            if (lcoarse_mn) then
+!
+!  Coarse grid near the poles: z stencil over the coarse-grid neighbors (ninds) of row m;
+!  no bidiagonal variant.
+!
+              do jj=1,6
+                do ii=1,6
+                  df=df+d1(ii)*d1(jj)*( f(l1+ii:l2+ii,m,ninds( jj,m,n),k)-f(l1-ii:l2-ii,m,ninds( jj,m,n),k) &
+                                       +f(l1-ii:l2-ii,m,ninds(-jj,m,n),k)-f(l1+ii:l2+ii,m,ninds(-jj,m,n),k))
+                enddo
+              enddo
+              df=df*nphis1(m)
+            elseif (lbidiagonal_derij) then
               do ii=1,6
                 df=df+0.25*der2_coef(ii)*( f(l1+ii:l2+ii,m,n+ii,k)-f(l1-ii:l2-ii,m,n+ii,k) &
                                           +f(l1-ii:l2-ii,m,n-ii,k)-f(l1+ii:l2+ii,m,n-ii,k))
@@ -2587,5 +2621,38 @@ module Deriv
       endif
 
     endsubroutine bval_from_4th_arr
+!***********************************************************************
+    function coarse_yz_val(f,k,jj,ii) result(fv)
+!
+!  Grid coarsening near the poles, mixed y-z derivatives in row m (coarsened or within nghost rows of
+!  the coarsened ones): value of f(:,m+jj,:,k) at the z position of the ii-th (coarse-)grid neighbor of
+!  the point (m,n). If it lies in the z ghost zone, the ghost zone of row m+jj (jj/=0) holds the coarse-grid
+!  points of row m+jj, not those of row m; the value is then taken from coarse_xhalo (set by
+!  coarse_cross_halo in boundcond).
+!
+      real, contiguous, dimension(:,:,:,:) :: f
+      integer :: k,jj,ii
+      real, dimension(nx) :: fv
+!
+      integer :: nn
+!
+      if (lcoarse_mn) then
+        nn=ninds(ii,m,n)
+      else
+        nn=n+ii
+      endif
+      if (jj/=0.and.(nn<n1.or.nn>n2).and.m>=mxhalo(1).and.m<=mxhalo(2).and.allocated(coarse_xhalo)) then
+        if (k<=size(coarse_xhalo,5)) then
+          if (nn<n1) then
+            fv=coarse_xhalo(l1:l2,jj,nn,m,k)
+          else
+            fv=coarse_xhalo(l1:l2,jj,nn-n2+nghost,m,k)
+          endif
+          return
+        endif
+      endif
+      fv=f(l1:l2,m+jj,nn,k)
+!
+    endfunction coarse_yz_val
 !***********************************************************************
 endmodule Deriv

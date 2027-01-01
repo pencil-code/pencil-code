@@ -1861,7 +1861,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           if (llcorns>=0) call interpolate_yy(f,ivar1,ivar2,llbufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOuur=llcornr; TOlls=iproc_world   !TOuur=MPI_ANY_TAG
         elseif (.not.(lcommunicate_y.and.lfirst_proc_y)) then    ! pole corner set above
-          llbufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n1:n1i,ivar1:ivar2)
+          if (lcoarse) then
+            call pack_coarse_zedge(f,m1,m1i,.false.,ivar1,ivar2,llbufo)
+          else
+            llbufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n1:n1i,ivar1:ivar2)
+          endif
           comm=MPI_COMM_GRID
         endif
 
@@ -1892,7 +1896,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           if (ulcorns>=0) call interpolate_yy(f,ivar1,ivar2,ulbufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOlur=ulcornr; TOuls=iproc_world   !TOlur=MPI_ANY_TAG
         elseif (.not.(lcommunicate_y.and.llast_proc_y)) then    ! pole corner set above
-          ulbufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n1:n1i,ivar1:ivar2)
+          if (lcoarse) then
+            call pack_coarse_zedge(f,m2i,m2,.false.,ivar1,ivar2,ulbufo)
+          else
+            ulbufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n1:n1i,ivar1:ivar2)
+          endif
           comm=MPI_COMM_GRID
         endif
 
@@ -1923,7 +1931,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           if (uucorns>=0) call interpolate_yy(f,ivar1,ivar2,uubufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOllr=uucornr; TOuus=iproc_world   !TOllr=MPI_ANY_TAG
         elseif (.not.(lcommunicate_y.and.llast_proc_y)) then    ! pole corner set above
-          uubufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n2i:n2,ivar1:ivar2)
+          if (lcoarse) then
+            call pack_coarse_zedge(f,m2i,m2,.true.,ivar1,ivar2,uubufo)
+          else
+            uubufo(:,:,:,ivar1:ivar2)=f(:,m2i:m2,n2i:n2,ivar1:ivar2)
+          endif
           comm=MPI_COMM_GRID
         endif
 
@@ -1952,7 +1964,11 @@ if (notanumber(ubufyo)) print*, 'ubufyo: iproc=', iproc, iproc_world
           if (lucorns>=0) call interpolate_yy(f,ivar1,ivar2,lubufo,dir,iyinyang_intpol_type)
           comm=MPI_COMM_PENCIL; TOulr=lucornr; TOlus=iproc_world   !TOulr=MPI_ANY_TAG
         elseif (.not.(lcommunicate_y.and.lfirst_proc_y)) then    ! pole corner set above
-          lubufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n2i:n2,ivar1:ivar2)
+          if (lcoarse) then
+            call pack_coarse_zedge(f,m1,m1i,.true.,ivar1,ivar2,lubufo)
+          else
+            lubufo(:,:,:,ivar1:ivar2)=f(:,m1:m1i,n2i:n2,ivar1:ivar2)
+          endif
           comm=MPI_COMM_GRID
         endif
 
@@ -2323,6 +2339,42 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
      call mpibarrier
 !
     endsubroutine finalize_isendrcv_bdry
+!***********************************************************************
+    subroutine pack_coarse_zedge(f,mlo,mhi,lupper,ivar1,ivar2,buf)
+!
+!  Grid coarsening near the poles: z-edge strip of the rows mlo:mhi for a yz-corner buffer: the nghost
+!  points at the lower (lupper=F) or upper z end, in the coarsened rows the nghost outermost coarse-grid
+!  points (with the shift for an aperiodic coarse grid), as for the z ghost zones (lbufzo, ubufzo).
+!  Thus the corner ghost zones hold the coarse grid of the y ghost rows, as across the poles and on the GPU.
+!
+      real, dimension(:,:,:,:), intent(in) :: f
+      integer, intent(in) :: mlo, mhi, ivar1, ivar2
+      logical, intent(in) :: lupper
+      real(KIND=rkind_comm), dimension(:,:,:,:), intent(inout) :: buf
+!
+      integer :: mm, j, indshift
+!
+      do mm=mlo,mhi
+        j=mm-mlo+1
+        if (mm>=mexts(1).and.mm<=mexts(2)) then
+          indshift=0
+          if (lupper) then
+            if (lperi(3).and.llast_proc_z) indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
+            buf(:,j,:,ivar1:ivar2)=f(:,mm,nexts(mm,2)-indshift-(nghost-1)*nphis(mm):nexts(mm,2)-indshift:nphis(mm),ivar1:ivar2)
+          else
+            if (lperi(3).and.lfirst_proc_z) indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
+            buf(:,j,:,ivar1:ivar2)=f(:,mm,nexts(mm,1)+indshift:nexts(mm,1)+indshift+(nghost-1)*nphis(mm):nphis(mm),ivar1:ivar2)
+          endif
+        else
+          if (lupper) then
+            buf(:,j,:,ivar1:ivar2)=f(:,mm,n2i:n2,ivar1:ivar2)
+          else
+            buf(:,j,:,ivar1:ivar2)=f(:,mm,n1:n1i,ivar1:ivar2)
+          endif
+        endif
+      enddo
+!
+    endsubroutine pack_coarse_zedge
 !***********************************************************************
     subroutine isendrcv_bdry_x(f,ivar1_opt,ivar2_opt)
 !

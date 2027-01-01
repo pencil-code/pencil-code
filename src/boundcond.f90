@@ -16,7 +16,7 @@ module Boundcond
 !
   private
 !
-  public :: update_ghosts, zero_ghosts, finalize_boundcond, coarse_interp_update
+  public :: update_ghosts, zero_ghosts, finalize_boundcond, coarse_interp_update, coarse_cross_halo
   public :: boundconds, boundconds_x, boundconds_y, boundconds_z
   public :: boundconds_x_c, boundconds_y_c, boundconds_z_c
   public :: bc_pencil
@@ -84,6 +84,7 @@ module Boundcond
       if (ncoarse>1) call coarse_interp_update(f)
       call boundconds_y(f)
       call boundconds_z(f)
+      if (ncoarse>1) call coarse_cross_halo(f)
 !
     endsubroutine update_ghosts_all
 !***********************************************************************
@@ -109,6 +110,90 @@ module Boundcond
       endif
 !
     endsubroutine coarse_interp_update
+!***********************************************************************
+    subroutine coarse_cross_halo(f,ivar1_opt,ivar2_opt)
+!
+!  Grid coarsening near the poles: sets coarse_xhalo (see cdata), the values of the rows mm+jj,
+!  jj=-nghost..nghost, at the z positions of the z ghost-zone points of row mm, for the rows mm
+!  in mxhalo (coarsened rows and their nghost neighbors in y).
+!  They are needed by the mixed y-z derivatives in row mm, which use the coarse grid of row mm also
+!  in the rows mm+jj; the z ghost zones of the rows mm+jj themselves hold the coarse-grid points of
+!  these rows, which differ from those of row mm if nphis(mm+jj)/=nphis(mm) (or all points for
+!  non-coarsened rows and y ghost rows).
+!  The values are taken from the interior of the z neighbor (from the opposite z-edge for nprocz=1),
+!  including its y ghost rows. Hence no corner communication is needed, but the routine has to be
+!  called after the y communication, the interpolation of the coarse grid and the y boundary conditions.
+!  Collective over the z direction (processors with equal ipx, ipy have the same coarsened rows).
+!
+      real, contiguous, dimension (:,:,:,:) :: f
+      integer, optional :: ivar1_opt, ivar2_opt
+!
+      real, dimension(:,:,:,:), allocatable :: sbuf_lo, sbuf_up, rbuf_lo, rbuf_up
+      integer :: ivar1, ivar2, nv, nrows, mm, jj, irow, ishift_lo, ishift_up, nlo, nup, nphi
+      integer, parameter :: tag_lo=7193, tag_up=7194
+!
+      if (nzgrid==1 .or. mxhalo(1)>mxhalo(2)) return
+      if (nprocz==1.and..not.lperi(3)) return
+!
+      if (.not.allocated(coarse_xhalo)) then
+        allocate(coarse_xhalo(mx,-nghost:nghost,2*nghost,mxhalo(1):mxhalo(2),mcom))
+        coarse_xhalo=0.
+      endif
+!
+      ivar1=ioptest(ivar1_opt,1)
+      ivar2=min(ioptest(ivar2_opt,mcom),mcom)
+      if (ivar2<ivar1) return
+      nv=ivar2-ivar1+1
+      nrows=(2*nghost+1)*(mxhalo(2)-mxhalo(1)+1)
+!
+      allocate(sbuf_lo(mx,nrows,nghost,nv),sbuf_up(mx,nrows,nghost,nv), &
+               rbuf_lo(mx,nrows,nghost,nv),rbuf_up(mx,nrows,nghost,nv))
+!
+!  sbuf_lo: the nghost lowest coarse-grid points of row mm, taken in the rows mm+jj (to the upper ghost
+!  zone of the lower z neighbor); sbuf_up: the nghost uppermost ones (to the lower ghost zone of the upper
+!  z neighbor). Shifts for an aperiodic coarse grid as in mpicomm/bc_per_z.
+!
+      irow=0
+      do mm=mxhalo(1),mxhalo(2)
+        if (lcoarse.and.mm>=mexts(1).and.mm<=mexts(2)) then
+          nphi=nphis(mm)
+          ishift_lo=0; ishift_up=0
+          if (lperi(3)) then
+            if (lfirst_proc_z) ishift_lo=mod(nphi-mod(nzgrid,nphi),nphi)
+            if (llast_proc_z)  ishift_up=mod(nphi-mod(nzgrid,nphi),nphi)
+          endif
+          nlo=nexts(mm,1)+ishift_lo
+          nup=nexts(mm,2)-ishift_up
+        else                       ! row not coarsened
+          nphi=1; nlo=n1; nup=n2
+        endif
+        do jj=-nghost,nghost
+          irow=irow+1
+          sbuf_lo(:,irow,:,:)=f(:,mm+jj,nlo:nlo+(nghost-1)*nphi:nphi,ivar1:ivar2)
+          sbuf_up(:,irow,:,:)=f(:,mm+jj,nup-(nghost-1)*nphi:nup:nphi,ivar1:ivar2)
+        enddo
+      enddo
+!
+      if (nprocz==1) then
+        rbuf_up=sbuf_lo
+        rbuf_lo=sbuf_up
+      else
+        call mpisendrecv_real(sbuf_lo,(/mx,nrows,nghost,nv/),zlneigh,tag_lo,rbuf_up,zuneigh,tag_lo)
+        call mpisendrecv_real(sbuf_up,(/mx,nrows,nghost,nv/),zuneigh,tag_up,rbuf_lo,zlneigh,tag_up)
+      endif
+!
+      irow=0
+      do mm=mxhalo(1),mxhalo(2)
+        do jj=-nghost,nghost
+          irow=irow+1
+          coarse_xhalo(:,jj,1:nghost,mm,ivar1:ivar2)=rbuf_lo(:,irow,:,:)
+          coarse_xhalo(:,jj,nghost+1:,mm,ivar1:ivar2)=rbuf_up(:,irow,:,:)
+        enddo
+      enddo
+!
+      deallocate(sbuf_lo,sbuf_up,rbuf_lo,rbuf_up)
+!
+    endsubroutine coarse_cross_halo
 !***********************************************************************
     subroutine update_ghosts_range(f,ivar1,ivar2_opt)
 !
@@ -145,6 +230,7 @@ module Boundcond
             if (ncoarse>1) call coarse_interp_update(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_y(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
             call boundconds_z(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
+            if (ncoarse>1) call coarse_cross_halo(f,updated_var_ranges(1,i),updated_var_ranges(2,i))
           enddo
           ighosts_updated=nact_ranges
         endif
@@ -155,6 +241,7 @@ module Boundcond
         if (ncoarse>1) call coarse_interp_update(f,ivar1,ivar2)
         call boundconds_y(f,ivar1,ivar2)
         call boundconds_z(f,ivar1,ivar2)
+        if (ncoarse>1) call coarse_cross_halo(f,ivar1,ivar2)
       endif
 !
     endsubroutine update_ghosts_range
@@ -2551,11 +2638,13 @@ module Boundcond
 !
 !  11-nov-02/wolf: coded
 !
+      use Grid, only: coarse_row_nphi
+!
       real, contiguous, dimension (:,:,:,:) :: f
       integer :: j
       integer, intent(IN) :: topbot
 !
-      integer :: mm,indshift
+      integer :: mm,indshift,nphi,nlast
 !
       select case (topbot)
 !
@@ -2564,15 +2653,20 @@ module Boundcond
           f(:,:,:nghost,j) = f(:,:,n2i:n2,j)
 !
 !  Coarsened rows near the poles: the ghost zones receive the values from the coarse-grid
-!  points on the opposite z-edge of the domain (for nprocz>1 set by the z communication in mpicomm).
+!  points on the opposite z-edge of the domain (for nprocz>1 set by the z communication in mpicomm),
+!  also in the y ghost rows which are (images of) coarsened rows, for consistency with nprocz>1.
+!  For nprocz=1 the coarse grid of a row with factor nphi consists of n1, n1+nphi, ...
 !  If the coarsend grid is non-periodic, then indshift>0 and the ghost zones are filled with data from
 !  non-coarse-grid points shifted against the coarse grid.
 !  That's ok as these points have via interpolation reasonable values.
 !
-          if (lcoarse) then
-            do mm=mexts(1),mexts(2)
-              indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
-              f(:,mm,:nghost,j)=f(:,mm,nexts(mm,2)-(nghost-1)*nphis(mm)-indshift:nexts(mm,2)-indshift:nphis(mm),j)
+          if (ncoarse>1) then
+            do mm=1,my
+              nphi=coarse_row_nphi(mm)
+              if (nphi==1) cycle
+              indshift=mod(nphi-mod(nzgrid,nphi),nphi)
+              nlast=n1+((nz-1)/nphi)*nphi
+              f(:,mm,:nghost,j)=f(:,mm,nlast-(nghost-1)*nphi-indshift:nlast-indshift:nphi,j)
             enddo
           endif
         endif
@@ -2580,10 +2674,12 @@ module Boundcond
       case(TOP)               ! top boundary
         if (nprocz==1) then
           f(:,:,n2+1:,j) = f(:,:,n1:n1i,j)
-          if (lcoarse) then
-            do mm=mexts(1),mexts(2)
-              indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
-              f(:,mm,n2+1:,j)=f(:,mm,nexts(mm,1)+indshift:nexts(mm,1)+(nghost-1)*nphis(mm)+indshift:nphis(mm),j)
+          if (ncoarse>1) then
+            do mm=1,my
+              nphi=coarse_row_nphi(mm)
+              if (nphi==1) cycle
+              indshift=mod(nphi-mod(nzgrid,nphi),nphi)
+              f(:,mm,n2+1:,j)=f(:,mm,n1+indshift:n1+(nghost-1)*nphi+indshift:nphi,j)
             enddo
           endif
         endif
