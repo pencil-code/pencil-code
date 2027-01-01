@@ -1764,8 +1764,8 @@ module Grid
       integer, optional :: ivar1,ivar2
 
       integer :: mm,ll,nn,iv,iv1,iv2
-      integer, dimension(6) :: neighs
-      real, dimension(6) :: ws
+      integer, dimension(2*nghost) :: neighs
+      real, dimension(2*nghost) :: ws
 
       iv1=ioptest(ivar1,1)
       iv2=ioptest(ivar2,size(f,4))
@@ -1800,58 +1800,60 @@ module Grid
 !***********************************************************************
     subroutine coarse_interp_stencil(mm,nn,neighs,ws)
 !
-!  z indices and weights of the 6-point Lagrange interpolation at (mm,nn),
-!  a point of a coarsened row which does not belong to the coarse grid.
+!  z indices and weights of the (2*nghost)-point Lagrange interpolation at (mm,nn),
+!  a point of a coarsened row which does not belong to the coarse grid (the order of
+!  the interpolation follows that of the derivatives: 6 points for nghost=3, 12 for nghost=6).
 !
       integer, intent(in) :: mm,nn
-      integer, dimension(6), intent(out) :: neighs
-      real, dimension(6), intent(out) :: ws
+      integer, dimension(2*nghost), intent(out) :: neighs
+      real, dimension(2*nghost), intent(out) :: ws
 
-      integer :: coarse_neigh
-      integer, dimension(3), parameter :: left_inds=(/-3,-2,-1/), right_inds=(/1,2,3/)
-      integer, dimension(6) :: dists
-      real :: fac
+      integer :: coarse_neigh,kmin,i,jj
+      real, dimension(2*nghost) :: xs
 !
-!  Interpolation neighbors and distances:
+!  Neighbors A+k*nphi, k=kmin..kmin+2*nghost-1, A the coarse-grid point to the
+!  left of nn (kmin=-(nghost-1)), or, before the first coarse-grid point, A=nexts(mm,1) (kmin=-nghost).
 !
       if (ninds(0,mm,nn)==0) then
-        coarse_neigh=nexts(mm,1)             ! right coarsegrid neighbor
-        neighs=(/ninds(left_inds,mm,coarse_neigh),coarse_neigh,ninds(right_inds(1:2),mm,coarse_neigh)/)
+        coarse_neigh=nexts(mm,1); kmin=-nghost
       else
-        coarse_neigh=-ninds(0,mm,nn)         ! left coarsegrid neighbor
-        neighs=(/ninds(left_inds(2:3),mm,coarse_neigh),coarse_neigh,ninds(right_inds,mm,coarse_neigh)/)
+        coarse_neigh=-ninds(0,mm,nn); kmin=-(nghost-1)
       endif
-
-      dists=(/ninds(left_inds,mm,nn),-ninds(right_inds,mm,nn)/)
+      do jj=1,2*nghost
+        neighs(jj)=ninds(kmin+jj-1,mm,coarse_neigh)
+        xs(jj)=real((kmin+jj-1)*nphis(mm)-(nn-coarse_neigh))     ! position relative to nn
+      enddo
 !
 !  For nprocz=1 the z ghost zones are only set by boundconds_z, i.e., after the
 !  interpolation; hence use the periodic interior coarse-grid points directly.
 !
       if (nprocz==1) neighs=coarse_periodic_zind(mm,neighs)
-
-      fac=1./nphis(mm)**5
-      ws(1)=-0.0083333333333333*(dists(2)*dists(3)*dists(4)*dists(5)*dists(6))*fac
-      ws(2)= 0.041666666666667 *(dists(1)*dists(3)*dists(4)*dists(5)*dists(6))*fac
-      ws(3)=-0.083333333333333 *(dists(1)*dists(2)*dists(4)*dists(5)*dists(6))*fac
-      ws(4)= 0.083333333333333 *(dists(1)*dists(2)*dists(3)*dists(5)*dists(6))*fac
-      ws(5)=-0.041666666666667 *(dists(1)*dists(2)*dists(3)*dists(4)*dists(6))*fac
-      ws(6)= 0.0083333333333333*(dists(1)*dists(2)*dists(3)*dists(4)*dists(5))*fac
-if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
-
+!
+      do jj=1,2*nghost
+        ws(jj)=1.
+        do i=1,2*nghost
+          if (i/=jj) ws(jj)=ws(jj)*(0.-xs(i))/(xs(jj)-xs(i))
+        enddo
+      enddo
+!
     endsubroutine coarse_interp_stencil
 !***********************************************************************
     elemental integer function coarse_periodic_zind(mm,nind)
 !
 !  For nprocz=1: maps a z index of row mm (as stored in ninds) which points into
-!  the z ghost zones onto the corresponding interior coarse-grid point. The ghost
-!  zones of the coarsened rows hold the adjacent coarse-grid points (see bc_per_z).
+!  the z ghost zones onto the corresponding interior point. The ghost zones of the
+!  coarsened rows hold the adjacent coarse-grid points (see bc_per_z), for an aperiodic
+!  coarse grid (nphis(mm) not dividing nzgrid) the points shifted against the coarse grid
+!  by indshift, which lie at the distances assumed by ninds.
 !
       integer, intent(in) :: mm,nind
+      integer :: indshift
 
+      indshift=mod(nphis(mm)-mod(nzgrid,nphis(mm)),nphis(mm))
       if (nind<n1) then
-        coarse_periodic_zind=nexts(mm,2)-(n1-1-nind)*nphis(mm)
+        coarse_periodic_zind=nexts(mm,2)-indshift-(n1-1-nind)*nphis(mm)
       elseif (nind>n2) then
-        coarse_periodic_zind=nexts(mm,1)+(nind-n2-1)*nphis(mm)
+        coarse_periodic_zind=nexts(mm,1)+indshift+(nind-n2-1)*nphis(mm)
       else
         coarse_periodic_zind=nind
       endif
@@ -1865,8 +1867,8 @@ if (abs(sum(ws)-1.)>1e-7) write(iproc+40,'(6(e12.5,1x), e12.5)') ws, sum(ws)
 !  the corresponding interior points, otherwise they refer to the z ghost zones.
 !
       integer :: mm,nn
-      integer, dimension(6) :: neighs
-      real, dimension(6) :: ws
+      integer, dimension(2*nghost) :: neighs
+      real, dimension(2*nghost) :: ws
 
       do mm=mexts(1),mexts(2)
         do nn=n1,n2
