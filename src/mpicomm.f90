@@ -5936,7 +5936,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         do px=0,nprocy-1
           do ibox=0,nxgrid/nygrid-1
             if (px/=ipy) then
-              partner=px+ipz*nprocy ! = iproc + (px-ipy)
+              partner=find_proc(ipx,px,ipz)
               if (ip<=6) print*,'transp: MPICOMM: ipy,ipz,px,partner=',ipy,ipz,px,partner
               ix=ibox*nprocy*ny+px*ny
               send_buf_y=a(ix+1:ix+ny,:,:)
@@ -5998,7 +5998,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  See the discussion above for why we use this communication pattern
         do px=0,nprocz-1
           if (px/=ipz) then
-            partner=ipy+px*nprocy ! = iproc + (px-ipz)*nprocy
+            partner=find_proc(ipx,ipy,px)
             send_buf_z=a(px*nz+1:(px+1)*nz,:,:)
             if (px<ipz) then      ! above diagonal: send first, receive then
               call MPI_SEND (send_buf_z,sendc_z,mpi_precision,partner,zstag,MPI_COMM_GRID,mpierr)
@@ -6104,7 +6104,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       do px=0,nprocy-1
         do ibox=0,nxgrid/nygrid-1
           if (px/=ipy) then
-            partner=px+ipz*nprocy ! = iproc + (px-ipy)
+            partner=find_proc(ipx,px,ipz)
             iy=(ibox*nprocy+px)*ny
             send_buf_y=a(iy+1:iy+ny,:)
             if (px<ipy) then      ! above diagonal: send first, receive then
@@ -6216,7 +6216,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       do px=0,nprocy-1
         do ibox=0,nxgrid_other/nygrid_other-1
           if (px/=ipy) then
-            partner=px+ipz*nprocy ! = iproc + (px-ipy)
+            partner=find_proc(ipx,px,ipz)
             iy=(ibox*nprocy+px)*ny_other
             send_buf_y=a(iy+1:iy+ny_other,:)
             if (px<ipy) then      ! above diagonal: send first, receive then
@@ -6338,7 +6338,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
         do px=0,nprocy-1
           do ibox=0,nxgrid_other/nygrid_other-1
             if (px/=ipy) then
-              partner=px+ipz*nprocy ! = iproc + (px-ipy)
+              partner=find_proc(ipx,px,ipz)
               ix=(ibox*nprocy+px)*ny_other
               send_buf_y=a(ix+1:ix+ny_other,:,:)
               if (px<ipy) then      ! above diagonal: send first, receive then
@@ -6400,7 +6400,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !  See the discussion above for why we use this communication pattern
         do px=0,nprocz-1
           if (px/=ipz) then
-            partner=ipy+px*nprocy ! = iproc + (px-ipz)*nprocy
+            partner=find_proc(ipx,ipy,px)
             send_buf_z=a(px*nz_other+1:(px+1)*nz_other,:,:)
             if (px<ipz) then      ! above diagonal: send first, receive then
               call MPI_SEND(send_buf_z,sendc_z,mpi_precision,partner,ztag,MPI_COMM_GRID,mpierr)
@@ -6462,7 +6462,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       b(ipz*nz+1:(ipz+1)*nz,:)=transpose(a(ipz*nxt+1:(ipz+1)*nxt,:))
       do px=0,nprocz-1
         if (px/=ipz) then
-          partner=ipy+px*nprocy ! = iproc + (px-ipz)*nprocy
+          partner=find_proc(ipx,ipy,px)
           buf=a(px*nxt+1:(px+1)*nxt,:)
           call MPI_SENDRECV_REPLACE(buf,sendc,mpi_precision,partner,ztag,partner,ztag,MPI_COMM_GRID,stat,mpierr)
           b(px*nz+1:(px+1)*nz,:)=transpose(buf)
@@ -6504,7 +6504,7 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       b(ipz*nxt+1:(ipz+1)*nxt,:)=transpose(a(ipz*nz+1:(ipz+1)*nz,:))
       do px=0,nprocz-1
         if (px/=ipz) then
-          partner=ipy+px*nprocy ! = iproc + (px-ipz)*nprocy
+          partner=find_proc(ipx,ipy,px)
           buf=a(px*nz+1:(px+1)*nz,:)
           call MPI_SENDRECV_REPLACE(buf,sendc,mpi_precision,partner,ztag,partner,ztag,MPI_COMM_GRID,stat,mpierr)
           b(px*nxt+1:(px+1)*nxt,:)=transpose(buf)
@@ -7571,8 +7571,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       integer, dimension(MPI_STATUS_SIZE) :: stat
       real :: buffer
 !
-      collector = ipz * nprocxy
-      if (present (dest_proc)) collector = collector + dest_proc
+      collector = find_proc(0, 0, ipz)
+      if (present (dest_proc)) collector = find_proc(mod (dest_proc, nprocx), dest_proc / nprocx, ipz)
 !
       if (iproc == collector) then
         ! collect the data
@@ -7625,8 +7625,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       bny = size (in, 2)
       nbox = bnx*bny
 !
-      collector = ipz * nprocxy
-      if (present (dest_proc)) collector = collector + dest_proc
+      collector = find_proc(0, 0, ipz)
+      if (present (dest_proc)) collector = find_proc(mod (dest_proc, nprocx), dest_proc / nprocx, ipz)
 !
       if (iproc == collector) then
         ! collect the data
@@ -7685,8 +7685,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       bnz = size (in, 3)
       nbox = bnx*bny*bnz
 !
-      collector = ipz * nprocxy
-      if (present (dest_proc)) collector = collector + dest_proc
+      collector = find_proc(0, 0, ipz)
+      if (present (dest_proc)) collector = find_proc(mod (dest_proc, nprocx), dest_proc / nprocx, ipz)
 !
       if (iproc == collector) then
         ! collect the data
@@ -7746,8 +7746,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
       bna = size (in, 4)
       nbox = bnx*bny*bnz*bna
 !
-      collector = ipz * nprocxy
-      if (present (dest_proc)) collector = collector + dest_proc
+      collector = find_proc(0, 0, ipz)
+      if (present (dest_proc)) collector = find_proc(mod (dest_proc, nprocx), dest_proc / nprocx, ipz)
 !
       if (iproc == collector) then
         ! collect the data
@@ -8299,8 +8299,8 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
       real, dimension(:), allocatable :: buffer
 !
-      collector = ipx + ipy * nprocx
-      if (present (dest_proc)) collector = collector + dest_proc * nprocxy
+      collector = find_proc(ipx, ipy, 0)
+      if (present (dest_proc)) collector = find_proc(ipx, ipy, dest_proc)
 !
       if (iproc == collector) then
         ! collect the data
@@ -9743,9 +9743,9 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
       num_it = 2**count_bits (nprocxy-1)
       do it = 0, num_it-1
-        ibox = IEOR ((iproc - ipz*nprocxy), it)
-        partner = ipz*nprocxy + ibox
+        ibox = IEOR (ipx + nprocx*ipy, it)
         if (ibox >= nprocxy) cycle
+        partner = find_proc(modulo(ibox,nprocx), ibox/nprocx, ipz)
         if (iproc == partner) then
           ! data is local
           out(bnx*ibox+1:bnx*(ibox+1),:) = transpose (in(bny*ibox+1:bny*(ibox+1),:))
@@ -9901,9 +9901,9 @@ if (notanumber(ubufyi(:,:,mz+1:,j))) print*, 'ubufyi(mz+1:): iproc,j=', iproc, i
 !
       num_it = 2**count_bits (nprocxy-1)
       do it = 0, num_it-1
-        ibox = IEOR ((iproc - ipz*nprocxy), it)
-        partner = ipz*nprocxy + ibox
+        ibox = IEOR (ipx + nprocx*ipy, it)
         if (ibox >= nprocxy) cycle
+        partner = find_proc(modulo(ibox,nprocx), ibox/nprocx, ipz)
         if (iproc == partner) then
           ! data is local
           do pos_z = 1, onz

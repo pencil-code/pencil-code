@@ -9,6 +9,7 @@
 program pc_tecplot_solid
 !
   use Cdata
+  use General, only: find_proc
   use Cparam, only: fnlen, intlen
   use Diagnostics
   use Filter
@@ -156,7 +157,7 @@ program pc_tecplot_solid
       f = huge(1.0)
       gf = huge(1.0)
 !
-      iproc_world = ipz * nprocx*nprocy
+      iproc_world = find_proc(0, 0, ipz)
       lroot = (iproc_world==iroot)
       lfirst_proc_z = (ipz == 0)
       llast_proc_z = (ipz == nprocz-1)
@@ -211,7 +212,7 @@ program pc_tecplot_solid
     do ipy = 0, nprocy-1
     do ipx = 0, nprocx-1
 !
-      iproc_world = ipx + ipy * nprocx + ipz * nprocx*nprocy
+      iproc_world = find_proc(ipx, ipy, ipz)
       lroot = (iproc_world==iroot)
       gx = huge(1.0)
       gy = huge(1.0)

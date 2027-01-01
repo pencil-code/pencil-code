@@ -33,7 +33,7 @@ module Poisson
   use Cdata
   use Fourier
   use Messages
-  use General, only: linspace,meshgrid
+  use General, only: linspace,meshgrid,find_proc,find_proc_coords
   use Quiet
   use Mpicomm, only: mpisend_real,mpirecv_real
 !
@@ -217,12 +217,13 @@ contains
       integer, intent(out) :: iproc_fourier
       integer              :: tmpx_physical,tmpy_physical
       integer              :: tmpx_fourier,tmpy_fourier
+      integer              :: tmpz_physical
 !
-!  iproc = iprocx + nprocx*iprocy
+!  iproc_physical is an MPI rank, so decode it with the code's rank mapping.
+!  iproc_fourier is an index on the Fourier proc grid: iproc_fourier = iprocx + nprocx*iprocy,
 !  iprocx < nprocx (zero indexed)
 !
-      tmpx_physical = mod(iproc_physical,nprocx)
-      tmpy_physical = (iproc_physical - tmpx_physical)/nprocx
+      call find_proc_coords(iproc_physical,tmpx_physical,tmpy_physical,tmpz_physical)
 !
       call physical_to_fourier_procs(tmpx_physical,tmpy_physical,tmpx_fourier,tmpy_fourier)
 !
@@ -246,15 +247,15 @@ contains
       integer              :: tmpx_fourier,tmpy_fourier
       integer              :: tmpx_physical,tmpy_physical
 !
-!  iproc = iprocx + nprocx*iprocy
-!  iprocx < nprocx (zero indexed)
+!  iproc_fourier = iprocx + nprocx*iprocy is an index on the Fourier proc grid,
+!  iprocx < nprocx (zero indexed); iproc_physical is the MPI rank, given by the code's rank mapping.
 !
       tmpx_fourier = mod(iproc_fourier,nprocx)
       tmpy_fourier = (iproc_fourier - tmpx_fourier)/nprocx
 !
       call fourier_to_physical_procs(tmpx_fourier,tmpy_fourier,tmpx_physical,tmpy_physical)
 !
-      iproc_physical = tmpx_physical + nprocx*tmpy_physical
+      iproc_physical = find_proc(tmpx_physical,tmpy_physical,ipz)
 !
     endsubroutine fourier_to_physical_proc
 !***********************************************************************
@@ -290,7 +291,7 @@ contains
 !  of redundant information)
 !
       do ipx_loop = 0, nprocx-1
-         partner = ipx_loop + nprocx*ipy
+         partner = find_proc(ipx_loop,ipy,ipz)
          ixlower = (nx*ipx_loop + 1)
          ixupper = nx*(ipx_loop + 1)
          if (iproc == partner) then
@@ -316,7 +317,7 @@ contains
       enddo
 !
       do ipy_loop = 0, nprocy-1
-        partner = ipx + nprocx*ipy_loop
+        partner = find_proc(ipx,ipy_loop,ipz)
         iylower = (ny*ipy_loop + 1)
         iyupper = ny*(ipy_loop + 1)
         if (iproc == partner) then
@@ -576,7 +577,7 @@ contains
 !  it's own part of the density on the physical grid plus the density from the next radial processor out.
 !
             sigma(:nx,:) = potential(:,:,1)
-            target_proc  = ipx + 1 + ipy*nprocx
+            target_proc  = find_proc(ipx+1,ipy,ipz)
             call mpirecv_real(send_recv_buffer,send_recv_size,target_proc, &
                  DENSITY_TAG)
             sigma(nx+1:,:) = send_recv_buffer
@@ -588,7 +589,7 @@ contains
 !
             sigma = 0.0
             send_recv_buffer = potential(:,:,1)
-            target_proc = ipx - 1 + ipy*nprocx
+            target_proc = find_proc(ipx-1,ipy,ipz)
             call mpisend_real(send_recv_buffer,send_recv_size,target_proc, &
                  DENSITY_TAG)
 !
@@ -693,7 +694,7 @@ contains
             send_recv_buffer_radial    = gr_fourier(nx+1:,:)
             gphi                       = gphi_fourier(:nx,:)
             send_recv_buffer_azimuthal = gphi_fourier(nx+1:,:)
-            target_proc = ipx + 1 + ipy*nprocx
+            target_proc = find_proc(ipx+1,ipy,ipz)
             call mpisend_real(send_recv_buffer_radial   ,send_recv_size,target_proc, &
                  RADIAL_ACC_TAG   )
             call mpisend_real(send_recv_buffer_azimuthal,send_recv_size,target_proc, &
@@ -703,7 +704,7 @@ contains
 !  This processor sent its density to another, and must now collect the resulting acceleration on
 !  its portion of the physical grid domain.
 !
-            target_proc = ipx - 1 + ipy*nprocx
+            target_proc = find_proc(ipx-1,ipy,ipz)
             call mpirecv_real(send_recv_buffer_radial   ,send_recv_size,target_proc, &
                  RADIAL_ACC_TAG   )
             call mpirecv_real(send_recv_buffer_azimuthal,send_recv_size,target_proc, &

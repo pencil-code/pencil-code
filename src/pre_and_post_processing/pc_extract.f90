@@ -5,6 +5,7 @@
 program pc_extract
 !
   use Cdata
+  use General, only: find_proc
   use Cparam, only: fnlen
   use Diagnostics
   use Equ, only: pde
@@ -180,7 +181,7 @@ program pc_extract
     f = huge(1.0)
     gf = huge(1.0)
 !
-    iproc_world = ipz * nprocx*nprocy
+    iproc_world = find_proc(0, 0, ipz)
     lroot = (iproc_world==root)
     lfirst_proc_z = (ipz == 0)
     llast_proc_z = (ipz == nprocz-1)
@@ -240,7 +241,7 @@ program pc_extract
     do ipy = 0, nprocy-1
       do ipx = 0, nprocx-1
 !
-        iproc_world = ipx + ipy * nprocx + ipz * nprocx*nprocy
+        iproc_world = find_proc(ipx, ipy, ipz)
         lroot = (iproc_world==root)
 !
 !  Set up flags for leading processors in each possible direction and plane

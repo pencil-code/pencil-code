@@ -2787,6 +2787,7 @@ module Particles_mpicomm
 !                    routines migrate_particles_*_to_*
 !
       use Sub, only: find_index_by_bisection 
+      use General, only: find_proc
 !      
       real, dimension(3), intent(in) :: xxp
       integer, intent(out) :: iproc_rec, ibrick_rec
@@ -2894,7 +2895,7 @@ module Particles_mpicomm
 !  Calculate processor and brick index.
 !
       ibrick_rec = ibx0 + nbx * (iby0 + nby * ibz0)
-      iproc_rec  = ipx0 + ipy0 * nprocx + ipz0 * nprocxy
+      iproc_rec  = find_proc(ipx0, ipy0, ipz0)
 !
 !  Save the nearest grid point.
 !

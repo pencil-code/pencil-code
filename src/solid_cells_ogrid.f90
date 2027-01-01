@@ -6024,6 +6024,7 @@ module Solid_Cells
 !
       use Mpicomm, only: mpirecv_logical, mpisend_logical, mpibcast_logical
       use Viscosity, only: getnu
+      use General, only: find_proc_coords
 !
       integer, intent(in) :: ivar1,ivar2
       integer :: i,j,k,iip
@@ -6068,15 +6069,7 @@ module Solid_Cells
         do iip=0,ncpus-1
           if (linside_proc(iip+1)) then
             recv_part_data_from(k)=iip
-            if (lprocz_slowest) then
-              ip_proc(k,1) = modulo(iip, nprocx)
-              ip_proc(k,2) = modulo(iip/nprocx, nprocy)
-              ip_proc(k,3) = iip/nprocxy
-            else
-              ip_proc(k,1) = modulo(iip, nprocx)
-              ip_proc(k,2) = iip/nprocxz
-              ip_proc(k,3) = modulo(iip/nprocx, nprocz)
-            endif
+            call find_proc_coords(iip,ip_proc(k,1),ip_proc(k,2),ip_proc(k,3))
             ip_proc_pointer(iip+1) = k
             k=k+1
           endif

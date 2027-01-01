@@ -14,6 +14,7 @@
 module Special
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
 !
@@ -1939,7 +1940,7 @@ module Special
         rec_len = rec_len * bnx * bny
         open (unit, file=filename, form='unformatted', recl=rec_len, access='direct')
         do py = 1, nprocxy-1
-          partner = py + ipz*nprocxy
+          partner = find_proc(modulo(py,nprocx),py/nprocx,ipz)
           read (unit, rec=py+(frame-1)*nprocxy+1) Bz
           call mpisend_real (Bz, (/ bnx, bny /), partner, Bz_tag)
         enddo
@@ -1947,7 +1948,7 @@ module Special
         close (unit)
       else
         ! Receive Bz field
-        call mpirecv_real (Bz, (/ bnx, bny /), ipz*nprocxy, Bz_tag)
+        call mpirecv_real (Bz, (/ bnx, bny /), find_proc(0,0,ipz), Bz_tag)
       endif
 !
       ! Convert Gauss (from file) to Tesla and then to PENCIL units
@@ -2052,7 +2053,7 @@ module Special
         ! Distribute results in the xy-plane
         do px = 0, nprocx-1
           do py = 0, nprocy-1
-            partner = px + py*nprocx + ipz*nprocxy
+            partner = find_proc(px,py,ipz)
             if (partner == iproc) cycle
             call mpisend_int (frame_pos, partner, tag_pos)
             call mpisend_real (frame_time, partner, tag_time)
@@ -2060,8 +2061,8 @@ module Special
         enddo
       else
         ! Receive results
-        call mpirecv_int (frame_pos, ipz*nprocxy, tag_pos)
-        call mpirecv_real (frame_time, ipz*nprocxy, tag_time)
+        call mpirecv_int (frame_pos, find_proc(0,0,ipz), tag_pos)
+        call mpirecv_real (frame_time, find_proc(0,0,ipz), tag_time)
       endif
 !
     endsubroutine find_frame

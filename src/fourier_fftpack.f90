@@ -4208,7 +4208,7 @@ module Fourier
           e_re(:,l,pos_z,1) = real (ay_extra_x)
           e_im(:,l,pos_z,1) = aimag (ay_extra_x)
           ! y-component of A:
-          ay_extra_y = cmplx (aimag (ay_extra), -real (ay_extra)) * kx_fft(l+(iproc-ipz*nprocxy)*tny)
+          ay_extra_y = cmplx (aimag (ay_extra), -real (ay_extra)) * kx_fft(l+(ipx+nprocx*ipy)*tny)
           call cfftb (nygrid, ay_extra_y, wsavey(:,thread_id))
           e_re(:,l,pos_z,2) = real (ay_extra_y)
           e_im(:,l,pos_z,2) = aimag (ay_extra_y)

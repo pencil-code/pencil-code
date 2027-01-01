@@ -71,6 +71,7 @@
 module InitialCondition
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
   !use EquationOfState
@@ -1312,7 +1313,7 @@ module InitialCondition
 !  Prepare the communication in this yz row.
 !
          do px=0,nprocx-1
-            partner = px + nprocx*ipy + nprocxy*ipz
+            partner = find_proc(px,ipy,ipz)
             if (iproc/=partner) then
                !Send to all processors in this row.
                call mpisend_real(out,partner,111)

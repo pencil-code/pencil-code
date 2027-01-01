@@ -5,6 +5,7 @@
 program pc_collect
 !
   use Cdata
+  use General, only: find_proc
   use Cparam, only: fnlen
   !!use Diagnostics
   !!use Filter
@@ -122,7 +123,7 @@ program pc_collect
 !
     if (IO_strategy == "collect_xy") then
 !
-      iproc_world = ipz * nprocx*nprocy
+      iproc_world = find_proc(0, 0, ipz)
       lroot = (iproc_world==root)
 !
 ! Take the shortcut, files are well prepared for direct combination
@@ -185,7 +186,7 @@ program pc_collect
     do ipy = 0, nprocy-1
       do ipx = 0, nprocx-1
 !
-        iproc_world = ipx + ipy * nprocx + ipz * nprocx*nprocy
+        iproc_world = find_proc(ipx, ipy, ipz)
         lroot = (iproc_world==root)
 
 ! Set up directory names 'directory' and 'directory_snap'

@@ -50,6 +50,7 @@
 module Special
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
 !
@@ -293,10 +294,10 @@ module Special
 !      
 !  Collect all y data
 ! 
-      collector = ipx + ipz*nprocxy !root in y
+      collector = find_proc(ipx,0,ipz) !root in y
       if (iproc == collector) then
         do py = 0,nprocy-1 
-          partner = ipx + py*nprocx + ipz*nprocxy
+          partner = find_proc(ipx,py,ipz)
           if (iproc == partner) then
             !data is local
             tau_column_yroot(:,:,py)=tau_column_local
@@ -311,10 +312,10 @@ module Special
 !
 !  Broadcast the data back to all y-processors
 !
-      broadcaster=ipx + ipz*nprocxy !root in y
+      broadcaster=find_proc(ipx,0,ipz) !root in y
       if (iproc == broadcaster) then
         do py=0,nprocy-1
-          partner = ipx + py*nprocx + ipz*nprocxy
+          partner = find_proc(ipx,py,ipz)
           if (iproc == partner) then 
             !data is local
             tau_column=tau_column_yroot

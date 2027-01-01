@@ -17,6 +17,7 @@
 module InitialCondition
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
 !
@@ -384,7 +385,7 @@ module InitialCondition
                 do iprocy=0,nprocy-1
                   iserial_xy=iprocx+nprocx*iprocy+1
                   if (iserial_xy/=1) then
-                    call mpirecv_real(tmpy,ny,iserial_xy-1,111)
+                    call mpirecv_real(tmpy,ny,find_proc(iprocx,iprocy,0),111)
                     procsum(:,iserial_xy)=tmpy
                   endif
                   if (ip<=9) print*,'recv',iserial_xy,procsum(mpoint,iserial_xy)
@@ -482,7 +483,7 @@ module InitialCondition
                do iprocy=0,nprocy-1
                  iserial_xy=iprocx+nprocx*iprocy+1
                  if (iserial_xy/=1) then
-                   call mpirecv_real(tmpy,ny,iserial_xy-1,111)
+                   call mpirecv_real(tmpy,ny,find_proc(iprocx,iprocy,0),111)
                    procsum(:,iserial_xy)=tmpy
                  endif
                  if (ip<=9) print*,'recv',iserial_xy,procsum(mpoint,iserial_xy)

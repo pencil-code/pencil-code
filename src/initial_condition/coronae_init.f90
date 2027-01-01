@@ -10,6 +10,7 @@
 module InitialCondition
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
 !
@@ -542,13 +543,13 @@ contains
         if (lfirst_proc_xy.and.ii<nprocz-1) then
           do j=0,nprocx-1
             do k=0,nprocy-1
-              ipt=j + nprocx*k+nprocxy*(ii+1)
+              ipt=find_proc(j,k,ii+1)
               call mpisend_real(f(l1,m1,n2+1,ilnrho),ipt,ipt)
             enddo
           enddo
         endif
       elseif (ipz==ii+1.and.ii<nprocz-1) then
-        call mpirecv_real(lnrho_0,nprocxy*(ipz-1),iproc)
+        call mpirecv_real(lnrho_0,find_proc(0,0,ipz-1),iproc)
         f(:,:,n1,ilnrho) = lnrho_0
       endif
     enddo

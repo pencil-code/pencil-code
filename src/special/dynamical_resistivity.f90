@@ -39,6 +39,7 @@
 module Special
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages, only: svn_id, fatal_error
 !
@@ -602,7 +603,7 @@ module Special
       if (lmpicomm) then
         if (ipy/=nprocy-1) then
           do ipy_loc=ipy+1,nprocy-1
-            iserial=ipx+nprocx*ipy_loc+nprocx*nprocy*ipz
+            iserial=find_proc(ipx,ipy_loc,ipz)
             sigma_above=sigma_above+density_column(ii,mm,iserial)
           enddo
         endif
@@ -621,7 +622,7 @@ module Special
       if (lmpicomm) then
         if (ipy/=0) then
           do ipy_loc=0,ipy-1
-            iserial=ipx+nprocx*ipy_loc+nprocx*nprocy*ipz
+            iserial=find_proc(ipx,ipy_loc,ipz)
             sigma_below=sigma_below+density_column(ii,mm,iserial)
           enddo
         endif

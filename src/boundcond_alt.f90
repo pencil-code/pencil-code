@@ -7,6 +7,7 @@
 module Boundcond
 !
   use Cdata
+  use General, only: find_proc
   use Messages
   use Mpicomm
 !
@@ -4926,9 +4927,9 @@ module Boundcond
            do px=0, nprocx-1
              do py=0, nprocy-1
                if ((px /= 0) .or. (py /= 0)) then
-                 call mpisend_real (tl, px+py*nprocx, tag_tl)
-                 call mpisend_real (tr, px+py*nprocx, tag_tr)
-                 call mpisend_real (delta_t, px+py*nprocx, tag_dt)
+                 call mpisend_real (tl, find_proc(px,py,0), tag_tl)
+                 call mpisend_real (tr, find_proc(px,py,0), tag_tr)
+                 call mpisend_real (delta_t, find_proc(px,py,0), tag_dt)
                endif
              enddo
            enddo
@@ -4948,7 +4949,7 @@ module Boundcond
              do py=0, nprocy-1
                if ((px /= 0) .or. (py /= 0)) then
                  uxl = tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny)
-                 call mpisend_real (uxl, (/ nx, ny /), px+py*nprocx, tag_xl)
+                 call mpisend_real (uxl, (/ nx, ny /), find_proc(px,py,0), tag_xl)
                endif
              enddo
            enddo
@@ -4959,7 +4960,7 @@ module Boundcond
              do py=0, nprocy-1
                if ((px /= 0) .or. (py /= 0)) then
                  uyl = tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny)
-                 call mpisend_real (uyl, (/ nx, ny /), px+py*nprocx, tag_yl)
+                 call mpisend_real (uyl, (/ nx, ny /), find_proc(px,py,0), tag_yl)
                endif
              enddo
            enddo
@@ -4970,7 +4971,7 @@ module Boundcond
              do py=0, nprocy-1
                if ((px /= 0) .or. (py /= 0)) then
                  uxr = tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny)
-                 call mpisend_real (tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny), (/ nx, ny /), px+py*nprocx, tag_xr)
+                 call mpisend_real (tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny), (/ nx, ny /), find_proc(px,py,0), tag_xr)
                endif
              enddo
            enddo
@@ -4982,7 +4983,7 @@ module Boundcond
              do py=0, nprocy-1
                if ((px /= 0) .or. (py /= 0)) then
                  uyr = tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny)
-                 call mpisend_real (tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny), (/ nx, ny /), px+py*nprocx, tag_yr)
+                 call mpisend_real (tmp(px*nx+1:(px+1)*nx,py*ny+1:(py+1)*ny), (/ nx, ny /), find_proc(px,py,0), tag_yr)
                endif
              enddo
            enddo
@@ -5276,7 +5277,7 @@ module Boundcond
             ! send _l data to remote
             do py = 1, nprocy
               do px = 1, nprocx
-                partner = px + py*nprocx + ipz*nprocxy
+                partner = find_proc(px-1,py-1,ipz)
                 if (partner == iproc) cycle
                 vx_l = vx_tmp(1+(px-1)*nprocx:px*nprocx,1+(py-1)*nprocy:py*nprocy)
                 vy_l = vy_tmp(1+(px-1)*nprocx:px*nprocx,1+(py-1)*nprocy:py*nprocy)
@@ -5295,7 +5296,7 @@ module Boundcond
             ! send _r data to remote
             do py = 1, nprocy
               do px = 1, nprocx
-                partner = px + py*nprocx + ipz*nprocxy
+                partner = find_proc(px-1,py-1,ipz)
                 if (partner == iproc) cycle
                 vx_r = vx_tmp(1+(px-1)*nprocx:px*nprocx,1+(py-1)*nprocy:py*nprocy)
                 vy_r = vy_tmp(1+(px-1)*nprocx:px*nprocx,1+(py-1)*nprocy:py*nprocy)
@@ -5317,7 +5318,7 @@ module Boundcond
           rec_l = 1 + (frame-1)*nprocxy
           rec_r = 1 + frame*nprocxy
           do py=1, nprocxy-1
-            partner = py + ipz*nprocxy
+            partner = find_proc(modulo(py,nprocx),py/nprocx,ipz)
             ! read Bz data for remote processors
             read (10,rec=rec_l+py) Bz0_l
             read (10,rec=rec_r+py) Bz0_r
@@ -5337,18 +5338,18 @@ module Boundcond
 !
           if (luse_vel_field) then
             ! wait for vx and vy data from root processor
-            call mpirecv_real (vx_l, (/ nx, ny /), ipz*nprocxy, tag_l)
-            call mpirecv_real (vy_l, (/ nx, ny /), ipz*nprocxy, tag_r)
-            call mpirecv_real (vx_r, (/ nx, ny /), ipz*nprocxy, tag_l)
-            call mpirecv_real (vy_r, (/ nx, ny /), ipz*nprocxy, tag_r)
+            call mpirecv_real (vx_l, (/ nx, ny /), find_proc(0,0,ipz), tag_l)
+            call mpirecv_real (vy_l, (/ nx, ny /), find_proc(0,0,ipz), tag_r)
+            call mpirecv_real (vx_r, (/ nx, ny /), find_proc(0,0,ipz), tag_l)
+            call mpirecv_real (vy_r, (/ nx, ny /), find_proc(0,0,ipz), tag_r)
           endif
 !
           ! wait for Bz data from root processor
-          call mpirecv_real (Bz0_l, (/ bnx, bny /), ipz*nprocxy, tag_l)
-          call mpirecv_real (Bz0_r, (/ bnx, bny /), ipz*nprocxy, tag_r)
-          call mpirecv_real (t_l, ipz*nprocxy, tag_l)
-          call mpirecv_real (t_r, ipz*nprocxy, tag_r)
-          call mpirecv_real (delta_t, ipz*nprocxy, tag_dt)
+          call mpirecv_real (Bz0_l, (/ bnx, bny /), find_proc(0,0,ipz), tag_l)
+          call mpirecv_real (Bz0_r, (/ bnx, bny /), find_proc(0,0,ipz), tag_r)
+          call mpirecv_real (t_l, find_proc(0,0,ipz), tag_l)
+          call mpirecv_real (t_r, find_proc(0,0,ipz), tag_r)
+          call mpirecv_real (delta_t, find_proc(0,0,ipz), tag_dt)
 !
         endif
 !
@@ -7533,7 +7534,7 @@ module Boundcond
 !
       case ('top')
         ntb = n2
-        nroot = ipz*nprocx*nprocy
+        nroot = find_proc(0,0,ipz)
 !
 !  Default.
 !
@@ -7557,7 +7558,7 @@ module Boundcond
         total_mass=local_mass
         do i=0,nprocx-1
           do j=0,nprocy-1
-            ipt = i+nprocx*j+ipz*nprocx*nprocy
+            ipt = find_proc(i,j,ipz)
             if (ipt/=nroot) then
               call mpirecv_real(get_lf,ipt,111+ipt)
               call mpirecv_real(get_lm,ipt,211+ipt)
@@ -7581,7 +7582,7 @@ module Boundcond
       else
         do i=0,nprocx-1
           do j=0,nprocy-1
-            ipt = i+nprocx*j+ipz*nprocx*nprocy
+            ipt = find_proc(i,j,ipz)
             if (ipt/=nroot) then
               call mpisend_real(u_add,ipt,311+ipt)
             endif

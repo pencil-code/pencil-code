@@ -16,6 +16,7 @@
 module Interstellar
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages
 !
@@ -2264,7 +2265,7 @@ module Interstellar
       endif
       SNR%ipz=(i-1)/nz   ! uses integer division
       SNR%n=i-(SNR%ipz*nz)+nghost
-      SNR%iproc=SNR%ipz*nprocy + SNR%ipy
+      SNR%iproc=find_proc(0,SNR%ipy,SNR%ipz)  ! assumes nprocx=1, as before
     endif
     call share_SN_parameters(f,SNR)
 !
@@ -2420,7 +2421,7 @@ module Interstellar
           exit
         endif
       enddo
-      SNR%iproc=SNR%ipz*nprocy + SNR%ipy
+      SNR%iproc=find_proc(0,SNR%ipy,SNR%ipz)  ! assumes nprocx=1, as before
     endif
 !
     call share_SN_parameters(f,SNR)
@@ -2468,7 +2469,7 @@ module Interstellar
       if (nzgrid==1) i=1
       SNR%ipz=(i-1)/nz   ! uses integer division
       SNR%n=i-(SNR%ipz*nz)+nghost
-      SNR%iproc=SNR%ipz*nprocy + SNR%ipy
+      SNR%iproc=find_proc(0,SNR%ipy,SNR%ipz)  ! assumes nprocx=1, as before
     endif
 !
     call share_SN_parameters(f,SNR)

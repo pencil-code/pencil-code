@@ -295,6 +295,7 @@ module Particles_mpicomm
 !
       use Mpicomm
       use Diagnostics, only: max_name
+      use General, only: find_proc
 !
       real, dimension(mpar_loc,mpcom), intent(inout) :: fp
       integer, dimension(mpar_loc), intent(inout) :: ipar
@@ -440,7 +441,7 @@ module Particles_mpicomm
 !
 !  Calculate serial index of receiving processor.
 !
-          iproc_rec=ipx_rec+nprocx*ipy_rec+nprocx*nprocy*ipz_rec
+          iproc_rec=find_proc(ipx_rec,ipy_rec,ipz_rec)
 !
 !  Migrate particle if it is no longer at the current processor.
 !

@@ -13,6 +13,7 @@
 module Solid_Cells_Mpicomm
 
   use Cdata
+  use General, only: find_proc
   use Mpicomm, only: mpisend_nonblock_real, mpirecv_nonblock_real, mpiwait, mpibarrier, &
                      mpisend_real, mpirecv_real, mpibcast_real
 
@@ -88,19 +89,19 @@ module Solid_Cells_Mpicomm
 !
 !  Set up `lower' and `upper' neighbours, refer to MPI_COMM_GRID.
 !
-      xlneigh = modulo(ipx-1,nprocx) + ipy*nprocx + ipz*nprocxy
-      xuneigh = modulo(ipx+1,nprocx) + ipy*nprocx + ipz*nprocxy
-      ylneigh = ipx + modulo(ipy-1,nprocy)*nprocx + ipz*nprocxy
-      yuneigh = ipx + modulo(ipy+1,nprocy)*nprocx + ipz*nprocxy
-      zlneigh = ipx + ipy*nprocx + modulo(ipz-1,nprocz)*nprocxy
-      zuneigh = ipx + ipy*nprocx + modulo(ipz+1,nprocz)*nprocxy
+      xlneigh = find_proc(ipx-1,ipy,ipz)
+      xuneigh = find_proc(ipx+1,ipy,ipz)
+      ylneigh = find_proc(ipx,ipy-1,ipz)
+      yuneigh = find_proc(ipx,ipy+1,ipz)
+      zlneigh = find_proc(ipx,ipy,ipz-1)
+      zuneigh = find_proc(ipx,ipy,ipz+1)
 !
 !  Set the four corners in the yz-plane (in cyclic order).
 !
-      llcorn = ipx + modulo(ipy-1,nprocy)*nprocx + modulo(ipz-1,nprocz)*nprocxy
-      ulcorn = ipx + modulo(ipy+1,nprocy)*nprocx + modulo(ipz-1,nprocz)*nprocxy
-      uucorn = ipx + modulo(ipy+1,nprocy)*nprocx + modulo(ipz+1,nprocz)*nprocxy
-      lucorn = ipx + modulo(ipy-1,nprocy)*nprocx + modulo(ipz+1,nprocz)*nprocxy
+      llcorn = find_proc(ipx,ipy-1,ipz-1)
+      ulcorn = find_proc(ipx,ipy+1,ipz-1)
+      uucorn = find_proc(ipx,ipy+1,ipz+1)
+      lucorn = find_proc(ipx,ipy-1,ipz+1)
 !
       bufsizes_yz_og(:,IRCV)=(/nz_ogrid,ny_ogrid,nz_ogrid,ny_ogrid/) 
       bufsizes_yz_og(:,ISND)=(/nz_ogrid,ny_ogrid,nz_ogrid,ny_ogrid/) 

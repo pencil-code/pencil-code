@@ -5,6 +5,7 @@
 program pc_collect
 !
   use Cdata
+  use General, only: find_proc
   use Cparam, only: fnlen
   use File_io, only: backskip_to_time, delete_file
   use General, only: loptest
@@ -194,7 +195,7 @@ subroutine read_and_combine(filename,f,mvar_in,lonly_farray)
       gy = huge(1.0)
     endif
 !
-    iproc_world = ipz * nprocx*nprocy
+    iproc_world = find_proc(0, 0, ipz)
     lroot = (iproc_world==root)
     lfirst_proc_z = (ipz == 0)
     llast_proc_z = (ipz == nprocz-1)
@@ -293,7 +294,7 @@ subroutine read_and_combine(filename,f,mvar_in,lonly_farray)
 !
       xloop: do ipx = 0, nprocx-1
 !
-        iproc_world = ipx + ipy * nprocx + ipz * nprocx*nprocy
+        iproc_world = find_proc(ipx, ipy, ipz)
         lroot = (iproc_world==root)
 !
 !  Set up flags for leading processors in each possible direction and plane

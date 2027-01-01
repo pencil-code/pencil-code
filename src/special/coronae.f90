@@ -16,6 +16,7 @@
 module Special
 !
   use Cdata
+  use General, only: find_proc
   use Quiet
   use Messages, only: fatal_error, warning, svn_id
   use Slices_methods, only: assign_slices_scal, store_slices
@@ -714,7 +715,7 @@ module Special
 !
           if (iproc == 0) then
             do i=0,nprocx-1;  do j=0,nprocy-1
-              ipt = i+nprocx*j
+              ipt = find_proc(i,j,0)
               if (ipt /= 0) then
                 call mpirecv_real(tmp,ipt,556+ipt)
                 Bzflux = Bzflux+tmp
@@ -726,7 +727,7 @@ module Special
 !  Distribute the result
           if (iproc == 0) then
             do i=0,nprocx-1;  do j=0,nprocy-1
-              ipt = i+nprocx*j
+              ipt = find_proc(i,j,0)
               if (ipt /= 0) then
                 call mpisend_real(Bzflux,ipt,556+ipt)
               endif
@@ -3148,7 +3149,7 @@ module Special
 !
       do while (lwait_for_points)
         do i=0,nprocxy-1
-          if (iproc == nprocxy*ipz+i) then
+          if (iproc == find_proc(modulo(i,nprocx),i/nprocx,ipz)) then
 !
 ! First check if iproc needs a point
 !
@@ -3182,11 +3183,12 @@ module Special
             endif
             do j=0,nprocxy-1
               if (j /= i) then
-                call mpisend_real(tmppoint,6,j+nprocxy*ipz,j+10*i+nprocxy*ipz)
+                call mpisend_real(tmppoint,6,find_proc(modulo(j,nprocx),j/nprocx,ipz), &
+                    find_proc(modulo(j,nprocx),j/nprocx,ipz)+10*i)
               endif
             enddo
           else
-            call mpirecv_real(tmppoint_recv,6,i+nprocxy*ipz,iproc+10*i)
+            call mpirecv_real(tmppoint_recv,6,find_proc(modulo(i,nprocx),i/nprocx,ipz),iproc+10*i)
 !  Check if point received from send_proc is filled
             if (sum(tmppoint_recv) /= 0.) then
               if (current%number == 0.) then
@@ -3323,30 +3325,30 @@ module Special
         lnew_point=.false.
       endif
 !
-      if (iproc == nprocxy*ipz) then
+      if (iproc == find_proc(0,0,ipz)) then
         new_points=lnew_point
         do i=0,nprocx-1; do j=0,nprocy-1
-          ipt = i+nprocx*j + nprocxy*ipz
-          if (ipt /= nprocxy*ipz) then
+          ipt = find_proc(i,j,ipz)
+          if (ipt /= find_proc(0,0,ipz)) then
             call mpirecv_logical(ltmp,ipt,ipt+222)
             if (ltmp) new_points=.true.
           endif
         enddo; enddo
       else
-        call mpisend_logical(lnew_point,nprocxy*ipz,iproc+222)
+        call mpisend_logical(lnew_point,find_proc(0,0,ipz),iproc+222)
       endif
 !
 !  root sends
 !
-      if (iproc == nprocxy*ipz) then
+      if (iproc == find_proc(0,0,ipz)) then
         do i=0,nprocx-1; do j=0,nprocy-1
-          ipt = i+nprocx*j + nprocxy*ipz
-          if (ipt /= nprocxy*ipz) then
+          ipt = find_proc(i,j,ipz)
+          if (ipt /= find_proc(0,0,ipz)) then
             call mpisend_logical(new_points,ipt,ipt+222)
           endif
         enddo; enddo
       else
-        call mpirecv_logical(new_points,nprocxy*ipz,iproc+222)
+        call mpirecv_logical(new_points,find_proc(0,0,ipz),iproc+222)
       endif
 !
     endfunction new_points
@@ -4030,15 +4032,15 @@ module Special
           do px=0, nprocx-1
             do py=0, nprocy-1
               if ((px == 0) .and. (py == 0)) cycle
-              call mpisend_real(tl, px+py*nprocx, tag_tl)
-              call mpisend_real(tr, px+py*nprocx, tag_tr)
-              call mpisend_real(delta_t, px+py*nprocx, tag_dt)
-              call mpisend_real(Ux_e_g_l,(/nxgrid,nygrid/),px+py*nprocx,tag_uxl)
-              call mpisend_real(Uy_e_g_l,(/nxgrid,nygrid/),px+py*nprocx,tag_uyl)
-              if (lvel_field_is_3D) call mpisend_real(Uz_e_g_l,(/nxgrid,nygrid/),px+py*nprocx,tag_uzl)
-              call mpisend_real(Ux_e_g_r,(/nxgrid,nygrid/),px+py*nprocx,tag_uxr)
-              call mpisend_real(Uy_e_g_r,(/nxgrid,nygrid/),px+py*nprocx,tag_uyr)
-              if (lvel_field_is_3D) call mpisend_real(Uz_e_g_r,(/nxgrid,nygrid/),px+py*nprocx,tag_uzr)
+              call mpisend_real(tl, find_proc(px,py,0), tag_tl)
+              call mpisend_real(tr, find_proc(px,py,0), tag_tr)
+              call mpisend_real(delta_t, find_proc(px,py,0), tag_dt)
+              call mpisend_real(Ux_e_g_l,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uxl)
+              call mpisend_real(Uy_e_g_l,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uyl)
+              if (lvel_field_is_3D) call mpisend_real(Uz_e_g_l,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uzl)
+              call mpisend_real(Ux_e_g_r,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uxr)
+              call mpisend_real(Uy_e_g_r,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uyr)
+              if (lvel_field_is_3D) call mpisend_real(Uz_e_g_r,(/nxgrid,nygrid/),find_proc(px,py,0),tag_uzr)
             enddo
           enddo
 !
@@ -4140,7 +4142,7 @@ module Special
           close (unit)
 !  send the data to the other procs in the ipz=0 plane
           do i=0,nprocx-1; do j=0,nprocy-1
-            ipt = i+nprocx*J
+            ipt = find_proc(i,j,0)
             if (ipt /= 0) then
               call mpisend_real(tl,ipt,tag_left)
               call mpisend_real(tr,ipt,tag_right)
@@ -4206,7 +4208,7 @@ module Special
 !
 !  send the data to the other procs in the ipz=0 plane
           do i=0,nprocx-1; do j=0,nprocy-1
-            ipt = i+nprocx*J
+            ipt = find_proc(i,j,0)
             if (ipt /= 0) then
               call mpisend_real(global_left(i*nx+1:(i+1)*nx+nghost*2,j*ny+1:(j+1)*ny+nghost*2,:,:), &
                   (/mx,my,3,8/),ipt,tag_left)
