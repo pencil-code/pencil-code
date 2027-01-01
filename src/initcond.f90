@@ -8998,7 +8998,7 @@ module Initcond
 !
     endsubroutine read_outside_vec_array
 !***********************************************************************
-    subroutine gaussian_blob_vec(ampl,width,dir,pos,f)
+    subroutine gaussian_blob_vec(ampl,width,dir,pos,f,i)
 !
 !  Adds ampl*dir*exp(-|X-pos|^2/(2*width^2)) to a vector, where dir is a weight for each independent direction.
 !  Converted to the spherical components in spherical coordinates.
@@ -9008,11 +9008,12 @@ module Initcond
       real, intent(in) :: ampl, width
       real, dimension(3), intent(in) :: dir, pos
       real, contiguous, dimension(:,:,:,:) :: f
+      integer, intent(in) :: i
 !
       real, dimension(nx) :: xc, yc, zc, prof
       real :: sth, cth, sph, cph
 !
-      if (.not.(lcartesian_coords.or.lspherical_coords)) call fatal_error('gaussian_blob_cart', &
+      if (.not.(lcartesian_coords.or.lspherical_coords)) call fatal_error('gaussian_blob_vec', &
           'only for Cartesian or spherical coordinates')
       do n=n1,n2; do m=m1,m2
         if (lspherical_coords) then
@@ -9023,13 +9024,13 @@ module Initcond
         endif
         prof=ampl*exp(-((xc-pos(1))**2+(yc-pos(2))**2+(zc-pos(3))**2)/(2.*width**2))
         if (lspherical_coords) then
-          f(l1:l2,m,n,iax)=f(l1:l2,m,n,iax)+prof*(dir(1)*sth*cph+dir(2)*sth*sph+dir(3)*cth)
-          f(l1:l2,m,n,iay)=f(l1:l2,m,n,iay)+prof*(dir(1)*cth*cph+dir(2)*cth*sph-dir(3)*sth)
-          f(l1:l2,m,n,iaz)=f(l1:l2,m,n,iaz)+prof*(-dir(1)*sph+dir(2)*cph)
+          f(l1:l2,m,n,i+0)=f(l1:l2,m,n,i+0)+prof*(dir(1)*sth*cph+dir(2)*sth*sph+dir(3)*cth)
+          f(l1:l2,m,n,i+1)=f(l1:l2,m,n,i+1)+prof*(dir(1)*cth*cph+dir(2)*cth*sph-dir(3)*sth)
+          f(l1:l2,m,n,i+2)=f(l1:l2,m,n,i+2)+prof*(-dir(1)*sph+dir(2)*cph)
         else
-          f(l1:l2,m,n,iax)=f(l1:l2,m,n,iax)+prof*dir(1)
-          f(l1:l2,m,n,iay)=f(l1:l2,m,n,iay)+prof*dir(2)
-          f(l1:l2,m,n,iaz)=f(l1:l2,m,n,iaz)+prof*dir(3)
+          f(l1:l2,m,n,i+0)=f(l1:l2,m,n,i+0)+prof*dir(1)
+          f(l1:l2,m,n,i+1)=f(l1:l2,m,n,i+1)+prof*dir(2)
+          f(l1:l2,m,n,i+2)=f(l1:l2,m,n,i+2)+prof*dir(3)
         endif
       enddo; enddo
 !
