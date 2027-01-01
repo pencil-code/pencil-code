@@ -78,6 +78,34 @@ else
   lperi=($grep_peri)
 fi
 #echo lperi = ${lperi[0]} ${lperi[1]} ${lperi[2]}
+#
+#  A periodic direction must not have non-periodic boundary conditions: the CPU applies them
+#  nevertheless (boundconds_[xyz] after the periodic communication; it only warns in
+#  check_consistency_of_lperi), while here the direction is periodic for all fields.
+#  Allowed are the same values as in check_consistency_of_lperi: 'p', and 'she' in x.
+#
+inconsistent=F
+for (( k=0; k<3; k++ )); do
+  [[ ${lperi[$k]} == T ]] || continue
+  dir=(x y z); dir=${dir[$k]}
+  bcline=$(grep -m 1 '^ *bc'$dir' *=' $bc_file | sed -e's/!.*$//')
+  [[ -z $bcline ]] && continue
+  values=$(echo "$bcline" | sed -e's/^ *bc'$dir' *= *//' | perl -pe "s/(\d+)\s*\*\s*('[^']*')/join(',',(\$2) x \$1)/ge" | grep -o "'[^']*'" | tr -d "'" | tr ':' ' ')
+  for v in $values; do
+    if [[ $v != p && ! ( $dir == x && $v == she ) ]]; then
+      echo "bc2ast: ERROR: lperi(`expr $k + 1`)=T but bc$dir contains '$v' in $bc_file:" 1>&2
+      echo "  $bcline" 1>&2
+      inconsistent=T
+      break
+    fi
+  done
+done
+if [[ $inconsistent == T ]]; then
+  echo "bc2ast: a periodic direction may only have periodic boundary conditions ('p', or 'she' in x)." 1>&2
+  echo "bc2ast: The CPU code would apply the non-periodic ones anyway, the GPU code not." 1>&2
+  echo "bc2ast: Set lperi=F in that direction or remove the non-periodic boundary conditions." 1>&2
+  exit 1
+fi
 
 
 #nfields=${#fields[@]}
