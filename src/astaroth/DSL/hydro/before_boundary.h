@@ -29,6 +29,7 @@ Kernel hydro_before_boundary_reductions(bool lrmv)
 
 Kernel hydro_before_boundary(bool lrmv, PC_SUB_STEP_NUMBER step_num, real AC_t__mod__cdata)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	if((AC_lfargo_advection__mod__cdata && step_num == 0) || AC_lcalc_uuavg__mod__hydro)
 	{
 		if(AC_lcylindrical_coords__mod__cdata)
@@ -88,6 +89,7 @@ Kernel hydro_before_boundary_reductions(bool lrmv)
 }
 Kernel hydro_before_boundary(bool lrmv, PC_SUB_STEP_NUMBER step_num, real AC_t__mod__cdata)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	suppress_unused_warning(lrmv)
 	suppress_unused_warning(step_num)
 	suppress_unused_warning(AC_t__mod__cdata)

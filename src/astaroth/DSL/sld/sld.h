@@ -81,6 +81,7 @@ energy_sld_sound_speed(){
 
 Kernel sld_calc_char_speed(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 #if Lmagnetic_MODULE && Leos_idealgas_MODULE && Lhydro_MODULE
 	if(AC_lslope_limit_diff__mod__cdata && step_num == AC_num_substeps__mod__cdata-1)
 	{

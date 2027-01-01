@@ -2,6 +2,7 @@
 #include "../shock/highorder.h"
 Kernel shock_1_divu(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
   if(!AC_lshock_first__mod__shock || step_num == 0)
   {
   	write( SHOCK, divu_shock() )
@@ -10,6 +11,7 @@ Kernel shock_1_divu(PC_SUB_STEP_NUMBER step_num)
 
 Kernel shock_2_max(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
   if (AC_lmax_shock__mod__shock &&
 	(!AC_lshock_first__mod__shock || step_num == 0)
      )
@@ -22,6 +24,7 @@ Kernel shock_2_max(PC_SUB_STEP_NUMBER step_num)
 
 Kernel shock_3_smooth(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
   
   if(!AC_lshock_first__mod__shock || step_num == 0)
   {
@@ -34,14 +37,17 @@ Kernel shock_3_smooth(PC_SUB_STEP_NUMBER step_num)
 #else
 Kernel shock_1_divu(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	suppress_unused_warning(step_num)
 }
 Kernel shock_2_max(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	suppress_unused_warning(step_num)
 }
 Kernel shock_3_smooth(PC_SUB_STEP_NUMBER step_num)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	suppress_unused_warning(step_num)
 }
 #endif

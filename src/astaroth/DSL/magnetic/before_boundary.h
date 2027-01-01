@@ -98,6 +98,7 @@ Kernel solar_corona_mag_driver(real dt_driver)
 //changes the values only on the lower boundary and elsewhere writes its input back.
 Kernel coronae_bottom_driver(PC_SUB_STEP_NUMBER step_num, real dt_driver)
 {
+	assume(step_num < AC_num_substeps__mod__cdata)
 	const int ix = vertexIdx.x-NGHOST_VAL
 	const int iy = vertexIdx.y-NGHOST_VAL
 	const bool lbottom = AC_domain_coordinates.z == 0
